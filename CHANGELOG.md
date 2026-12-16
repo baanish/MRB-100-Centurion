@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.2.1 (pre-release), 2026-12-16
+
+### Sound
+
+- Replaced the flap sound with a layered hydraulic drive that starts as the flaps begin to move and settles with a short clunk when they stop. The small flap twitch when you raise the gear stays silent.
+
+### Weapons
+
+- With the Baanish Armory installed, the bays now carry its weapons: the Eyeball-XL in racks of 4, 8 or 16 in the forward bay, and 4 LRMC-2 Interloper, LRMC-2B Assassin or LRMC-4G Trojan carriers in either bay. The carriers sit in a staggered stack and release bottom first. Nothing from the Armory ships with this mod, and AI Centurions never carry these racks.
+- Fixed weapon pack racks going missing until the game restarted when a solo mission began before a pack had finished loading. In co-op, this also caused failed spawns or the wrong rack between players.
+
+### Compatibility
+
+- Tested on Nuclear Option 0.34.6 with Blueprinter 2.1.1, and with Baanish Armory 0.4.0 for its racks. Not tested on Nuclear Option 0.35 or later.
+- Every player in a lobby needs the same weapon packs as the host, now including the Baanish Armory.
+
 ## 0.2.0 (pre-release), 2026-11-26
 
 ### Cockpit

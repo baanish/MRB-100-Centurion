@@ -20,7 +20,7 @@ namespace Centurion;
 public sealed class CenturionPlugin : BaseUnityPlugin
 {
     public const string Guid = "baanish.centurion";
-    public const string Version = "0.2.0";
+    public const string Version = "0.2.1";
 
     /// <summary>
     /// Seconds between a mission starting and the geometry log, so airbases a client or a carrier registers after the
@@ -430,19 +430,19 @@ public sealed class CenturionPlugin : BaseUnityPlugin
 
 #if CENTURION_DEV
     /// <summary>
-    /// Read by NO-Agentic-Framework into every sample as mods.baanish.centurion.&lt;key&gt; (its AGENTS.md); every key is
-    /// returned from the first call. See <see cref="AircraftReadout"/>.
+    /// Read by NO-Agentic-Framework into every sample as mods.baanish.centurion.&lt;key&gt; (its AGENTS.md). See
+    /// <see cref="AircraftReadout"/>.
     /// </summary>
     public Dictionary<string, object> AgenticState()
     {
         try
         {
-            return StockMissionSupply.AddReadout(AircraftReadout.Read(diagnostics.Value));
+            return AircraftReadout.Trim(StockMissionSupply.AddReadout(AircraftReadout.Read(diagnostics.Value)));
         }
         catch (Exception e)
         {
             Log.Stage("agentic-state", $"read failed: {e.GetType().Name}: {e.Message}");
-            return AircraftReadout.Read(false);
+            return AircraftReadout.Trim(AircraftReadout.Read(false));
         }
     }
 #endif

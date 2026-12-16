@@ -8,9 +8,8 @@ namespace Centurion;
 
 /// <summary>
 /// The values behind CenturionPlugin.AgenticState(), read from the local player's aircraft (any aircraft, stock
-/// included). Every key is present on every call (the framework reads a key it doesn't get as missing); a value that
-/// can't be read, including every Centurion-only key until its system exists, holds <see cref="NotRead"/>, or
-/// <see cref="NoText"/> for a text key. The remote_* keys read the first Centurion another peer simulates, as this peer
+/// included). A value that can't be read, including every Centurion-only key until its system exists, holds
+/// <see cref="NotRead"/>, or <see cref="NoText"/> for a text key, and <see cref="Trim"/> leaves most of those out of the sample. The remote_* keys read the first Centurion another peer simulates, as this peer
 /// sees it (merged physics, G2.1). Only a dev build reads them; a release build keeps the not-read values, which the AI
 /// state uses as its own "none".
 /// </summary>
@@ -23,6 +22,34 @@ public static class AircraftReadout
     public const string NoText = "none";
 
 #if CENTURION_DEV
+    /// <summary>
+    /// The keys <see cref="Trim"/> keeps at their not-read value, since the framework fails a condition on a key it doesn't
+    /// get. A scenario passes on the not-read value of each (ai_alive reads -999 once the AWACS is lost, radar_awacs_on
+    /// eq -999 is no AWACS radar; tools/unread_readout_keys.py checks the scenarios against this list), or
+    /// tools/fm/centurion_budget.py and centurion_landing.py index it in every sample.
+    /// </summary>
+    static readonly HashSet<string> KeptUnread = new()
+    {
+        "ai_alive", "ai_alt_agl_m", "ai_missiles_in_flight", "ai_strike_rounds", "ai_tas_mps", "ai_weapon", "ai_x",
+        "aileron_L_split_deg", "aileron_R_split_deg", "awacs_ext_m", "awacs_mast_m", "awacs_mount_offset_m", "awacs_state",
+        "awacs_top_m", "capacitor_frac", "detached_ratio", "drag_rudder_R", "flap_deg", "laser_target_hp_frac", "mach",
+        "mass_kg", "mp_player_awacs_deploy", "mp_player_pid", "mp_player_span_frac", "nz", "radar_awacs_on",
+        "radar_front_detect_age_s", "radar_rear_detect_age_s", "remote_span_frac", "span_frac", "spoiler_L_split_deg",
+        "spoiler_R_split_deg", "tear", "wingflex_tip_L_m", "wingflex_tip_R_m",
+        "aoa_deg", "awacs_door_clear_m", "capacitor_charge_kw", "capacitor_kj", "flex_pitch_deg", "fuel_kg",
+        "panel_offset_max_m", "radar_awacs_track_max_m", "stage1_joint_torque_knm",
+        "ai_airborne", "ai_airborne_s", "ai_alt_msl_m", "ai_awacs_anchor_dist_m", "ai_awacs_phase", "ai_beam_deploy", "ai_z",
+        "flares", "flares_ejected",
+    };
+
+    /// <summary>
+    /// <paramref name="state"/> without the not-read values of keys outside <see cref="KeptUnread"/>. On any aircraft but
+    /// the Centurion nearly every key holds one, and every sample repeated them all.
+    /// </summary>
+    public static Dictionary<string, object> Trim(Dictionary<string, object> state) =>
+        state.Where(p => KeptUnread.Contains(p.Key) || !(p.Value is double d && d == NotRead || p.Value is string s && s == NoText))
+            .ToDictionary(p => p.Key, p => p.Value);
+
     public static Dictionary<string, object> Read(bool enabled)
     {
         var state = new Dictionary<string, object>
