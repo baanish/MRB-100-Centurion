@@ -10,7 +10,7 @@ Every player in a multiplayer lobby needs the mod installed, as new aircraft are
 
 ## Install
 
-Requires BepInEx 5 and [Blueprinter 2.0.1 or later](https://github.com/nikkorap/NOBlueprinter-Releases/releases). Version 0.2.0 was tested on Nuclear Option 0.34.6 with Blueprinter 2.1.1. Keep Blueprinter enabled.
+Requires BepInEx 5 and [Blueprinter 2.0.1 or later](https://github.com/nikkorap/NOBlueprinter-Releases/releases). Version 0.2.1 was tested on Nuclear Option 0.34.6 with Blueprinter 2.1.1. Keep Blueprinter enabled.
 
 ### With NOMM
 
@@ -105,7 +105,7 @@ Standard totals across both bays (see the [pilot's guide](docs/player/FLYING.md)
 
 In missions that allow event content, the older 0.1.3 rack sizes are still available under `LEGACY` labels. The 412-round LEGACY PAB-80LR pair weighs 51.5 t and reaches 200.5 t with full fuel and the laser fitted, so drop fuel to 93% or less to stay under 199 t.
 
-If you also have the Aryx Weaponry Pack or Meridian Works installed, the bays offer Centurion-sized racks for their weapons automatically. Nothing from either pack ships with this mod, and everyone in a multiplayer lobby needs the same packs.
+If you also have the Aryx Weaponry Pack, Meridian Works or the Baanish Armory installed, the bays offer Centurion-sized racks for their weapons automatically. The Armory adds its Eyeball-XL (4, 8 or 16 in the forward bay, as the ARAD-116) and its three LRMC carriers (4 a bay). Nothing from any pack ships with this mod, and everyone in a multiplayer lobby needs the same packs.
 
 The Centurion carries no air-to-air missiles and no external pods. Its built-in ECM is strictly defensive and does not replace an offensive Radar Jamming Pod.
 

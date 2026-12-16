@@ -10,7 +10,8 @@ namespace Centurion;
 /// bay, so a layer with one store fewer than the one above it sits half a pitch over; layers are a cell high plus
 /// <see cref="PackBayRecipes.Gap"/>, stacked down from <see cref="PackBayRecipes.RoofY"/>; rows stand along the bay a cell
 /// long plus the gap apart, centred and then slid by <see cref="Slide"/>. A row may hold fewer stores than another where the
-/// bay narrows around it.
+/// bay narrows around it. A <see cref="Stagger"/> rack stacks its layers half as far apart, each a step aft of the one above
+/// and on the other side of the centre line.
 /// </summary>
 internal sealed class PackBayRecipe
 {
@@ -32,16 +33,21 @@ internal sealed class PackBayRecipe
     public readonly float Slide;
     /// <summary>Offered only where the mission allows event content, named "EVENT: ...", as the LEGACY racks.</summary>
     public readonly bool Event;
+    /// <summary>
+    /// Metres across the centre line and along the bay between a layer and the next, for stores too wide for two abreast
+    /// whose tail fins pass over the store below (the LRMC carriers); null for a plain grid. The top layer sits left.
+    /// </summary>
+    public readonly float[]? Stagger;
 
     /// <summary>A rack whose rows are alike: <paramref name="rows"/> copies of <paramref name="layerColumns"/>.</summary>
     public PackBayRecipe(string key, string pack, string donorKey, string projectileKey, int bay, int rows, int[] layerColumns,
-        float[] cell, float[] storeBox, float[] layerRail, float slide = 0f, bool @event = false)
-        : this(key, pack, donorKey, projectileKey, bay, Enumerable.Repeat(layerColumns, rows).ToArray(), cell, storeBox, layerRail, slide, @event)
+        float[] cell, float[] storeBox, float[] layerRail, float slide = 0f, bool @event = false, float[]? stagger = null)
+        : this(key, pack, donorKey, projectileKey, bay, Enumerable.Repeat(layerColumns, rows).ToArray(), cell, storeBox, layerRail, slide, @event, stagger)
     {
     }
 
     public PackBayRecipe(string key, string pack, string donorKey, string projectileKey, int bay, int[][] rowLayers,
-        float[] cell, float[] storeBox, float[] layerRail, float slide = 0f, bool @event = false)
+        float[] cell, float[] storeBox, float[] layerRail, float slide = 0f, bool @event = false, float[]? stagger = null)
     {
         Key = key;
         Pack = pack;
@@ -54,11 +60,13 @@ internal sealed class PackBayRecipe
         LayerRail = layerRail;
         Slide = slide;
         Event = @event;
+        Stagger = stagger;
     }
 
     public int Rows => RowLayers.Length;
     public int Layers => RowLayers[0].Length;
     public int Rounds => RowLayers.Sum(row => row.Sum());
+    public float LayerPitch => (Cell[1] + PackBayRecipes.Gap) * (Stagger == null ? 1f : 0.5f);
 }
 
 /// <summary>A store's place in a rack: its cell centre in the hardpoint frame, its release priority and rail.</summary>
@@ -91,7 +99,7 @@ internal static class PackBayRecipes
     /// the longest rail, 3.08 m, ends 1.17 s after release, inside the Centurion's 4 s door hold.
     /// </summary>
     public const float RailSpeed = 4f, RailDelay = 0.4f;
-    public const string Aryx = "Aryx Weaponry Pack", Meridian = "Meridian Works";
+    public const string Aryx = "Aryx Weaponry Pack", Meridian = "Meridian Works", Armory = "Baanish Armory";
 
     // The racks offered, by bay, from the owner's counts (docs/DECISIONS.md 2026-11-23, weapon packs; AGM-57L and AGM-84 at
     // the most that clears each bay, his later ruling, with Tusko-N added at 12 a bay, and the forward-only ARAD-120 cut
@@ -100,10 +108,41 @@ internal static class PackBayRecipes
     // doors. Cells and store boxes are measured from Aryx Weaponry Pack 1.1.2's and Meridian Works 1.3.0's bundles (the
     // PAB-125HD from the game's own mount, which Meridian Works switches on). Rails take each layer's top 0.10 m below the
     // closed doors' lowest vertex, rounded up to 1 cm. Written by a generator from the rack design; edit the design, not
-    // these lines.
+    // these lines. The Baanish Armory's racks (docs/DECISIONS.md 2026-12-16) are measured from Baanish Armory 0.4.0's
+    // bundle by the same closed-bay check, the LRMC carriers fin by fin: four folded carriers a bay as a staircase, each
+    // 0.48 m below and 1.135 m aft of the one above and 0.58 m to the other side of the centre line, so its fins clear the
+    // tail above by the gap and pass 0.28 m over the body below (two abreast is too wide, five too long for the bay),
+    // and the Eyeball-XL, an ARAD-116 airframe, at the ARAD-116's counts and bay: x4, x8 and x16, forward only.
     // begin recipes
     public static readonly PackBayRecipe[] All =
     {
+        new("baanish_centurion_pack_armory_eyeballxl16_fwd", Armory, "baanish_eyeball_xl_single", "baanish_eyeball_xl", 0, 1, new int[] { 4, 4, 4, 4 },
+            new float[] { 0.51622f, 0.51621f, 4.32517f }, new float[] { -0.25811f, -0.25813f, -2.20518f, 0.25811f, 0.25808f, 2.11999f },
+            new float[] { 1.29f, 1.88f, 2.48f, 3.07f }),
+        new("baanish_centurion_pack_armory_eyeballxl4_fwd", Armory, "baanish_eyeball_xl_single", "baanish_eyeball_xl", 0, 1, new int[] { 4 },
+            new float[] { 0.51622f, 0.51621f, 4.32517f }, new float[] { -0.25811f, -0.25813f, -2.20518f, 0.25811f, 0.25808f, 2.11999f },
+            new float[] { 3.07f }),
+        new("baanish_centurion_pack_armory_eyeballxl8_fwd", Armory, "baanish_eyeball_xl_single", "baanish_eyeball_xl", 0, 1, new int[] { 4, 4 },
+            new float[] { 0.51622f, 0.51621f, 4.32517f }, new float[] { -0.25811f, -0.25813f, -2.20518f, 0.25811f, 0.25808f, 2.11999f },
+            new float[] { 2.48f, 3.07f }),
+        new("baanish_centurion_pack_armory_lrmc2_aft", Armory, "baanish_lrmc2_single", "baanish_lrmc2", 1, 1, new int[] { 1, 1, 1, 1 },
+            new float[] { 1.93788f, 0.87852f, 5f }, new float[] { -0.96894f, -0.5335f, -2.49187f, 0.96894f, 0.34502f, 2.50813f },
+            new float[] { 1.64f, 2.12f, 2.6f, 3.08f }, stagger: new float[] { 0.58f, 1.135f }),
+        new("baanish_centurion_pack_armory_lrmc2_fwd", Armory, "baanish_lrmc2_single", "baanish_lrmc2", 0, 1, new int[] { 1, 1, 1, 1 },
+            new float[] { 1.93788f, 0.87852f, 5f }, new float[] { -0.96894f, -0.5335f, -2.49187f, 0.96894f, 0.34502f, 2.50813f },
+            new float[] { 1.64f, 2.12f, 2.6f, 3.07f }, stagger: new float[] { 0.58f, 1.135f }),
+        new("baanish_centurion_pack_armory_lrmc2b_aft", Armory, "baanish_lrmc2b_single", "baanish_lrmc2b", 1, 1, new int[] { 1, 1, 1, 1 },
+            new float[] { 1.93788f, 0.87852f, 5f }, new float[] { -0.96894f, -0.5335f, -2.49187f, 0.96894f, 0.34502f, 2.50813f },
+            new float[] { 1.64f, 2.12f, 2.6f, 3.08f }, stagger: new float[] { 0.58f, 1.135f }),
+        new("baanish_centurion_pack_armory_lrmc2b_fwd", Armory, "baanish_lrmc2b_single", "baanish_lrmc2b", 0, 1, new int[] { 1, 1, 1, 1 },
+            new float[] { 1.93788f, 0.87852f, 5f }, new float[] { -0.96894f, -0.5335f, -2.49187f, 0.96894f, 0.34502f, 2.50813f },
+            new float[] { 1.64f, 2.12f, 2.6f, 3.07f }, stagger: new float[] { 0.58f, 1.135f }),
+        new("baanish_centurion_pack_armory_lrmc4g_aft", Armory, "baanish_lrmc4g_single", "baanish_lrmc4g", 1, 1, new int[] { 1, 1, 1, 1 },
+            new float[] { 1.93788f, 0.87852f, 5f }, new float[] { -0.96894f, -0.5335f, -2.49187f, 0.96894f, 0.34502f, 2.50813f },
+            new float[] { 1.64f, 2.12f, 2.6f, 3.08f }, stagger: new float[] { 0.58f, 1.135f }),
+        new("baanish_centurion_pack_armory_lrmc4g_fwd", Armory, "baanish_lrmc4g_single", "baanish_lrmc4g", 0, 1, new int[] { 1, 1, 1, 1 },
+            new float[] { 1.93788f, 0.87852f, 5f }, new float[] { -0.96894f, -0.5335f, -2.49187f, 0.96894f, 0.34502f, 2.50813f },
+            new float[] { 1.64f, 2.12f, 2.6f, 3.07f }, stagger: new float[] { 0.58f, 1.135f }),
         new("baanish_centurion_pack_aryx_atlatl_aft", Aryx, "Aryx_SmallCruiseMissile1_Octo_Internal", "Aryx_Wep_SmallCruiseMissile1", 1, 3, new int[] { 5, 5, 5, 5 },
             new float[] { 0.26228f, 0.30173f, 2.01562f }, new float[] { -0.13114f, -0.13114f, -0.91871f, 0.13114f, 0.17059f, 1.09691f },
             new float[] { 1.93f, 2.31f, 2.7f, 3.08f }),
@@ -245,28 +284,34 @@ internal static class PackBayRecipes
     /// <summary>
     /// The rack's slots in release order: bottom layer first, then nose to tail, then left to right, each a priority one
     /// higher than the last, so the stock sort (lowest priority first, WeaponStation.SortWeapons) releases them in that order.
+    /// A staggered rack's staircase is centred along the bay, so its bottom store, released first, is the aftmost.
     /// </summary>
     public static List<PackBaySlot> Slots(PackBayRecipe recipe)
     {
         var slots = new List<PackBaySlot>(recipe.Rounds);
-        float w = recipe.Cell[0] + Gap, h = recipe.Cell[1] + Gap, l = recipe.Cell[2] + Gap;
+        float w = recipe.Cell[0] + Gap, l = recipe.Cell[2] + Gap;
         for (int layer = 0; layer < recipe.Layers; layer++)
+        {
+            int down = recipe.Layers - 1 - layer;
+            float side = recipe.Stagger == null ? 0f : (down % 2 == 0 ? -1f : 1f) * recipe.Stagger[0];
+            float step = recipe.Stagger == null ? 0f : ((recipe.Layers - 1) * 0.5f - down) * recipe.Stagger[1];
             for (int row = 0; row < recipe.Rows; row++)
             {
                 int columns = recipe.RowLayers[row][layer];
                 for (int column = 0; column < columns; column++)
                     slots.Add(new PackBaySlot(layer, row, column, slots.Count,
-                        (column - (columns - 1) * 0.5f) * w,
-                        RoofY - recipe.Cell[1] * 0.5f - (recipe.Layers - 1 - layer) * h,
-                        ((recipe.Rows - 1) * 0.5f - row) * l + recipe.Slide,
+                        (column - (columns - 1) * 0.5f) * w + side,
+                        LayerTop(recipe, layer) - recipe.Cell[1] * 0.5f,
+                        ((recipe.Rows - 1) * 0.5f - row) * l + recipe.Slide + step,
                         recipe.LayerRail[layer]));
             }
+        }
 
         return slots;
     }
 
     /// <summary>The top of a layer's cells in the hardpoint frame, layer 0 the bottom.</summary>
-    public static float LayerTop(PackBayRecipe recipe, int layer) => RoofY - (recipe.Layers - 1 - layer) * (recipe.Cell[1] + Gap);
+    public static float LayerTop(PackBayRecipe recipe, int layer) => RoofY - (recipe.Layers - 1 - layer) * recipe.LayerPitch;
 
     /// <summary>The rack's release time from trigger to its top layer's rail end, seconds.</summary>
     public static float LongestRelease(PackBayRecipe recipe) => RailDelay + recipe.LayerRail[recipe.Layers - 1] / RailSpeed;

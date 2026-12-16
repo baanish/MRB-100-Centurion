@@ -1,6 +1,6 @@
 # Known issues
 
-Version 0.2.0 is a pre-release tested on Nuclear Option 0.34.6 with Blueprinter 2.1.1 (requires BepInEx 5 and Blueprinter 2.0.1 or later). It has not been tested on Nuclear Option 0.35 or later. For controls and normal flight, see the [pilot's guide](FLYING.md). For recent changes, see the [changelog](../../CHANGELOG.md).
+Version 0.2.1 is a pre-release tested on Nuclear Option 0.34.6 with Blueprinter 2.1.1 (requires BepInEx 5 and Blueprinter 2.0.1 or later). It has not been tested on Nuclear Option 0.35 or later. For controls and normal flight, see the [pilot's guide](FLYING.md). For recent changes, see the [changelog](../../CHANGELOG.md).
 
 ## Damage and combat
 
@@ -10,7 +10,7 @@ Version 0.2.0 is a pre-release tested on Nuclear Option 0.34.6 with Blueprinter 
 
 ## Multiplayer
 
-- **Everyone needs the same setup.** Every player in a lobby needs the same Centurion version, Blueprinter enabled, and the same weapon packs (Aryx Weaponry Pack or Meridian Works) as the host.
+- **Everyone needs the same setup.** Every player in a lobby needs the same Centurion version, Blueprinter enabled, and the same weapon packs (Aryx Weaponry Pack, Meridian Works or the Baanish Armory) as the host.
 - **Match `Cram.CoverEscorts` across the lobby.** Keep this setting the same on every player so escort missile defence stays in sync.
 - **Dedicated server manual laser aim.** Select a target before firing the laser manually on a dedicated server. Free aim with no target selected may not match where the server applies damage.
 

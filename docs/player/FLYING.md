@@ -134,10 +134,12 @@ With the AWACS beam mounted, aft bay counts are always zero, and ARAD-116s mount
 
 ## Weapon pack racks
 
-If you have the Aryx Weaponry Pack or Meridian Works installed, the Centurion adds 45 bay racks for their weapons automatically. Without those packs installed, nothing changes. Missions saved with a pack rack load that bay empty if the pack is absent.
+If you have the Aryx Weaponry Pack, Meridian Works or the Baanish Armory installed, the Centurion adds up to 54 bay racks for their weapons automatically. Without those packs installed, nothing changes. Missions saved with a pack rack load that bay empty if the pack is absent.
 
 | Pack | Weapon | Forward | Aft |
 |---|---|---:|---:|
+| Baanish Armory | Eyeball-XL (racks of 4, 8 or 16, as the ARAD-116) | 16 | 0 |
+| Baanish Armory | LRMC-2 Interloper, LRMC-2B Assassin, LRMC-4G Trojan | 4 | 4 |
 | Aryx | AGM-111 Nemesis | 8 | 8 |
 | Aryx | AGM-76 Atlatl | 60 | 60 |
 | Aryx | CBO-400 | 32 | 32 |

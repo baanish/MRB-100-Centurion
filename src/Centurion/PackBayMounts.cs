@@ -35,12 +35,14 @@ static class PackBayMounts
 
     /// <summary>
     /// The plugin that makes a pack installed, by recipe pack. A donor key alone is not enough: the PAB-125HD's is the game's
-    /// own mount, shipped disabled, which Meridian Works switches on (its StockRevival).
+    /// own mount, shipped disabled, which Meridian Works switches on (its StockRevival). The Baanish Armory's is its Karambit
+    /// plugin, which ships beside its bundle and holds the LRMC carriers' release, unfold and guidance.
     /// </summary>
     static readonly Dictionary<string, string> PackGuids = new()
     {
         [PackBayRecipes.Aryx] = "AryxWeaponryExpansion",
         [PackBayRecipes.Meridian] = "com.meridianworks",
+        [PackBayRecipes.Armory] = "dev.baanish.karambit",
     };
 
     /// <summary>
@@ -77,13 +79,12 @@ static class PackBayMounts
         AccessTools.Field(typeof(MountedMissile), name) == null ? null : AccessTools.FieldRefAccess<MountedMissile, T>(name);
 
     /// <summary>
-    /// Called every frame until <see cref="Done"/>. Waits for Blueprinter and for every installed pack's startup; a pack still
-    /// starting when a mission begins skips every pack's racks for this boot: racks published ahead of that pack's late
-    /// indexing would move its network indices.
+    /// Wait for all installed packs to finish indexing before appending racks. If a mission starts first, resume after it
+    /// ends so a solo start cannot change the rack list for a later multiplayer session.
     /// </summary>
     internal static void Update()
     {
-        if (Done)
+        if (Done || MissionManager.IsRunning)
         {
             return;
         }
@@ -115,12 +116,6 @@ static class PackBayMounts
 
         if (ready.Values.Any(r => r == false))
         {
-            if (MissionManager.IsRunning)
-            {
-                Done = true;
-                CenturionPlugin.Log.Warning("pack racks: none offered, a pack was still starting when the first mission began");
-            }
-
             return;
         }
 

@@ -56,11 +56,14 @@ if (@($manifest.urls | Where-Object { $_.name -ceq 'info' -and $_.url -ceq "http
 if (@($manifest.artifacts).Count -ne 1) { throw 'Expected one artifact in the release manifest' }
 $artifact = $manifest.artifacts[0]
 if ($artifact.fileName -cne $nommName -or $artifact.version -cne $version -or
-    $artifact.type -cne 'plugin' -or $artifact.gameVersion -cne '0.34.6' -or
+    $artifact.type -cne 'plugin' -or $artifact.gameVersion -cnotmatch '^\d+\.\d+\.\d+$' -or
     $artifact.category -cnotin @('preRelease', 'release') -or
     $artifact.downloadUrl -cne "https://github.com/$repository/releases/download/$Tag/$nommName" -or
     $artifact.hash -cne "sha256:$($sums[$nommName])") {
     throw 'Manifest artifact does not match the release tag, NOMM archive, checksum or supported game version'
+}
+if ((Get-Content -LiteralPath (Join-Path $Directory 'RELEASE-NOTES.md') -Raw) -cnotmatch "(?m)^For Nuclear Option $([regex]::Escape($artifact.gameVersion))\. ") {
+    throw 'Release notes must name the manifest game version'
 }
 Assert-BlueprinterDependency $artifact
 
