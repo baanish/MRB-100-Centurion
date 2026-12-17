@@ -49,7 +49,7 @@ static class AiBombExtend
     /// </summary>
     static float ExtendRange(Aircraft aircraft, Unit target, WeaponInfo weapon)
     {
-        Vector3 release = aircraft.rb.velocity + aircraft.transform.forward * weapon.muzzleVelocity;
+        Vector3 release = aircraft.rb.linearVelocity + aircraft.transform.forward * weapon.muzzleVelocity;
         float drop = aircraft.transform.position.y - (target.transform.position.y + weapon.airburstHeight);
         float releaseRange = Mathf.Max(Kinematics.FallTime(drop, release.y), 0f) * new Vector2(release.x, release.z).magnitude;
         return Mathf.Max(2f * aircraft.GetAircraftParameters().turningRadius, releaseRange);

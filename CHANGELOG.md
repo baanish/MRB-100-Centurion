@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0 (pre-release), 2026-12-17
+
+### Compatibility
+
+- Updated for Nuclear Option 0.35. Tested in single player with Blueprinter 2.2.0, and with Baanish Armory 0.5.1 for its racks. Multiplayer, AI-flown Centurions, engine sounds, mission resupply and bay cook-off are not yet tested on 0.35. On game 0.34.6, stay on 0.2.1.
+
+### Cockpit
+
+- On a cold start the flight deck plays the boot sequence like the stock aircraft, and the HUD and displays come up when it finishes.
+
 ## 0.2.1 (pre-release), 2026-12-16
 
 ### Sound

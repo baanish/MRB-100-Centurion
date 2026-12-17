@@ -59,7 +59,7 @@ sealed class DamageLog
                 };
                 parts[part] = watched;
                 part.onApplyDamage += watched.Damage;
-                part.onPartDetached += Detached;
+                part.OnDetach += Detached;
                 part.onJointBroken += JointBroken;
             }
         }
@@ -87,7 +87,7 @@ sealed class DamageLog
         foreach (KeyValuePair<UnitPart, Watched> entry in parts)
         {
             entry.Key.onApplyDamage -= entry.Value.Damage;
-            entry.Key.onPartDetached -= Detached;
+            entry.Key.OnDetach -= Detached;
             entry.Key.onJointBroken -= JointBroken;
         }
 

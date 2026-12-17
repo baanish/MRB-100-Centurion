@@ -9,8 +9,8 @@ If a step fails, open an issue with the step and the error.
 - Windows, PowerShell 7, and Git with Git LFS (the skin textures are LFS files: run `git lfs pull` if a PNG opens as a short text file).
 - The .NET SDK (8 or later).
 - Python 3.9 or later with NumPy and Pillow (`python -m pip install numpy pillow`), available as `python`. The build uses it for the export hash check and the faction roundels (`art/textures/faction_marks.py` imports both packages).
-- Unity Editor **2022.3.62f2**.
-- A purchased copy of Nuclear Option **0.34.6** with BepInEx 5 installed in it. Set `game` in `tools/local-paths.json` or set `NUCLEAR_OPTION_DIR` to its install folder. The build reads the game and BepInEx assemblies there.
+- Unity Editor **6000.3.28f1**, the version the game runs on.
+- A purchased copy of Nuclear Option **0.35** with BepInEx 5 installed in it. Set `game` in `tools/local-paths.json` or set `NUCLEAR_OPTION_DIR` to its install folder. The build reads the game and BepInEx assemblies there.
 - An export of your game install from **AssetRipper 2.0.0** (Script Content Level **Level 1**, Script Export Format **Decompilation**). The repository holds no game assets; the build clones stock settings from your local import. Set `game_export` in `tools/local-paths.json` to that export's `ExportedProject/Assets` folder: the build paints the game's faction roundels from it.
 
 ## Prepare the Unity project (once)

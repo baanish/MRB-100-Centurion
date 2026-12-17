@@ -30,6 +30,7 @@ namespace Centurion.Editor
         private const string ParametersPath = ModFolder + "/Centurion_Parameters.asset";
         private const string StatusDisplayPath = ModFolder + "/Centurion_StatusDisplay.prefab";
         private const string HudExtrasPath = ModFolder + "/Centurion_HUDExtras.prefab";
+        private const string PhysicalHudExtrasPath = ModFolder + "/Centurion_PhysicalHUDExtras.prefab";
         private const string Stock = "Assets/Blueprinter/_donotship/";
         private const string DonorPrefab = Stock + "GameObject/FastBomber1_PLACEHOLDER.prefab";
         private const string DonorDefinition = Stock + "MonoBehaviour/FastBomber1_PLACEHOLDER.asset";
@@ -360,7 +361,8 @@ namespace Centurion.Editor
             var liveries = AuthorLiveries(blockout, (Texture2D)skin.GetTexture("_Livery"));
             var statusDisplay = AuthorDamageDiagram();
             var hudExtras = AuthorSpanGaugeHud();
-            var parameters = AuthorParameters(weapons, liveries, statusDisplay, hudExtras);
+            var physicalHudExtras = AuthorPhysicalHud();
+            var parameters = AuthorParameters(weapons, liveries, statusDisplay, hudExtras, physicalHudExtras);
             var definition = AuthorDefinition(parameters);
             var prefab = AuthorPrefab(blockout, meshes, definition, awacsMount);
             AuthorDarkreachMounts(prefab, weapons, modMounts);
@@ -958,7 +960,7 @@ namespace Centurion.Editor
 
         private static Behaviour ImageOf(Transform t) => t.GetComponents<Behaviour>().Single(c => c.GetType().Name == "Image");
 
-        private static Object AuthorParameters(Dictionary<string, Object> weapons, List<LiveryEntry> liveries, GameObject statusDisplay, GameObject hudExtras)
+        private static Object AuthorParameters(Dictionary<string, Object> weapons, List<LiveryEntry> liveries, GameObject statusDisplay, GameObject hudExtras, GameObject physicalHudExtras)
         {
             var parameters = Object.Instantiate(Load<Object>(DonorParameters));
             parameters.name = Path.GetFileNameWithoutExtension(ParametersPath);
@@ -982,10 +984,7 @@ namespace Centurion.Editor
             SetFlapAirfoil(airfoils.GetArrayElementAtIndex(FlapAirfoil), airfoils.GetArrayElementAtIndex(WingAirfoil), 18f);
 
             Object W(string key) => key != null && weapons.TryGetValue(key, out var mount) ? mount : null;
-            var loadouts = Prop(so, "loadouts");
-            loadouts.arraySize = 2;
-            SetWeapons(loadouts.GetArrayElementAtIndex(0).FindPropertyRelative("weapons"), null, null, null, W(CramKey));
-            SetWeapons(loadouts.GetArrayElementAtIndex(1).FindPropertyRelative("weapons"), W(Bomb500ForwardKey), W(Bomb500AftKey), null, W(CramKey));
+            SetWeapons(Prop(so, "DefaultPlayerLoadout._mounts"), W(Bomb500ForwardKey), W(Bomb500AftKey), null, W(CramKey));
             Num(so, "DefaultFuelLevel", 0.6f);
             // The donor's takeoff music is the Alkyon's own theme ("Alkyon AB-4.ogg", played at every gear-down liftoff,
             // Aircraft.cs:1812-1819); the Centurion stays silent until its own sound set (M5).
@@ -1004,6 +1003,7 @@ namespace Centurion.Editor
             }
             Prop(so, "StatusDisplay").objectReferenceValue = statusDisplay;
             Prop(so, "HUDExtras").objectReferenceValue = hudExtras;
+            Prop(so, "physicalHUDExtras").objectReferenceValue = physicalHudExtras;
 
             // AI tuning for a 125 to 199 t bomber (start values; M2 and M6 tune them). Speeds from tools/fm/centurion_built.py.
             Num(so, "aircraftGLimit", 2.5f);
@@ -1096,7 +1096,7 @@ namespace Centurion.Editor
                 throw new ArgumentException("A loadout needs one entry per hardpoint set.");
             list.arraySize = weapons.Length;
             for (var i = 0; i < weapons.Length; i++)
-                list.GetArrayElementAtIndex(i).objectReferenceValue = weapons[i];
+                list.GetArrayElementAtIndex(i).FindPropertyRelative("WeaponMount").objectReferenceValue = weapons[i];
         }
 
         // The racks AuthorDarkreachMounts adds exist only once the prefab is authored, so the presets are set after it.
@@ -1128,7 +1128,7 @@ namespace Centurion.Editor
                 entry.FindPropertyRelative("disabled").boolValue = false;
                 entry.FindPropertyRelative("Name").stringValue = standard[i].name;
                 entry.FindPropertyRelative("FuelRatio").floatValue = standard[i].fuel;
-                SetWeapons(entry.FindPropertyRelative("loadout").FindPropertyRelative("weapons"), standard[i].weapons);
+                SetWeapons(entry.FindPropertyRelative("loadout").FindPropertyRelative("_mounts"), standard[i].weapons);
             }
             so.ApplyModifiedPropertiesWithoutUndo();
         }
@@ -1141,6 +1141,7 @@ namespace Centurion.Editor
             Prop(so, "jsonKey").stringValue = JsonKey;
             Prop(so, "unitName").stringValue = "MRB-100 Centurion";
             Prop(so, "code").stringValue = "MRB-100";
+            Prop(so, "WorkshopTag").stringValue = "MRB-100 Centurion";
             // friendlyIcon and hostileIcon stay the donor's hudIcon_aircraft: every stock aircraft's HUD contact is that triangle.
             Prop(so, "mapIcon").objectReferenceValue = ImportSprite(ModFolder + "/Icons/centurion_map.png");
             Prop(so, "description").stringValue = "BDF-built long-endurance multirole bomber with a telescoping high wing, two geared turbofans, nose and tail radars, and a laser point-defence turret. Carries bombs or cruise missiles in two internal bays, or an AWACS radome.";
@@ -1307,6 +1308,19 @@ namespace Centurion.Editor
                 var t = b.Donor(path);
                 t.SetParent(root.transform, true);
                 keep[t.name] = t;
+            }
+            // 0.35's engines take their intake sound from a source on engines_L or intake_L, both about to go; Turbofan
+            // switches it every camera change and every frame (Turbofan.cs:432-447, 532), so each engine keeps a copy on itself.
+            foreach (var engine in keep.Values.SelectMany(t => t.GetComponents(GameType("Turbofan"))))
+            {
+                var so = new SerializedObject(engine);
+                var intake = Prop(so, "turbineIntakeAudio");
+                if (intake.objectReferenceValue is not AudioSource source || source.transform.IsChildOf(engine.transform))
+                    continue;
+                var copy = engine.gameObject.AddComponent<AudioSource>();
+                EditorUtility.CopySerialized(source, copy);
+                intake.objectReferenceValue = copy;
+                so.ApplyModifiedPropertiesWithoutUndo();
             }
             // The wingtip nav lights' NavLights entries name the doomed wingtips as their part, and DestroyWithReferences
             // would drop the whole entry, leaving the light lit for good. They lose only the part; PlaceSystems gives them
@@ -1618,11 +1632,12 @@ namespace Centurion.Editor
         // A brace lets go when the link between its two parts breaks (AeroPart.Part_OnTensorBreak): its tensor is the
         // part's ancestor just under the two parts' common ancestor, the stock rule, the part itself where that is its own
         // parent joint; a telescoping stage's is its slide parent.
-        // The tail from the rear fuselage aft holds its joints with 40 solver iterations, as 0.1.3 did, where the stock 6
-        // let the fins and ruddervators move on their fixed joints under load (a fixed joint has no stiffness of its own:
-        // what it gives under load is the solver's error, and the game writes this count to the owning body when it is
-        // not 6, AeroPart.cs:355-372). Break force and torque are unchanged, so the tail comes off as before.
-        private const int StiffSolverIterations = 40;
+        // The tail from the rear fuselage aft holds its joints with 19 solver iterations, where the stock 6 let the fins and
+        // ruddervators move on their fixed joints under load (a fixed joint has no stiffness of its own: what it gives under
+        // load is the solver's error, and the game writes this count to the owning body when it is not 6). 19 is the most a
+        // fixed joint takes: from 20 the game builds a sprung hinge instead, its wing flex (AeroPart.CreateJoints,
+        // AeroPart.cs:403-454). Break force and torque are unchanged, so the tail comes off as before.
+        private const int StiffSolverIterations = 19;
         private static readonly HashSet<string> StiffJointParts = new HashSet<string>
         {
             "fuselage_R", "tailcone", "tail_end", "vtail_L", "vtail_R", "vtail_tip_L", "vtail_tip_R",
@@ -2479,7 +2494,9 @@ namespace Centurion.Editor
                 Prop(so, "speedThrust").animationCurveValue = SpeedThrust;
                 Prop(so, "fuelConsumptionMin").floatValue = 0.042f;
                 Prop(so, "fuelConsumptionMax").floatValue = 1.411f;
-                Prop(so, "turbineMaxPitch").floatValue = 1.2f;
+                // The spool pitch, 1.2 x the RPM ratio as on 0.34: 0.35 runs base + range x (ratio - 0.3) / 0.7 (Turbofan.cs:533-534).
+                Prop(so, "turbineAudioBasePitch").floatValue = 0.36f;
+                Prop(so, "turbineAudioPitchRange").floatValue = 0.84f;
                 Prop(so, "part").objectReferenceValue = nacelle.GetComponent(GameType("AeroPart"));
                 var critical = Prop(so, "criticalParts");
                 critical.arraySize = 2;
@@ -2803,7 +2820,6 @@ namespace Centurion.Editor
                 var options = set.FindPropertyRelative("weaponOptions");
                 options.arraySize = 1; // index 0 is "empty"; mounts arrive through OpAddWeaponToHardpoint
                 options.GetArrayElementAtIndex(0).objectReferenceValue = null;
-                set.FindPropertyRelative("weaponMount").objectReferenceValue = null;
                 var hardpoints = set.FindPropertyRelative("hardpoints");
                 hardpoints.arraySize = 1;
                 var hp = hardpoints.GetArrayElementAtIndex(0);
@@ -2884,11 +2900,17 @@ namespace Centurion.Editor
             }
         }
 
-        // Two levels as stock: the full meshes, then the LOD1 hulls down to 0.1% of the screen.
+        // Two levels as stock: the full meshes, then the LOD1 hulls down to 0.1% of the screen. One group on the root for the
+        // whole airframe: 0.35's Alkyon carries its LODGroup on its cockpit part instead.
         private static void FinishRoot(Build b)
         {
             b.Root.GetComponent<Rigidbody>().mass = EmptyMass;
+            foreach (var stray in b.Root.GetComponentsInChildren<LODGroup>(true))
+                if (stray.gameObject != b.Root)
+                    Object.DestroyImmediate(stray);
             var lod = b.Root.GetComponent<LODGroup>();
+            if (lod == null)
+                lod = b.Root.AddComponent<LODGroup>();
             var renderers = b.Root.GetComponentsInChildren<Renderer>(true).Where(r => r.gameObject.layer != 3 && !(r is ParticleSystemRenderer)).ToArray();
             var hulls = b.Lod1.ToArray();
             var full = renderers.Except(hulls).ToArray();
@@ -3510,12 +3532,10 @@ namespace Centurion.Editor
                 var definition = new SerializedObject(new SerializedObject(prefab.GetComponent(GameType("Aircraft"))).FindProperty("definition").objectReferenceValue);
                 var parameters = new SerializedObject(definition.FindProperty("aircraftParameters").objectReferenceValue);
                 var lengths = new List<int>();
-                var loadouts = parameters.FindProperty("loadouts");
-                for (var i = 0; i < loadouts.arraySize; i++)
-                    lengths.Add(loadouts.GetArrayElementAtIndex(i).FindPropertyRelative("weapons").arraySize);
+                lengths.Add(parameters.FindProperty("DefaultPlayerLoadout._mounts").arraySize);
                 var standard = parameters.FindProperty("StandardLoadouts");
                 for (var i = 0; i < standard.arraySize; i++)
-                    lengths.Add(standard.GetArrayElementAtIndex(i).FindPropertyRelative("loadout").FindPropertyRelative("weapons").arraySize);
+                    lengths.Add(standard.GetArrayElementAtIndex(i).FindPropertyRelative("loadout").FindPropertyRelative("_mounts").arraySize);
                 if (lengths.Any(l => l != sets))
                     problems.Add($"loadout lengths [{string.Join(", ", lengths)}] against {sets} hardpoint sets");
                 notes.Add($"{pilots} crew, {swing} SwingWingController, {sets} hardpoint sets, loadout lengths [{string.Join(", ", lengths)}]");

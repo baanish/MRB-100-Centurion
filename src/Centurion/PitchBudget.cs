@@ -79,7 +79,7 @@ sealed class PitchBudget
         {
             mass += rb.mass;
             centre += rb.mass * rb.worldCenterOfMass;
-            velocity += rb.mass * rb.velocity;
+            velocity += rb.mass * rb.linearVelocity;
         }
 
         centre /= mass;
@@ -90,7 +90,7 @@ sealed class PitchBudget
         foreach (Rigidbody rb in bodies)
         {
             Vector3 r = rb.worldCenterOfMass - centre;
-            momentum += InertiaTimes(rb, rb.angularVelocity) + rb.mass * Vector3.Cross(r, rb.velocity - velocity);
+            momentum += InertiaTimes(rb, rb.angularVelocity) + rb.mass * Vector3.Cross(r, rb.linearVelocity - velocity);
             float arm = Vector3.Cross(right, r).sqrMagnitude;
             pointMass += rb.mass * arm;
             inertia += rb.mass * arm + Vector3.Dot(right, InertiaTimes(rb, right));

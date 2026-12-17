@@ -56,6 +56,7 @@ public static class AircraftReadout
         {
             ["mass_kg"] = NotRead,
             ["fuel_kg"] = NotRead,
+            ["workshop_tag"] = NoText,
             ["ejected_crew_count"] = NotRead,
             ["ejected_chute_count"] = NotRead,
             ["fans_found"] = NotRead,
@@ -202,6 +203,7 @@ public static class AircraftReadout
         }
 
         state["mass_kg"] = Round(aircraft.GetMass());
+        state["workshop_tag"] = aircraft.definition.WorkshopTag;
         state["fuel_kg"] = Round(aircraft.GetFuelQuantity());
         TankDiagnostics.Read(aircraft, state);
         if (aircraft.TryGetComponent(out FanSpin fanSpin)) fanSpin.Read(state);
@@ -310,7 +312,7 @@ public static class AircraftReadout
             // Pitch attitude now; a scenario reads it once trimmed (G2.9).
             state["pitch_deg_trim"] = Round(Mathf.Asin(Mathf.Clamp(forward.y, -1f, 1f)) * Mathf.Rad2Deg);
             // Body angle of attack: the airflow's angle below the nose in the cockpit's symmetry plane (G2.2).
-            Vector3 air = cockpit.transform.InverseTransformDirection(rb.velocity - aircraft.GetWindVelocity());
+            Vector3 air = cockpit.transform.InverseTransformDirection(rb.linearVelocity - aircraft.GetWindVelocity());
             state["aoa_deg"] = Round(Mathf.Atan2(-air.y, air.z) * Mathf.Rad2Deg);
         }
 

@@ -10,7 +10,7 @@ Every player in a multiplayer lobby needs the mod installed, as new aircraft are
 
 ## Install
 
-Requires BepInEx 5 and [Blueprinter 2.0.1 or later](https://github.com/nikkorap/NOBlueprinter-Releases/releases). Version 0.2.1 was tested on Nuclear Option 0.34.6 with Blueprinter 2.1.1. Keep Blueprinter enabled.
+Requires BepInEx 5 and [Blueprinter 2.0.1 or later](https://github.com/nikkorap/NOBlueprinter-Releases/releases). Version 0.3.0 was tested in single player on Nuclear Option 0.35 with Blueprinter 2.2.0. On game 0.34.6, stay on version 0.2.1. Keep Blueprinter enabled.
 
 ### With NOMM
 
@@ -185,7 +185,7 @@ Pre-release builds on the [Releases page](https://github.com/baanish/MRB-100-Cen
 - **Multiplayer requirements.** Every player in a lobby needs the mod, Blueprinter enabled, and the same weapon packs if any are installed.
 - **Dedicated server manual laser aim.** Select a target before firing the laser manually on a dedicated server. Free aim with no target selected may not match where the server applies damage.
 - **Avoid 4x time acceleration while manoeuvring.** High time compression can cause load spikes that tear off the outer wing stages.
-- **Game version.** Built for Nuclear Option 0.34.6, and not tested on 0.35 or later.
+- **Game version.** Built for Nuclear Option 0.35. Tested in single player; multiplayer, AI-flown Centurions, engine sounds, mission resupply and bay cook-off are not yet tested on this game version.
 
 See [known issues](docs/player/KNOWN-ISSUES.md) for the full list and bug-reporting instructions, or open a report on [GitHub issues](https://github.com/baanish/MRB-100-Centurion/issues) with your game version, mod version, other mods, reproduction steps and `BepInEx/LogOutput.log`.
 

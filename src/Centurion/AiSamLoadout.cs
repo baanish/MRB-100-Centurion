@@ -57,21 +57,20 @@ static class AiSamLoadout
 #endif
         if (__result == null) return;
         // The shared stock preset cannot carry the draw through the hangar queue.
-        var loadout = new Loadout();
-        loadout.weapons.AddRange(__result.loadout.weapons);
+        Loadout loadout = __result.loadout.Clone();
         Draws.Add(loadout, draw);
         __result = new StandardLoadout { Name = __result.Name, FuelRatio = __result.FuelRatio, loadout = loadout };
     }
 
     static bool IsAwacs(StandardLoadout preset) =>
-        preset.loadout.weapons.Count > 2 && preset.loadout.weapons[2]?.jsonKey == AwacsBeam.AwacsKey;
+        preset.loadout.mounts.Count > 2 && preset.loadout.mounts[2].WeaponMount?.jsonKey == AwacsBeam.AwacsKey;
 
     static bool IsStrikeMissile(StandardLoadout preset)
     {
         bool missile = false;
-        for (int i = 0; i < 2 && i < preset.loadout.weapons.Count; i++)
+        for (int i = 0; i < 2 && i < preset.loadout.mounts.Count; i++)
         {
-            WeaponMount mount = preset.loadout.weapons[i];
+            WeaponMount mount = preset.loadout.mounts[i].WeaponMount;
             if (mount == null || mount.info == null) continue;
             WeaponInfo weapon = mount.info;
             if (weapon.bomb || weapon.glideBomb) return false;
@@ -183,7 +182,7 @@ static class AiSamLoadout
             SortieLog.LoadoutDraw(hq, preset?.Name ?? AircraftReadout.NoText, Describe(draw), livingSams);
         if (preset == null) return draw;
         if (IsAwacs(preset)) awacsDraws++;
-        else if (preset.loadout.weapons.Exists(mount => mount != null && mount.info != null && (mount.info.bomb || mount.info.glideBomb)))
+        else if (preset.loadout.mounts.Exists(mount => mount.WeaponMount != null && mount.WeaponMount.info != null && (mount.WeaponMount.info.bomb || mount.WeaponMount.info.glideBomb)))
             bombDraws++;
 
         return draw;

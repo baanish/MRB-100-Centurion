@@ -56,7 +56,7 @@ if (@($manifest.urls | Where-Object { $_.name -ceq 'info' -and $_.url -ceq "http
 if (@($manifest.artifacts).Count -ne 1) { throw 'Expected one artifact in the release manifest' }
 $artifact = $manifest.artifacts[0]
 if ($artifact.fileName -cne $nommName -or $artifact.version -cne $version -or
-    $artifact.type -cne 'plugin' -or $artifact.gameVersion -cnotmatch '^\d+\.\d+\.\d+$' -or
+    $artifact.type -cne 'plugin' -or $artifact.gameVersion -cnotmatch '^\d+\.\d+(\.\d+)?$' -or
     $artifact.category -cnotin @('preRelease', 'release') -or
     $artifact.downloadUrl -cne "https://github.com/$repository/releases/download/$Tag/$nommName" -or
     $artifact.hash -cne "sha256:$($sums[$nommName])") {

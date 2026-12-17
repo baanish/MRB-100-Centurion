@@ -12,7 +12,7 @@ static class AiAirfieldRules
     internal static readonly PatchTarget[] PatchTargets =
     {
         new("ai-spawn", typeof(Airbase), nameof(Airbase.TrySpawnAircraft),
-            new[] { typeof(Player), typeof(AircraftDefinition), typeof(LiveryKey), typeof(Loadout), typeof(float) },
+            new[] { typeof(Player), typeof(AircraftDefinition), typeof(LiveryKey), typeof(Loadout), typeof(System.Collections.Generic.Dictionary<VehicleDefinition, FactionHQ.RuntimeSupply>), typeof(float) },
             prefix: AccessTools.Method(typeof(AiAirfieldRules), nameof(BeforeTrySpawnAircraft))),
         new("ai-runway", typeof(Airbase), nameof(Airbase.GetTakeoffRunway), new[] { typeof(Aircraft), typeof(float) },
             prefix: AccessTools.Method(typeof(AiAirfieldRules), nameof(BeforeGetTakeoffRunway))),

@@ -105,8 +105,8 @@ sealed class CenturionAi : MonoBehaviour
         loadoutName = "custom";
         foreach (StandardLoadout standard in aircraft.definition.aircraftParameters.StandardLoadouts ?? System.Array.Empty<StandardLoadout>())
         {
-            if (standard.loadout.weapons.Count == aircraft.loadout.weapons.Count
-                && standard.loadout.weapons.Zip(aircraft.loadout.weapons, (a, b) => ReferenceEquals(a, b)).All(equal => equal))
+            if (standard.loadout.mounts.Count == aircraft.loadout.mounts.Count
+                && standard.loadout.mounts.Zip(aircraft.loadout.mounts, (a, b) => ReferenceEquals(a.WeaponMount, b.WeaponMount)).All(equal => equal))
             {
                 loadoutName = standard.Name;
                 break;
@@ -150,7 +150,7 @@ sealed class CenturionAi : MonoBehaviour
         airborne = nowAirborne;
         if (!airborne)
         {
-            Vector3 velocity = aircraft.CockpitRB().velocity;
+            Vector3 velocity = aircraft.CockpitRB().linearVelocity;
             taxiMaxMps = Mathf.Max(taxiMaxMps, new Vector2(velocity.x, velocity.z).magnitude);
         }
         WeaponStation station = aircraft.weaponManager.currentWeaponStation;
@@ -166,7 +166,7 @@ sealed class CenturionAi : MonoBehaviour
     {
         Pilot pilot = Pilot!;
         GlobalPosition position = aircraft.transform.GlobalPosition();
-        float tas = (aircraft.CockpitRB().velocity - aircraft.GetWindVelocity()).magnitude;
+        float tas = (aircraft.CockpitRB().linearVelocity - aircraft.GetWindVelocity()).magnitude;
         state["ai_name"] = string.IsNullOrEmpty(aircraft.UniqueName) ? $"id {aircraft.persistentID}" : aircraft.UniqueName;
         state["ai_state"] = pilot.GetCurrentState();
         WeaponStation station = aircraft.weaponManager.currentWeaponStation;

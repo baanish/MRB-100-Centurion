@@ -19,13 +19,13 @@ static class BayLoadoutRule
     static void BeforeSpawnWeapons(Aircraft ___aircraft)
     {
         if (!CenturionSystems.IsCenturion(___aircraft.definition)) return;
-        var weapons = ___aircraft.loadout?.weapons;
-        if (weapons == null) return;
-        if (weapons.Count > 2 && weapons[2]?.jsonKey == AwacsBeam.AwacsKey) weapons[1] = null;
+        var mounts = ___aircraft.loadout?.mounts;
+        if (mounts == null) return;
+        if (mounts.Count > 2 && mounts[2].WeaponMount?.jsonKey == AwacsBeam.AwacsKey) mounts[1] = Loadout.Mount.Empty;
         HardpointSet[] sets = ___aircraft.weaponManager.hardpointSets;
-        for (int i = 0; i < weapons.Count && i < sets.Length; i++)
+        for (int i = 0; i < mounts.Count && i < sets.Length; i++)
         {
-            if (PackBayMounts.IsPackRack(weapons[i]) && !sets[i].weaponOptions.Contains(weapons[i])) weapons[i] = null;
+            if (PackBayMounts.IsPackRack(mounts[i].WeaponMount) && !sets[i].weaponOptions.Contains(mounts[i].WeaponMount)) mounts[i] = Loadout.Mount.Empty;
         }
     }
 
@@ -35,9 +35,9 @@ static class BayLoadoutRule
     static void AfterSelectAIAircraftWeapons(Aircraft ___aircraft, Loadout __result)
     {
         if (!CenturionSystems.IsCenturion(___aircraft.definition)) return;
-        for (int i = 0; i < __result.weapons.Count; i++)
+        for (int i = 0; i < __result.mounts.Count; i++)
         {
-            if (PackBayMounts.IsPackRack(__result.weapons[i])) __result.weapons[i] = null;
+            if (PackBayMounts.IsPackRack(__result.mounts[i].WeaponMount)) __result.mounts[i] = Loadout.Mount.Empty;
         }
     }
 }

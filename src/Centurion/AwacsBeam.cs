@@ -259,7 +259,7 @@ sealed class AwacsBeam : MonoBehaviour
         Hardpoint point = sets[AwacsSet].hardpoints[0];
         cover = FindCover(point.part);
         ShowCover(true);
-        WeaponMount? mount = sets[AwacsSet].weaponMount;
+        WeaponMount? mount = sets[AwacsSet].mount.WeaponMount;
         if (mount == null || mount.jsonKey != AwacsKey)
         {
             SetState("none");
@@ -301,8 +301,7 @@ sealed class AwacsBeam : MonoBehaviour
 #if CENTURION_DEV
         mast2InRoot = rootTransform.InverseTransformPoint(mast2.Part.position);
 #endif
-        root.onPartDetached += OnMountDetached;
-        root.onParentDetached += OnMountDetached;
+        root.OnDetach += OnMountDetached;
         lost = root.IsDetached();
         ShowCover(false);
         snapUntil = Time.fixedTime + SnapS;
@@ -316,8 +315,7 @@ sealed class AwacsBeam : MonoBehaviour
     {
         if (root != null)
         {
-            root.onPartDetached -= OnMountDetached;
-            root.onParentDetached -= OnMountDetached;
+            root.OnDetach -= OnMountDetached;
         }
 
         if (carrier != null)

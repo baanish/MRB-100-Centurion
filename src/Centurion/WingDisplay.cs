@@ -87,7 +87,7 @@ sealed class WingDisplay : MonoBehaviour
         text.enableAutoSizing = false;
         text.fontSize = size;
         text.alignment = TextAlignmentOptions.Center;
-        text.enableWordWrapping = false;
+        text.textWrappingMode = TextWrappingModes.NoWrap;
         text.text = "";
         return text;
     }

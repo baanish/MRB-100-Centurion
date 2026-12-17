@@ -95,7 +95,7 @@ sealed class HangarGuard
 
         Scan();
         Vector3 position = aircraft.transform.position;
-        Vector3 velocity = Vector3.ProjectOnPlane(aircraft.rb.velocity, Vector3.up);
+        Vector3 velocity = Vector3.ProjectOnPlane(aircraft.rb.linearVelocity, Vector3.up);
         float speed = velocity.magnitude;
         float slewM = speed * extension * travelS;
         HangarGuardAction worst = HangarGuardAction.Clear;
@@ -182,7 +182,7 @@ sealed class HangarGuard
 
         scannedAt = Time.fixedTime;
         scannedMission = MissionManager.CurrentMission;
-        hangars = Object.FindObjectsOfType<Hangar>()
+        hangars = Object.FindObjectsByType<Hangar>(FindObjectsSortMode.InstanceID)
             .Where(h => h.TryGetComponent(out Unit unit) && unit.definition != null && unit.definition.jsonKey == MediumHangarKey && h.GetSpawnTransform() != null)
             .ToArray();
         spawns = hangars.Select(h => h.GetSpawnTransform()).ToArray();

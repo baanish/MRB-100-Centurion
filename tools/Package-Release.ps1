@@ -28,6 +28,7 @@
 param(
     [switch]$AllowDirty,
     [string]$NotesFile,
+    [string]$Caveat,
     [switch]$CheckOnly,
     [string]$GameDir
 )
@@ -100,25 +101,28 @@ if (Select-String -LiteralPath (Join-Path $repo 'LICENSE') -SimpleMatch 'TODO(ow
     Refuse 'LICENSE is the placeholder; the owner picks the licence'
 }
 # The game version a release names (the listing's gameVersion, the release notes, the player docs) is the installed
-# game's, never typed by hand. Application.version is the only 0.x.y text in globalgamemanagers; the main menu shows
-# "Early Access Version 0.x.y" from level0. The two have disagreed before, so a release names only a version both show.
+# game's, never typed by hand. Application.version is the only 0.x or 0.x.y string stored whole behind its length in
+# globalgamemanagers (0.35 dropped the third number, and "0.15" appears inside other text); the main menu shows "Early Access Version 0.x.y" from a scene, level0 up to 0.34.6 and level1 from 0.35.
+# The two have disagreed before, so a release names only a version both show.
 if (-not $GameDir) { $GameDir = $env:NUCLEAR_OPTION_DIR }
 $localPaths = Join-Path $repo 'tools/local-paths.json'
 if (-not $GameDir -and (Test-Path -LiteralPath $localPaths)) { $GameDir = (Get-Content -LiteralPath $localPaths -Raw | ConvertFrom-Json).game }
 if (-not $GameDir) { $GameDir = & dotnet msbuild (Join-Path $repo 'src/Centurion/Centurion.csproj') -getProperty:GameDir -nologo }
 $GameDir = [IO.Path]::GetFullPath($GameDir)
 $env:NUCLEAR_OPTION_DIR = $GameDir
-function Read-GameVersion([string]$file, [string]$pattern) {
-    if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { Fail "no installed game at '$GameDir' to read its version from: $file not found" }
-    $found = @([regex]::Matches([IO.File]::ReadAllText($file, [Text.Encoding]::Latin1), $pattern) | ForEach-Object { $_.Groups['v'].Value } | Select-Object -Unique)
-    if ($found.Count -ne 1) { Fail "expected one game version in $file, found '$($found -join ', ')'" }
+function Read-GameVersion([string[]]$files, [string]$pattern) {
+    if (-not $files -or -not (Test-Path -LiteralPath $files[0] -PathType Leaf)) { Fail "no installed game at '$GameDir' to read its version from: $($files -join ', ') not found" }
+    $found = @($files | ForEach-Object { [regex]::Matches([IO.File]::ReadAllText($_, [Text.Encoding]::Latin1), $pattern) } |
+        Where-Object { -not $_.Groups['len'].Success -or [int][char]$_.Groups['len'].Value -eq $_.Groups['v'].Length } | ForEach-Object { $_.Groups['v'].Value } | Select-Object -Unique)
+    if ($found.Count -ne 1) { Fail "expected one game version in $($files -join ', '), found '$($found -join ', ')'" }
     $found[0]
 }
-$game = Read-GameVersion (Join-Path $GameDir 'NuclearOption_Data/globalgamemanagers') '(?<![\d.])(?<v>0\.\d+\.\d+)(?![\d.])'
-$menuGame = Read-GameVersion (Join-Path $GameDir 'NuclearOption_Data/level0') 'Early Access Version (?<v>0\.\d+\.\d+)(?![\d.])'
+$game = Read-GameVersion @(Join-Path $GameDir 'NuclearOption_Data/globalgamemanagers') '(?<len>[\x03-\x0f])\x00\x00\x00(?<v>0\.\d+(?:\.\d+)?)(?![\d.])'
+$levels = @(Get-ChildItem -LiteralPath (Join-Path $GameDir 'NuclearOption_Data') -Filter 'level*' -File -ErrorAction SilentlyContinue | Where-Object Name -match '^level\d+$' | ForEach-Object FullName)
+$menuGame = Read-GameVersion $levels 'Early Access Version (?<v>0\.\d+(?:\.\d+)?)(?![\d.])'
 if ($menuGame -cne $game) { Fail "the installed game disagrees with itself: Application.version is $game but the main menu shows $menuGame" }
 foreach ($doc in 'README.md', 'docs/player/KNOWN-ISSUES.md') {
-    $labels = @([regex]::Matches((Get-Content -LiteralPath (Join-Path $repo $doc) -Raw), 'Nuclear Option\s+v?(?<v>\d+\.\d+\.\d+)(?!\d|\.\d)') | ForEach-Object { $_.Groups['v'].Value })
+    $labels = @([regex]::Matches((Get-Content -LiteralPath (Join-Path $repo $doc) -Raw), 'Nuclear Option\s+v?(?<v>\d+\.\d+(?:\.\d+)?)(?!\d|\.\d)') | ForEach-Object { $_.Groups['v'].Value })
     if (-not $labels) { Refuse "$doc names no game version to check" }
     foreach ($label in $labels) { if ($label -cne $game) { Refuse "$doc names Nuclear Option $label but the installed game is $game" } }
 }
@@ -251,7 +255,10 @@ $zips = @($nommZip, $pluginZip, $kitZip)
 $releaseUrl = "https://github.com/baanish/MRB-100-Centurion/releases/download/v$tag"
 $sourceUrl = "https://github.com/baanish/MRB-100-Centurion/blob/v$tag"
 $notes = @(
-    "# MRB-100 Centurion v$tag", '',
+    "# MRB-100 Centurion v$tag", ''
+)
+if ($Caveat) { $notes += @($Caveat.Trim(), '') }
+$notes += @(
     "For Nuclear Option $game. Requires BepInEx 5 and Blueprinter 2.0.1 or later.", '',
     'Every player in a lobby needs the mod and the same weapon packs as the host. This is a pre-release.', ''
 )

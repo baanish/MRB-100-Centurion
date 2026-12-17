@@ -204,7 +204,7 @@ sealed class CenturionAwacsState : PilotBaseState
         {
             // AIPilotCombatModes.cs:1165-1168, including its 1 m/s minimum closing rate.
             Vector3 delta = nearest.transform.position - aircraft.transform.position;
-            float closing = Mathf.Max(Vector3.Dot(-delta.normalized, nearest.rb.velocity - aircraft.rb.velocity), 1f);
+            float closing = Mathf.Max(Vector3.Dot(-delta.normalized, nearest.rb.linearVelocity - aircraft.rb.linearVelocity), 1f);
             active = delta.magnitude / closing < 8f;
             if (active) aircraft.countermeasureManager.ChooseCountermeasure(nearest);
         }
@@ -214,7 +214,7 @@ sealed class CenturionAwacsState : PilotBaseState
     public override void FixedUpdateState(Pilot pilot)
     {
         GlobalPosition position = aircraft.GlobalPosition();
-        float speed = (aircraft.CockpitRB().velocity - aircraft.GetWindVelocity()).magnitude;
+        float speed = (aircraft.CockpitRB().linearVelocity - aircraft.GetWindVelocity()).magnitude;
         float transit = Mathf.Min(150f * Mathf.Sqrt(LevelInfo.GetAirDensity(0f) / LevelInfo.GetAirDensity(position.y)), OrbitSpeed,
             TransitMach * LevelInfo.GetSpeedOfSound(position.y));
         float targetSpeed = Phase == "recovery" ? transit : OrbitSpeed;
@@ -247,7 +247,7 @@ sealed class CenturionAwacsState : PilotBaseState
     {
         if (aircraft.cockpit.xform.position.y < Datum.LocalSeaY
             || (aircraft.speed < 1f && aircraft.radarAlt < 1f)
-            || (aircraft.radarAlt > 40f && (Vector3.Dot(aircraft.cockpit.xform.forward, aircraft.rb.velocity) < 0f
+            || (aircraft.radarAlt > 40f && (Vector3.Dot(aircraft.cockpit.xform.forward, aircraft.rb.linearVelocity) < 0f
                 || aircraft.partDamageTracker.GetDetachedRatio() > 0.12f)))
             aircraft.StartEjectionSequence();
     }

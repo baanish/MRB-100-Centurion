@@ -15,6 +15,9 @@ namespace Centurion.Editor
     {
         private const string DonorTacScreen = Stock + "GameObject/tacScreen_fastBomber1_PLACEHOLDER.prefab";
         private const string TacScreenPath = ModFolder + "/Centurion_TacScreen.prefab";
+        // Blueprinter's importer skips Resources/tacscreen, so the donor screen's boot sequence reference is empty in this project
+        // and BootHandler throws on it. A placeholder named for the stock asset resolves to the game's own at runtime.
+        private const string StockBootSequence = Stock + "Resources/tacscreen/boot/sequences/Default_PLACEHOLDER.asset";
         // The generator's sprites and the JSON that places them, in metres (x outboard along the right wing, s the station).
         private const string CockpitArtFolder = ModFolder + "/Cockpit";
         private const string StatusSilhouettePath = CockpitArtFolder + "/centurion_status_top.png";
@@ -28,6 +31,17 @@ namespace Centurion.Editor
         private const float SpanGaugeUnitsPerMetre = 2.75f;
         private static readonly Vector2 SpanGaugePlanOrigin = new Vector2(-20f, 4.7f);
 
+        private static Object BootSequencePlaceholder()
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<ScriptableObject>(StockBootSequence);
+            if (existing != null)
+                return existing;
+            Blueprinter.BlueprinterAssets.EnsureFolder(Stock + "Resources/tacscreen/boot/sequences");
+            var placeholder = ScriptableObject.CreateInstance(GameType("BootSequence"));
+            AssetDatabase.CreateAsset(placeholder, StockBootSequence);
+            return placeholder;
+        }
+
         // Reads the Turbofans and the hardpoint sets, so it runs after BuildEngines and BuildBays.
         private static void BuildCockpitDisplay(Build b)
         {
@@ -39,6 +53,7 @@ namespace Centurion.Editor
                 var edit = new Build { Root = screen };
                 DestroyWithReferences(edit, WarningLampObjects(screen).ToList());
                 CheckWarningLamps(edit, Array.Empty<Object>());
+                Set(screen.GetComponentsInChildren(GameType("BootHandler"), true).Single(), "bootSequence", BootSequencePlaceholder());
                 ShowEngines(b, edit);
                 ShowHardpoints(b, edit);
                 b.Report.AddRange(edit.Report);
@@ -262,6 +277,48 @@ namespace Centurion.Editor
                 so.ApplyModifiedPropertiesWithoutUndo();
                 Debug.Log("[Centurion] HUD extras: the wing-sweep gauge redrawn as the span gauge, the root and two stages in plan");
                 return SavePrefab(instance, HudExtrasPath);
+            }
+            finally
+            {
+                Object.DestroyImmediate(instance);
+            }
+        }
+
+        // The 3D HUD's extras: the Alkyon's, with the flat HUD's throttle gauge changes (no afterburner band or detent) and its
+        // wing-sweep gauge kept as the span gauge: src/Centurion/SpanGauge.cs holds the wing icon level, stretches it outboard
+        // with the extension and writes the label. The sweep command's arc and marker mean nothing for the span, so they go.
+        private static GameObject AuthorPhysicalHud()
+        {
+            var donor = (GameObject)new SerializedObject(Load<Object>(DonorParameters)).FindProperty("physicalHUDExtras").objectReferenceValue;
+            var instance = (GameObject)Object.Instantiate(donor);
+            try
+            {
+                instance.name = Path.GetFileNameWithoutExtension(PhysicalHudExtrasPath);
+                var throttle = new SerializedObject(instance.GetComponentsInChildren(GameType("NuclearOption.PhysicalHUD.PhysicalThrottleGauge"), true).Single());
+                Prop(throttle, "afterburner").boolValue = false;
+                Prop(throttle, "throttleRegions").arraySize = 0;
+                ((Transform)Prop(throttle, "throttleBoundaryPivot").objectReferenceValue).gameObject.SetActive(false);
+                throttle.ApplyModifiedPropertiesWithoutUndo();
+                var gauge = instance.GetComponentsInChildren(GameType("NuclearOption.PhysicalHUD.PhysicalWingAngleGauge"), true).Single();
+                var so = new SerializedObject(gauge);
+                Prop(so, "fade").boolValue = false;
+                Prop(so, "fadeRenderers").arraySize = 0;
+                Prop(so, "inputPivot").objectReferenceValue = null;
+                so.ApplyModifiedPropertiesWithoutUndo();
+                Object.DestroyImmediate(gauge.transform.Find("InputCircle").gameObject);
+                Object.DestroyImmediate(gauge.transform.Find("InputAnchor").gameObject);
+                // The boot animation's first apps point into the stock gauge prefabs, which Blueprinter can't reference. The
+                // game reads only their types (PhysicalLoadingScreen.cs:122-125), so this copy's own gauges of those types stand in.
+                var loading = new SerializedObject(instance.GetComponentsInChildren(GameType("NuclearOption.PhysicalHUD.PhysicalLoadingScreen"), true).Single());
+                var first = Prop(loading, "appsToShowFirst");
+                var own = Enumerable.Range(0, first.arraySize).Select(i => first.GetArrayElementAtIndex(i).objectReferenceValue)
+                    .Where(app => app != null).Select(app => app.GetType()).Distinct()
+                    .Select(type => instance.GetComponentsInChildren(type, true).FirstOrDefault()).Where(app => app != null).ToArray();
+                first.arraySize = own.Length;
+                for (var i = 0; i < own.Length; i++)
+                    first.GetArrayElementAtIndex(i).objectReferenceValue = own[i];
+                loading.ApplyModifiedPropertiesWithoutUndo();
+                return SavePrefab(instance, PhysicalHudExtrasPath);
             }
             finally
             {

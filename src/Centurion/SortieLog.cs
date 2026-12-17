@@ -163,12 +163,12 @@ static class SortieLog
 
         Pilot? Pilot => aircraft.pilots.Length > 0 ? aircraft.pilots[0] : null;
         float AltFt => aircraft.transform.GlobalPosition().y * FtPerM;
-        float SpeedKt => (aircraft.CockpitRB().velocity - aircraft.GetWindVelocity()).magnitude * KtPerMps;
+        float SpeedKt => (aircraft.CockpitRB().linearVelocity - aircraft.GetWindVelocity()).magnitude * KtPerMps;
 
         internal void Spawn(string spawnAirbase)
         {
             // An air spawn starts at speed; radar altitude can still read 0 on the first physics step.
-            airborne = aircraft.radarAlt > 5f || aircraft.CockpitRB().velocity.sqrMagnitude > 900f;
+            airborne = aircraft.radarAlt > 5f || aircraft.CockpitRB().linearVelocity.sqrMagnitude > 900f;
             SyncAmmo();
             nextSnapshotAt = Time.timeSinceLevelLoad + SnapshotS;
             Line(Who, Invariant($"spawn {Faction}, {(player ? "player" : "AI")}, loadout {loadout}, from {spawnAirbase}, {AltFt:0} ft, {(airborne ? "airborne" : "on ground")}, {Rounds()} rounds"));
@@ -212,7 +212,7 @@ static class SortieLog
                 string ground = airborne ? "" : Invariant($", on the ground: peak lean {leanPeakDeg:0.0} deg, ")
                     + (float.IsNegativeInfinity(leanOverAt) ? Invariant($"never over {TaxiAbortLeanDeg} deg")
                         : Invariant($"last over {TaxiAbortLeanDeg} deg {now - leanOverAt:0} s ago"))
-                    + Invariant($", {aircraft.CockpitRB().velocity.magnitude * 1.94384f:0} kt over the ground");
+                    + Invariant($", {aircraft.CockpitRB().linearVelocity.magnitude * 1.94384f:0} kt over the ground");
                 Line(Who, Invariant($"ejected, {AltFt:0} ft, {SpeedKt:0} kt, hp {Hp() * 100f:0}%") + ground);
             }
             if (ended) return;
@@ -434,7 +434,7 @@ static class SortieLog
         internal void Scored(string victim, KillType killedType)
         {
             kills[(int)killedType]++;
-            Line(Who, $"kill {killedType.ToString().ToLowerInvariant()} ({killedType.GetVerb(true)}): {victim}, {Kills()}");
+            Line(Who, $"kill {killedType.ToString().ToLowerInvariant()} ({killedType.GetVerb(true, KillCause.None)}): {victim}, {Kills()}");
         }
 
         internal void Died(string? killer, KillType killedType)
@@ -442,7 +442,7 @@ static class SortieLog
             if (ended) return;
             ended = true;
             FlushBursts();
-            fate = killer != null ? $"{killedType.GetVerb(true)} by {killer}" : $"{killedType.GetVerb(false)}, no damage credit";
+            fate = killer != null ? $"{killedType.GetVerb(true, KillCause.None)} by {killer}" : $"{killedType.GetVerb(false, KillCause.None)}, no damage credit";
             Line(Who, aircraft != null ? Invariant($"death: {fate}, {AltFt:0} ft, {SpeedKt:0} kt, hp {Hp() * 100f:0}%") : $"death: {fate}");
         }
 
