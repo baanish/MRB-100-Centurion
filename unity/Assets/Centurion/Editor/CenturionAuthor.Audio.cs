@@ -27,7 +27,7 @@ namespace Centurion.Editor
                 go.transform.position = position;
                 var source = go.AddComponent<AudioSource>();
                 source.clip = clip;
-                source.outputAudioMixerGroup = EngineAudioSource(b.Root.GetComponentsInChildren(GameType("Turbofan"), true).First(), "turbineAudio").outputAudioMixerGroup;
+                source.outputAudioMixerGroup = EngineAudioSource(b.Root.GetComponentsInChildren(GameType("Turbofan"), true).First(), "turbineSpoolAudio").outputAudioMixerGroup;
                 source.loop = loop;
                 source.playOnAwake = false;
                 source.volume = 0f;

@@ -160,7 +160,7 @@ sealed class AwacsArad
             if (distance <= reach + MarginM) continue;
             outside++;
             if ((requirements.lineOfSight && !unit.LineOfSight(aircraft.transform.position, 1000f))
-                || CombatAI.AnalyzeTarget(station, aircraft, tracking, 0f, distance).opportunity <= 0f)
+                || CombatAI.AnalyzeTarget(station, aircraft, tracking, out _, 0f, distance).opportunity <= 0f)
             {
                 continue;
             }

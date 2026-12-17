@@ -2407,89 +2407,156 @@ MonoBehaviour:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-  loadouts:
-  - weapons:
-    - {fileID: 0}
-    - {fileID: 0}
-    - {fileID: 0}
-    - {fileID: 11400000, guid: 68320d3ea536b9c47bd9abd883367729, type: 2}
-  - weapons:
-    - {fileID: 11400000, guid: 573d1c43f60d33a4f8d189d712300dca, type: 2}
-    - {fileID: 11400000, guid: fa08e585839e92d41b1abfa13f7e2c59, type: 2}
-    - {fileID: 0}
-    - {fileID: 11400000, guid: 68320d3ea536b9c47bd9abd883367729, type: 2}
+  DefaultPlayerLoadout:
+    _mounts:
+    - WeaponMount: {fileID: 11400000, guid: 573d1c43f60d33a4f8d189d712300dca, type: 2}
+      CargoLoad:
+        Units: []
+    - WeaponMount: {fileID: 11400000, guid: fa08e585839e92d41b1abfa13f7e2c59, type: 2}
+      CargoLoad:
+        Units: []
+    - WeaponMount: {fileID: 0}
+      CargoLoad:
+        Units: []
+    - WeaponMount: {fileID: 11400000, guid: 68320d3ea536b9c47bd9abd883367729, type: 2}
+      CargoLoad:
+        Units: []
   StandardLoadouts:
   - disabled: 0
     Name: Bombs 500 x66
     loadout:
-      weapons:
-      - {fileID: 11400000, guid: 573d1c43f60d33a4f8d189d712300dca, type: 2}
-      - {fileID: 11400000, guid: fa08e585839e92d41b1abfa13f7e2c59, type: 2}
-      - {fileID: 0}
-      - {fileID: 11400000, guid: 68320d3ea536b9c47bd9abd883367729, type: 2}
+      _mounts:
+      - WeaponMount: {fileID: 11400000, guid: 573d1c43f60d33a4f8d189d712300dca, type: 2}
+        CargoLoad:
+          Units: []
+      - WeaponMount: {fileID: 11400000, guid: fa08e585839e92d41b1abfa13f7e2c59, type: 2}
+        CargoLoad:
+          Units: []
+      - WeaponMount: {fileID: 0}
+        CargoLoad:
+          Units: []
+      - WeaponMount: {fileID: 11400000, guid: 68320d3ea536b9c47bd9abd883367729, type: 2}
+        CargoLoad:
+          Units: []
     FuelRatio: 1
   - disabled: 0
     Name: Bombs 250 x120
     loadout:
-      weapons:
-      - {fileID: 11400000, guid: f4f049b37a8238249a55cb5236dc4ddd, type: 2}
-      - {fileID: 11400000, guid: 0f76652bb987c75428d6c959250976e8, type: 2}
-      - {fileID: 0}
-      - {fileID: 11400000, guid: 68320d3ea536b9c47bd9abd883367729, type: 2}
+      _mounts:
+      - WeaponMount: {fileID: 11400000, guid: f4f049b37a8238249a55cb5236dc4ddd, type: 2}
+        CargoLoad:
+          Units: []
+      - WeaponMount: {fileID: 11400000, guid: 0f76652bb987c75428d6c959250976e8, type: 2}
+        CargoLoad:
+          Units: []
+      - WeaponMount: {fileID: 0}
+        CargoLoad:
+          Units: []
+      - WeaponMount: {fileID: 11400000, guid: 68320d3ea536b9c47bd9abd883367729, type: 2}
+        CargoLoad:
+          Units: []
     FuelRatio: 1
   - disabled: 0
     Name: Glide Bombs 250 x120
     loadout:
-      weapons:
-      - {fileID: 11400000, guid: dec1a90205abb604b8ce29c148db70b8, type: 2}
-      - {fileID: 11400000, guid: 4ca102dfbdf39c14c8f3851194ae45be, type: 2}
-      - {fileID: 0}
-      - {fileID: 11400000, guid: 68320d3ea536b9c47bd9abd883367729, type: 2}
+      _mounts:
+      - WeaponMount: {fileID: 11400000, guid: dec1a90205abb604b8ce29c148db70b8, type: 2}
+        CargoLoad:
+          Units: []
+      - WeaponMount: {fileID: 11400000, guid: 4ca102dfbdf39c14c8f3851194ae45be, type: 2}
+        CargoLoad:
+          Units: []
+      - WeaponMount: {fileID: 0}
+        CargoLoad:
+          Units: []
+      - WeaponMount: {fileID: 11400000, guid: 68320d3ea536b9c47bd9abd883367729, type: 2}
+        CargoLoad:
+          Units: []
     FuelRatio: 1
   - disabled: 0
     Name: Glide Bombs 500 x54
     loadout:
-      weapons:
-      - {fileID: 11400000, guid: 67525187d1dba3847968913ae603cfa5, type: 2}
-      - {fileID: 11400000, guid: 0c12a7d2a92bdb443addbb745ec3b492, type: 2}
-      - {fileID: 0}
-      - {fileID: 11400000, guid: 68320d3ea536b9c47bd9abd883367729, type: 2}
+      _mounts:
+      - WeaponMount: {fileID: 11400000, guid: 67525187d1dba3847968913ae603cfa5, type: 2}
+        CargoLoad:
+          Units: []
+      - WeaponMount: {fileID: 11400000, guid: 0c12a7d2a92bdb443addbb745ec3b492, type: 2}
+        CargoLoad:
+          Units: []
+      - WeaponMount: {fileID: 0}
+        CargoLoad:
+          Units: []
+      - WeaponMount: {fileID: 11400000, guid: 68320d3ea536b9c47bd9abd883367729, type: 2}
+        CargoLoad:
+          Units: []
     FuelRatio: 1
   - disabled: 0
     Name: Tusko-B x42
     loadout:
-      weapons:
-      - {fileID: 11400000, guid: 16873a6930db136479b0da7123051257, type: 2}
-      - {fileID: 11400000, guid: fbfefb5efd125794e8793b03bea95615, type: 2}
-      - {fileID: 0}
-      - {fileID: 11400000, guid: 68320d3ea536b9c47bd9abd883367729, type: 2}
+      _mounts:
+      - WeaponMount: {fileID: 11400000, guid: 16873a6930db136479b0da7123051257, type: 2}
+        CargoLoad:
+          Units: []
+      - WeaponMount: {fileID: 11400000, guid: fbfefb5efd125794e8793b03bea95615, type: 2}
+        CargoLoad:
+          Units: []
+      - WeaponMount: {fileID: 0}
+        CargoLoad:
+          Units: []
+      - WeaponMount: {fileID: 11400000, guid: 68320d3ea536b9c47bd9abd883367729, type: 2}
+        CargoLoad:
+          Units: []
     FuelRatio: 1
   - disabled: 0
     Name: AShM-300 x36
     loadout:
-      weapons:
-      - {fileID: 11400000, guid: 2685087e6e4630448809e0ffa80184eb, type: 2}
-      - {fileID: 11400000, guid: 2685087e6e4630448809e0ffa80184eb, type: 2}
-      - {fileID: 0}
-      - {fileID: 11400000, guid: 68320d3ea536b9c47bd9abd883367729, type: 2}
+      _mounts:
+      - WeaponMount: {fileID: 11400000, guid: 2685087e6e4630448809e0ffa80184eb, type: 2}
+        CargoLoad:
+          Units: []
+      - WeaponMount: {fileID: 11400000, guid: 2685087e6e4630448809e0ffa80184eb, type: 2}
+        CargoLoad:
+          Units: []
+      - WeaponMount: {fileID: 0}
+        CargoLoad:
+          Units: []
+      - WeaponMount: {fileID: 11400000, guid: 68320d3ea536b9c47bd9abd883367729, type: 2}
+        CargoLoad:
+          Units: []
     FuelRatio: 1
   - disabled: 0
     Name: Bombs 500 x16
     loadout:
-      weapons:
-      - {fileID: 11400000, guid: e48eed82bf163a0499a83656110aaa2c, type: 2}
-      - {fileID: 11400000, guid: e48eed82bf163a0499a83656110aaa2c, type: 2}
-      - {fileID: 0}
-      - {fileID: 11400000, guid: 68320d3ea536b9c47bd9abd883367729, type: 2}
+      _mounts:
+      - WeaponMount: {fileID: 11400000, guid: e48eed82bf163a0499a83656110aaa2c, type: 2}
+        CargoLoad:
+          Units: []
+      - WeaponMount: {fileID: 11400000, guid: e48eed82bf163a0499a83656110aaa2c, type: 2}
+        CargoLoad:
+          Units: []
+      - WeaponMount: {fileID: 0}
+        CargoLoad:
+          Units: []
+      - WeaponMount: {fileID: 11400000, guid: 68320d3ea536b9c47bd9abd883367729, type: 2}
+        CargoLoad:
+          Units: []
     FuelRatio: 1
   - disabled: 0
     Name: AWACS
     loadout:
-      weapons:
-      - {fileID: 11400000, guid: 036764dfb35624e4792dc781e37748df, type: 2}
-      - {fileID: 0}
-      - {fileID: 11400000, guid: 3f7d0d88d8d04cc41aa708915fad2d0d, type: 2}
-      - {fileID: 11400000, guid: 68320d3ea536b9c47bd9abd883367729, type: 2}
+      _mounts:
+      - WeaponMount: {fileID: 11400000, guid: 036764dfb35624e4792dc781e37748df, type: 2}
+        CargoLoad:
+          Units: []
+      - WeaponMount: {fileID: 0}
+        CargoLoad:
+          Units: []
+      - WeaponMount: {fileID: 11400000, guid: 3f7d0d88d8d04cc41aa708915fad2d0d, type: 2}
+        CargoLoad:
+          Units: []
+      - WeaponMount: {fileID: 11400000, guid: 68320d3ea536b9c47bd9abd883367729, type: 2}
+        CargoLoad:
+          Units: []
     FuelRatio: 1
   DefaultFuelLevel: 0.6
   liveries:
@@ -2499,6 +2566,7 @@ MonoBehaviour:
       m_AssetGUID: 3517910be02315e409d0f41c5b364bd9
       m_SubObjectName: 
       m_SubObjectType: 
+      m_SubObjectGUID: 
       m_EditorAssetChanged: 0
   - name: BDF Forest Green
     faction: {fileID: 11400000, guid: 8068e626c537c8041ba1e4fc2a6759a6, type: 2}
@@ -2506,6 +2574,7 @@ MonoBehaviour:
       m_AssetGUID: 98d6017f12c826842be1b5f6f5682be9
       m_SubObjectName: 
       m_SubObjectType: 
+      m_SubObjectGUID: 
       m_EditorAssetChanged: 0
   - name: PALA Matte Black
     faction: {fileID: 11400000, guid: 781c80aa02e6c3c43810c5793ae051ea, type: 2}
@@ -2513,6 +2582,7 @@ MonoBehaviour:
       m_AssetGUID: 8b7a3372676f1b8418de7a0bd0836613
       m_SubObjectName: 
       m_SubObjectType: 
+      m_SubObjectGUID: 
       m_EditorAssetChanged: 0
   - name: PALA Desert Camo
     faction: {fileID: 11400000, guid: 781c80aa02e6c3c43810c5793ae051ea, type: 2}
@@ -2520,10 +2590,13 @@ MonoBehaviour:
       m_AssetGUID: 85f88cd342091e742aeed8ffa2f92e9a
       m_SubObjectName: 
       m_SubObjectType: 
+      m_SubObjectGUID: 
       m_EditorAssetChanged: 0
   StatusDisplay: {fileID: 3953770009387170282, guid: da87d1cfbe1f12b4388d11ce06322468,
     type: 3}
   HUDExtras: {fileID: 7480224188257670358, guid: 18fb26c45581cf84cbe662eb67673bee,
+    type: 3}
+  physicalHUDExtras: {fileID: 5696141682173697150, guid: 9e8ac903553fcdc4e9ce5d19bb3b8932,
     type: 3}
   takeoffMusic: {fileID: 0}
   AoAEffects:
@@ -2548,6 +2621,7 @@ MonoBehaviour:
   minimumRadarAlt: 200
   levelBias: 0.3
   hoverTiltFactor: 1
+  lowFuelThreshold: 0.2
   collectivePID: {x: 0, y: 0, z: 0}
   hoverPID: {x: 0, y: 0, z: 0}
   tiltPID: {x: 0, y: 0, z: 0}

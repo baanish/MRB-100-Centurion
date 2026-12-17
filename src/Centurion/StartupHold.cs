@@ -6,7 +6,7 @@ using static System.FormattableString;
 namespace Centurion;
 
 /// <summary>
-/// Every automatic start waits on MainMenu.WaitForLoaded, State == Loaded: -autoHost, -autoConnect, a dedicated server's
+/// Every automatic start waits on MainMenuResourceLoader.WaitForLoaded, State == Loaded: -autoHost, -autoConnect, a dedicated server's
 /// mission and a Steam lobby join (CommandLineArgParser.cs:178-350, DedicatedServerManager.cs:106, SteamLobby.cs:494). The game
 /// sets Loaded when its own loads finish (MainMenu.cs:198), and Blueprinter adds the Centurion to the encyclopedia from a frame
 /// to several seconds later. So a host started that way spawned none of the mission's Centurions ("Unit Type
@@ -25,7 +25,7 @@ static class StartupHold
 
     internal static readonly PatchTarget[] PatchTargets =
     {
-        new("startup-hold", typeof(MainMenu), "get_State", postfix: AccessTools.Method(typeof(StartupHold), nameof(AfterState))),
+        new("startup-hold", typeof(NuclearOption.SceneLoading.MainMenuResourceLoader), "get_State", postfix: AccessTools.Method(typeof(StartupHold), nameof(AfterState))),
     };
 
     static float heldSince = float.NaN, registeredAt = float.NaN;

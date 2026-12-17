@@ -15,7 +15,8 @@ namespace Centurion;
 /// on. SpeedHoldMps moves the throttle, BallastKg adds
 /// mass the way stores do, FlightAssist flips the stock pitch-limiter switch, Loadout picks the stores the loadout menu would,
 /// Ignition throws the stock engine switch, CockpitSeat moves the cockpit camera to the mission commander's eye and
-/// CockpitLook turns it as the player's view controls would.
+/// CockpitLook turns it as the player's view controls would, and HudMode switches between the 3D HUD and the flat one as the
+/// game's F8 key does (HUDModeManager.ToggleMode).
 /// EjectionCamera follows the local dismounted pilot for screenshots after the sortie ends.
 /// </summary>
 static class ScenarioHooks
@@ -37,6 +38,7 @@ static class ScenarioHooks
     internal static ConfigEntry<string> Ignition = null!;
     internal static ConfigEntry<string> CockpitLook = null!;
     internal static ConfigEntry<string> CockpitSeat = null!;
+    internal static ConfigEntry<string> HudMode = null!;
     internal static CenturionLog Log = null!;
 
     static FieldInfo? flyThrottle;
@@ -103,6 +105,12 @@ static class ScenarioHooks
         HoldIgnition(aircraft);
         HoldCockpitSeat(aircraft);
         HoldCockpitLook();
+        if (HudMode.Value != "game" && NuclearOption.PhysicalHUD.HUDModeManager.i is { } hud
+            && hud.IsPhysical3D != (HudMode.Value == "3d"))
+        {
+            hud.SetMode(HudMode.Value == "3d" ? NuclearOption.PhysicalHUD.HUDMode.Physical3D : NuclearOption.PhysicalHUD.HUDMode.LegacyCanvas);
+            Log.Stage("debug-hud-mode", $"Debug.HudMode: HUD {hud.CurrentMode}");
+        }
         if (FlightAssist.Value != "pilot" && aircraft.flightAssist != (FlightAssist.Value == "on"))
         {
             aircraft.SetFlightAssist(FlightAssist.Value == "on");
@@ -165,7 +173,7 @@ static class ScenarioHooks
         }
 
         float altitude = aircraft.transform.GlobalPosition().y;
-        Vector3 air = aircraft.CockpitRB().velocity - aircraft.GetWindVelocity();
+        Vector3 air = aircraft.CockpitRB().linearVelocity - aircraft.GetWindVelocity();
         float tas = Mathf.Max(air.magnitude, 1f);
         float speed = SpeedHoldEas.Value ? tas * Mathf.Sqrt(LevelInfo.GetAirDensity(altitude) / LevelInfo.GetAirDensity(0f)) : tas;
         float dt = Time.fixedDeltaTime;
@@ -210,7 +218,7 @@ static class ScenarioHooks
     }
 
     /// <summary>
-    /// Debug.Loadout: on the host, a StandardLoadout by name (or the aircraft's first loadout for "empty") copied into the
+    /// Debug.Loadout: on the host, a StandardLoadout by name (or no stores for "empty") copied into the
     /// aircraft's loadout, the loadout menu's path (LoadoutSelector.UpdateWeapons): the host's setter raises the change the
     /// weapon manager respawns the stores on, and the loadout syncs to the other peers.
     /// </summary>
@@ -231,7 +239,7 @@ static class ScenarioHooks
         loadoutApplied = wanted;
         AircraftParameters parameters = aircraft.definition.aircraftParameters;
         NuclearOption.SavedMission.Loadout? source = wanted == "empty"
-            ? parameters.loadouts[0]
+            ? new NuclearOption.SavedMission.Loadout()
             : parameters.StandardLoadouts.FirstOrDefault(l => l.Name == wanted)?.loadout;
         if (source == null)
         {
@@ -239,7 +247,7 @@ static class ScenarioHooks
             return;
         }
 
-        aircraft.Networkloadout = new NuclearOption.SavedMission.Loadout { weapons = new List<WeaponMount>(source.weapons) };
+        aircraft.Networkloadout = source.Clone();
         Log.Info($"Debug.Loadout: {wanted} on {aircraft.name}");
     }
 

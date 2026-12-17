@@ -21,7 +21,7 @@ namespace Centurion;
 ///   hold's bearing (below) instead of stock's at the target.
 /// - The cruise height, by mass, is 500 m under where its climb and turns still hold their speed and height, at most
 ///   57,000 ft (<see cref="CruiseAtMtowM"/>; tools/fm/centurion_cruise_band.py). It turns level, at a true
-///   <see cref="BankDeg"/> (<see cref="LevelTurnAim"/>, <see cref="AutoAimBankScale"/>).
+///   <see cref="BankDeg"/> (<see cref="LevelTurnAim"/>).
 /// - Speed on pitch, the AWACS climb's law (<see cref="CenturionAwacsState.ClimbLeadPerMps"/>): it climbs at 150 m/s EAS up to
 ///   <see cref="ClimbSpeedMps"/> and cruises at <see cref="CruiseSpeedMps"/>, under the extended wing's drag rise at Mach 0.76;
 ///   banks are held to <see cref="BankDeg"/>. If the span schedule has retracted the wing (above 205 m/s EAS, so low down,
@@ -49,8 +49,7 @@ static class AiHighStrike
     // guard tops out near 212 m/s; the extended wing's drag rise starts at 220 m/s (Mach 0.76).
     const float ClimbEasMps = 150f, ClimbSpeedMps = 200f, CruiseSpeedMps = 208f, CruiseEnergyMps = 203f, CruiseEntryM = 300f;
     // 1.06 g in a level turn, under the 1.1 g the cruise height leaves room for; at 26 to 27 deg the climb hold's turns
-    // saturated the elevator at 15 km (runs 20261016-040359 and -042205, t=424 to 457). The bank AutoAim allows, once
-    // AutoAimBankScale is undone; at 208 m/s it turns on 12.1 km, 2.2 km outside the racetrack's 10 km end caps at most.
+    // saturated the elevator at 15 km (runs 20261016-040359 and -042205, t=424 to 457). The bank AutoAim allows; at 208 m/s it turns on 12.1 km, 2.2 km outside the racetrack's 10 km end caps at most.
     const float BankDeg = 20f;
     // AutoAim's bank target is the waypoint's side against a lift of 1 / max(angle off, 5 deg) (AutopilotPlane.cs:79,
     // 105-107): 6 deg off still bids about 40 deg, so the bank holds at BankDeg through a turn.
@@ -112,8 +111,6 @@ static class AiHighStrike
     static readonly int UsingMissiles = Mode("AttackMode", "UsingMissiles");
     static bool reportedMissing;
 
-    // AutopilotPlane.AutoAim's lowest height scale (AutopilotPlane.cs:46).
-    const float LowestScale = 0.1f;
 
     internal static readonly PatchTarget[] PatchTargets =
     {
@@ -279,7 +276,7 @@ static class AiHighStrike
             }
             // Use the same broad search range as ChooseHQTarget. A climb, turn or temporary line-of-sight issue
             // delays the attack without invalidating the assignment.
-            if (CombatAI.AnalyzeTarget(station, aircraft, track, 0f, range, 100f).opportunity <= 0f) continue;
+            if (CombatAI.AnalyzeTarget(station, aircraft, track, out _, 0f, range, 100f).opportunity <= 0f) continue;
             if (station == selected)
             {
                 replacement = station;
@@ -399,33 +396,24 @@ static class AiHighStrike
     }
 
     /// <summary>
-    /// The combat AI's terrain following, as stock tunes it for jets, flew the AI Centurion into the sea after takeoff. Two
-    /// stock rules in AutopilotPlane.AutoAim do it, and for a Centurion in AIPilotCombatModes this prefix undoes both, unless
-    /// the high profile (<see cref="Steer"/>) flies it:
-    /// - The height is scaled by Lerp(0.1, 1, (airspeed - 0.9 x landingSpeed) / landingSpeed) (AutopilotPlane.cs:46), full only
-    ///   at 1.9 x landingSpeed. Jets cruise past that; at the Centurion's landingSpeed 105 it takes 200 m/s, so after takeoff
-    ///   (90 to 120 m/s) the combat AI's 190 m command became 14 to 60 m. The prefix divides the height by the same scale.
-    /// - Unless aimVelocity is set, the nose, not the flight path, points at the waypoint (AutopilotPlane.cs:34), and the
+    /// The combat AI's terrain following, as stock tunes it for jets, flew the AI Centurion into the sea after takeoff. A
+    /// stock rule in AutopilotPlane.AutoAim does it, and for a Centurion in AIPilotCombatModes this prefix undoes it, unless
+    /// the high profile (<see cref="Steer"/>) flies it: unless aimVelocity is set, the nose, not the flight path, points at the waypoint (AutopilotPlane.cs:34), and the
     ///   combat AI sets it only in break-off, retreat and radar evasion (AIPilotCombatModes.cs:447, 487, 1177). The waypoint
     ///   sits about 2 km ahead (TerrainWarningSystem.cs:49), so a 100 m rise is 2.5 degrees; the Centurion flies 5 degrees of
     ///   alpha at those speeds, so with its nose on the waypoint it sank at 2 degrees. The prefix aims the flight path.
-    /// The landing states keep both stock rules, so the approach, which landingSpeed also sets, is untouched; the takeoff and
+    /// The landing states keep the stock rule, so the approach, which landingSpeed also sets, is untouched; the takeoff and
     /// AWACS states do not follow terrain.
     /// </summary>
-    static void BeforeAutoAim(AutopilotPlane __instance, ref GlobalPosition destination, ref bool aimVelocity, ref float bankAllowed,
+    static void BeforeAutoAim(AutopilotPlane __instance, ref GlobalPosition toDestination, ref bool aimVelocity, ref float bankAllowed,
         ref bool followTerrain, ref float altitudeHold)
     {
         if (CenturionSystems.Of(__instance.aircraft) is not { } systems) return;
         Aircraft aircraft = systems.Aircraft;
         if (aircraft.pilots.Length == 0 || aircraft.pilots[0].currentState is not AIPilotCombatModes combat) return;
-        if (Steer(systems, combat, ref destination, ref aimVelocity, ref followTerrain, ref bankAllowed, ref altitudeHold)) return;
+        if (Steer(systems, combat, ref toDestination, ref aimVelocity, ref followTerrain, ref bankAllowed, ref altitudeHold)) return;
         if (!followTerrain) return;
 
-        // AirspeedChecker.GetAirspeed (Autopilot.cs:109-117): forward airspeed against the wind, recomputed each call.
-        float airspeed = Vector3.Dot(aircraft.cockpit.xform.forward,
-            aircraft.rb.velocity - NetworkSceneSingleton<LevelInfo>.i.GetWind(aircraft.GlobalPosition()));
-        float landingSpeed = aircraft.GetAircraftParameters().landingSpeed;
-        altitudeHold /= Mathf.Lerp(LowestScale, 1f, (airspeed - landingSpeed * 0.9f) / landingSpeed);
         aimVelocity = true;
     }
 
@@ -490,7 +478,7 @@ static class AiHighStrike
         Flight flight = CurrentFlight(systems);
         if (!WingFlies(systems)) return false;
         GlobalPosition position = aircraft.GlobalPosition();
-        Vector3 velocity = aircraft.CockpitRB().velocity;
+        Vector3 velocity = aircraft.CockpitRB().linearVelocity;
         if (aircraft.radarAlt < NearGroundM)
         {
             // Stock terrain following, aimed a step above the current height so it keeps climbing over rising ground, on the
@@ -506,7 +494,7 @@ static class AiHighStrike
                 // Following the terrain, AutoAim takes only the bearing from the destination (AutopilotPlane.cs:48-53).
                 track.y = position.y;
                 destination = track;
-                bankAllowed = Mathf.Min(bankAllowed, BankDeg / AutoAimBankScale(aircraft, position, velocity, velocity - aircraft.GetWindVelocity(), track));
+                bankAllowed = Mathf.Min(bankAllowed, BankDeg);
             }
             return false;
         }
@@ -546,7 +534,7 @@ static class AiHighStrike
             if (BombCircleRadius(flight, homeRangeM, bombIngressM) > 0f)
                 bank = BombCircleBankDeg;
         }
-        bankAllowed = Mathf.Min(bankAllowed, bank / AutoAimBankScale(aircraft, position, velocity, velocity - aircraft.GetWindVelocity(), destination));
+        bankAllowed = Mathf.Min(bankAllowed, bank);
         // Dodging, the profile's throttle, not stock's full throttle (:1196): at the cruise height the command can't take the
         // excess as climb, so full throttle runs the speed up into the extended wing's drag rise.
         if (!evading || dodging) aircraft.GetInputs().throttle = throttle;
@@ -574,18 +562,6 @@ static class AiHighStrike
         GlobalPosition turned = position + Quaternion.AngleAxis(turn, Vector3.up) * level.normalized * LookaheadM;
         turned.y = position.y + LookaheadM * (rise / to.magnitude - Mathf.Tan(PullCancel * turn * Mathf.Deg2Rad * Mathf.Tan(bank * Mathf.Deg2Rad)));
         return turned;
-    }
-
-    /// <summary>
-    /// AutoAim's scaling of bankAllowed (AutopilotPlane.cs:96-99): by height, by 1.2 or, sinking faster than about 4 m/s, 0.5
-    /// (its Mathf.Clamp has the bounds reversed), and by max((airspeed / cornerSpeed)^2, 0.45), the airspeed true along the
-    /// nose (Autopilot.cs:108-117). It made <see cref="BankDeg"/> 15.9 deg level at 208 m/s and 6.6 deg sinking.
-    /// </summary>
-    static float AutoAimBankScale(Aircraft aircraft, GlobalPosition position, Vector3 velocity, Vector3 air, GlobalPosition aim)
-    {
-        float num3 = Mathf.Clamp01(Vector3.Dot(aircraft.transform.forward, air) / aircraft.GetAircraftParameters().cornerSpeed);
-        float sink = ((aim - position).normalized.y - velocity.y) * 0.05f + 1f >= 1.2f ? 0.5f : 1.2f;
-        return Mathf.Clamp(aircraft.radarAlt * 0.003f - 1f, 0.6f, 1.2f) * sink * Mathf.Max(num3 * num3, 0.45f);
     }
 
     /// <summary>Speed on pitch: the height 8 km ahead, and the throttle (CenturionAwacsState's climb and orbit laws).</summary>
@@ -770,7 +746,7 @@ static class AiHighStrike
             // On a lowered approach the target can still be ahead and closing inside the extension radius.
             // Keep the first intercept instead of switching to the 15 second outbound leg before alignment.
             Flight flight = CurrentFlight(systems);
-            Vector3 velocity = ___aircraft.rb.velocity;
+            Vector3 velocity = ___aircraft.rb.linearVelocity;
             bool closing = velocity.x * ___targetVector.x + velocity.z * ___targetVector.z > 0f;
             if (closing && WingFlies(systems)
                 && IngressHeight(flight, TargetHomeRangeM(___aircraft, ___currentTarget), true) < IngressHeight(flight, null, true))
@@ -944,7 +920,7 @@ static class AiHighStrike
             if (tracking == null || !Aligned(aircraft, item.transform.position - aircraft.transform.position, weapon)
                 || !FastMath.InRange(tracking.lastKnownPosition, item.GlobalPosition(), 20f)
                 || (weapon.targetRequirements.lineOfSight && !item.LineOfSight(aircraft.transform.position, 1000f))
-                || CombatAI.AnalyzeTarget(weaponStation, aircraft, tracking, 0f, 1000f, 100f).opportunity <= 0f)
+                || CombatAI.AnalyzeTarget(weaponStation, aircraft, tracking, out _, 0f, 1000f, 100f).opportunity <= 0f)
             {
                 continue;
             }

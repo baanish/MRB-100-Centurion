@@ -20,7 +20,7 @@ namespace Centurion;
 public sealed class CenturionPlugin : BaseUnityPlugin
 {
     public const string Guid = "baanish.centurion";
-    public const string Version = "0.2.1";
+    public const string Version = "0.3.0";
 
     /// <summary>
     /// Seconds between a mission starting and the geometry log, so airbases a client or a carrier registers after the
@@ -122,12 +122,15 @@ public sealed class CenturionPlugin : BaseUnityPlugin
             "on or off sets the local player aircraft's stock flight assist (pitch limiter) switch; pilot leaves it to the pilot",
             new AcceptableValueList<string>("pilot", "on", "off")));
         ScenarioHooks.Loadout = Config.Bind("Debug", "Loadout", "", new ConfigDescription(
-            "A StandardLoadout name, or empty for the first of the aircraft's loadouts: on the host, once per change, sets the local player aircraft's loadout to a copy of it (scenarios); blank is off"));
+            "A StandardLoadout name, or empty for no stores: on the host, once per change, sets the local player aircraft's loadout to a copy of it (scenarios); blank is off"));
         ScenarioHooks.Ignition = Config.Bind("Debug", "Ignition", "pilot", new ConfigDescription(
             "on or off sets the local player aircraft's engine ignition through the stock engine switch, at most once a second while it differs; pilot leaves it to the pilot",
             new AcceptableValueList<string>("pilot", "on", "off")));
         ScenarioHooks.CockpitLook = Config.Bind("Debug", "CockpitLook", "", new ConfigDescription(
             "pan,tilt,raise[,fov] holds the cockpit camera's view: degrees right, degrees down, head raised 0 to 0.15 m, and optionally the field of view in degrees, 20 to 120 (scenario screenshots); blank is off"));
+        ScenarioHooks.HudMode = Config.Bind("Debug", "HudMode", "game", new ConfigDescription(
+            "3d or legacy switches the HUD to the 3D HUD or the flat one, as the game's F8 key does; game leaves it to the player",
+            new AcceptableValueList<string>("game", "3d", "legacy")));
         ScenarioHooks.CockpitSeat = Config.Bind("Debug", "CockpitSeat", "pilot", new ConfigDescription(
             "commander puts the local player aircraft's cockpit camera at the mission commander's helmet camera point (Aircraft.pilots[1]), where CockpitLook turns it; pilot is the stock eye",
             new AcceptableValueList<string>("pilot", "commander")));
@@ -255,7 +258,7 @@ public sealed class CenturionPlugin : BaseUnityPlugin
     static IEnumerable<Renderer> OtherAircraftRenderers()
     {
         GameManager.GetLocalAircraft(out Aircraft local);
-        foreach (Aircraft aircraft in FindObjectsOfType<Aircraft>())
+        foreach (Aircraft aircraft in FindObjectsByType<Aircraft>(FindObjectsSortMode.InstanceID))
         {
             if (aircraft == local) continue;
             foreach (UnitPart part in aircraft.partLookup)
@@ -319,7 +322,7 @@ public sealed class CenturionPlugin : BaseUnityPlugin
     {
         GameManager.GetLocalAircraft(out Aircraft local);
         int groups = 0;
-        foreach (Aircraft aircraft in FindObjectsOfType<Aircraft>())
+        foreach (Aircraft aircraft in FindObjectsByType<Aircraft>(FindObjectsSortMode.InstanceID))
         {
             if (aircraft == local) continue;
             foreach (UnitPart part in aircraft.partLookup)
@@ -352,7 +355,7 @@ public sealed class CenturionPlugin : BaseUnityPlugin
         else
         {
             harmony.UnpatchSelf();
-            foreach (MonoBehaviour behaviour in FindObjectsOfType<MonoBehaviour>())
+            foreach (MonoBehaviour behaviour in FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.InstanceID))
             {
                 if (behaviour != this && behaviour.enabled && behaviour.GetType().Assembly == typeof(CenturionPlugin).Assembly)
                 {

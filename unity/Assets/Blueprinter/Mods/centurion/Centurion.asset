@@ -23,7 +23,11 @@ MonoBehaviour:
     antiAir: 0.7
     antiMissile: 0.3
     antiRadar: 0.2
+  leadershipPriority: 0
+  positionOrder: 0
   jsonKey: baanish_centurion
+  WorkshopTag: MRB-100 Centurion
+  RichPresenceOverride: 
   unitName: MRB-100 Centurion
   bogeyName: 
   description: BDF-built long-endurance multirole bomber with a telescoping high
@@ -51,13 +55,16 @@ MonoBehaviour:
   manpower: 2
   armorTier: 1
   damageTolerance: 1.5
+  impactTolerance: 50
   CanSlingLoad: 0
   unitPrefab: {fileID: 7719488840801222469, guid: 997ce56eb5a1ad04f84ebda4a1fd588c,
     type: 3}
   spawnOffset: {x: 0, y: 3.8517776, z: 1.475}
+  IgnoreSubmergeDamage: 0
   disabled: 0
   isEventContent: 0
   dontAutomaticallyAddToEncyclopedia: 0
+  ShowInEncyclopedia: 1
   minEditorHeight: 0
   maxEditorHeight: 10000
   aircraftParameters: {fileID: 11400000, guid: f46f958dd4bafb34c8994cfc7cbb951b, type: 2}

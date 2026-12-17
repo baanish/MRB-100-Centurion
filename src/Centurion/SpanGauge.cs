@@ -23,6 +23,8 @@ static class SpanGauge
     {
         new("span gauge", typeof(WingAngleGauge), nameof(WingAngleGauge.Refresh),
             postfix: AccessTools.Method(typeof(SpanGauge), nameof(AfterRefresh))),
+        new("3D HUD span gauge", typeof(NuclearOption.PhysicalHUD.PhysicalWingAngleGauge), nameof(NuclearOption.PhysicalHUD.PhysicalWingAngleGauge.Refresh),
+            postfix: AccessTools.Method(typeof(SpanGauge), nameof(AfterPhysicalRefresh))),
     };
 
     static readonly string[] Stages = { "stage1", "stage2" };
@@ -39,6 +41,23 @@ static class SpanGauge
         var (retracted, extended) = SlidePlan(plan, telescope.Extension);
         ___inputPivot.localRotation = Quaternion.identity;
         ___inputPivot.localPosition = Vector3.Lerp(retracted, extended, telescope.Command);
+        ___label.text = Invariant($"SPAN {telescope.Extension * 100f:0}%");
+    }
+
+    /// <summary>
+    /// The 3D HUD's gauge (CenturionAuthor.AuthorPhysicalHud): the Alkyon's wing icon, which the stock gauge turns by the angle
+    /// it reads (PhysicalWingAngleGauge.cs:181-183), held level and stretched outboard to twice its length at full extension,
+    /// as the span doubles.
+    /// </summary>
+    static void AfterPhysicalRefresh(IWingAngleGauge ___wingAngleInterface, Transform ___wingIcon, TextMeshPro ___label)
+    {
+        if (___wingAngleInterface is not TelescopeController telescope)
+        {
+            return;
+        }
+
+        ___wingIcon.localRotation = Quaternion.identity;
+        ___wingIcon.localScale = new Vector3(1f + telescope.Extension, 1f, 1f);
         ___label.text = Invariant($"SPAN {telescope.Extension * 100f:0}%");
     }
 

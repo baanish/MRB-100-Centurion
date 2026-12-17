@@ -45,9 +45,9 @@ sealed class CenturionSystems : MonoBehaviour
         Live.Count != 0 && aircraft is not null && Live.TryGetValue(aircraft, out CenturionSystems systems) ? systems : null;
 
     // LoadHardpointSet applies the same restriction before fitting a mount. A lost beam keeps its loadout identity.
-    internal bool IsAwacs => Aircraft.loadout != null && Aircraft.loadout.weapons.Count > 2
-        && Aircraft.loadout.weapons[2] != null && Aircraft.loadout.weapons[2].jsonKey == AwacsBeam.AwacsKey
-        && (Aircraft.NetworkHQ == null || !Aircraft.NetworkHQ.restrictedWeapons.Contains(Aircraft.loadout.weapons[2].name));
+    internal bool IsAwacs => Aircraft.loadout != null && Aircraft.loadout.mounts.Count > 2
+        && Aircraft.loadout.mounts[2].WeaponMount != null && Aircraft.loadout.mounts[2].WeaponMount.jsonKey == AwacsBeam.AwacsKey
+        && (Aircraft.NetworkHQ == null || !Aircraft.NetworkHQ.restrictedWeapons.Contains(Aircraft.loadout.mounts[2].WeaponMount.name));
 
     static void AfterSetLocalSim(Aircraft __instance)
     {

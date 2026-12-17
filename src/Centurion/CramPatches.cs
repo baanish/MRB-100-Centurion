@@ -32,14 +32,14 @@ static class CramPatches
             postfix: AccessTools.Method(typeof(CramPatches), nameof(AfterInterceptPriority))),
         // CombatAI.AnalyzeTarget asks InterceptPriority only above 1 m of radar altitude (CombatAI.cs:147), so the same rule
         // also applies to a missile at or under it.
-        new("cram-cover", typeof(CombatAI), nameof(CombatAI.AnalyzeTarget), new[] { typeof(WeaponStation), typeof(Unit), typeof(TrackingInfo), typeof(float), typeof(float), typeof(float) },
+        new("cram-cover", typeof(CombatAI), nameof(CombatAI.AnalyzeTarget), new[] { typeof(WeaponStation), typeof(Unit), typeof(TrackingInfo), typeof(bool).MakeByRefType(), typeof(float), typeof(float), typeof(float) },
             postfix: AccessTools.Method(typeof(CramPatches), nameof(AfterAnalyzeTarget))),
         new("cram-ai", typeof(CombatAI), nameof(CombatAI.ChooseHQTarget), new[] { typeof(Unit), typeof(float), typeof(List<WeaponStation>) },
             prefix: AccessTools.Method(typeof(CramPatches), nameof(BeforeChooseHQTarget))),
         new("cram-hand-aim", typeof(WeaponManager), nameof(WeaponManager.Fire),
             prefix: AccessTools.Method(typeof(CramPatches), nameof(BeforeWeaponManagerFire))),
 #if CENTURION_DEV
-        new("cram-kills", typeof(MessageManager), "UserCode_RpcKillMessage_635947223", new[] { typeof(PersistentID), typeof(PersistentID), typeof(KillType) },
+        new("cram-kills", typeof(MessageManager), "UserCode_RpcKillMessage_-1524228520", new[] { typeof(PersistentID), typeof(PersistentID), typeof(KillType), typeof(KillCause) },
             postfix: AccessTools.Method(typeof(CramPatches), nameof(AfterKillMessage)), diagnostic: true),
 #endif
     };
@@ -122,7 +122,7 @@ static class CramPatches
 
     static void AfterAnalyzeTarget(WeaponStation weaponStation, Unit analyzer, TrackingInfo trackingInfo, ref OpportunityThreat __result)
     {
-        if (__result.opportunity == 0f || weaponStation.WeaponInfo.costPerRound != 0f || !CramGuard.Carriers.Contains(analyzer)) return;
+        if (__result.opportunity <= 0f || weaponStation.WeaponInfo.costPerRound != 0f || !CramGuard.Carriers.Contains(analyzer)) return;
         if (!trackingInfo.TryGetUnit(out Unit unit) || unit is not Missile missile || unit.radarAlt > 1f || missile.targetID == analyzer.persistentID) return;
         if (CoverPriority(missile, analyzer) == 0f) __result = new OpportunityThreat(0f, __result.threat);
     }

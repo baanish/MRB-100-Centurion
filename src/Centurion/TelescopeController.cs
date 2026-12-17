@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Reflection.Emit;
 using BepInEx.Configuration;
 using HarmonyLib;
 using NuclearOption.NetworkTransforms;
@@ -12,7 +13,7 @@ namespace Centurion;
 /// <summary>
 /// The telescoping wing (docs/M2-DESIGN.md, "TelescopeController contract"). Every physics step, on every peer, it rate-limits
 /// the Custom Axis 1 command to the extension, schedules stage 1's wing area and Mach drag rise, the body's drag rise, the roll surfaces' area and the drag rudders,
-/// and slides both stages, writing each stage's UnitPart.attachInfo.localPosition to where the stage should be: the stock
+/// and slides both stages, writing each stage's UnitPart.attachInfo.LocalPosition to where the stage should be: the stock
 /// detach rule measures against it (AeroPart.CheckAttachment, AeroPart.cs:265-281) and MergeWithParent restores it
 /// (AeroPart.cs:514-522). Where the aircraft is simulated it also owns the command (the hangar guard, Debug.SpanCommand and
 /// the AI schedule) and the tear (<see cref="WingTearRule"/>), which reaches the other peers through the stock part-break RPC;
@@ -104,22 +105,25 @@ sealed class TelescopeController : MonoBehaviour, IWingAngleGauge
     static readonly string[] Sides = { "L", "R" };
 
     static readonly FieldInfo? AttachInfoField = AccessTools.Field(typeof(UnitPart), "attachInfo");
-    static readonly FieldInfo? LocalPositionField = AttachInfoField == null ? null : AccessTools.Field(AttachInfoField.FieldType, "localPosition");
-    // Written by reference every step: FieldInfo.SetValue would box the Vector3 four times a step on every peer.
-    static readonly AccessTools.FieldRef<object, Vector3>? LocalPosition =
-        LocalPositionField == null ? null : AccessTools.FieldRefAccess<Vector3>(AttachInfoField!.FieldType, "localPosition");
+    static readonly FieldInfo? LocalPositionField = AttachInfoField == null ? null : AccessTools.Field(AttachInfoField.FieldType, "LocalPosition");
+    // attachInfo is a struct (UnitPart.cs:9-37), so a boxed copy can't write it: these reach the part's own field in place,
+    // which also spares boxing the Vector3 four times a step on every peer. Mono's DynamicMethod can't return a ref.
+    static readonly System.Func<UnitPart, Vector3>? GetLocalPosition = LocalPositionField == null ? null
+        : (System.Func<UnitPart, Vector3>)FieldInPlace(AttachInfoField!, LocalPositionField, write: false);
+    static readonly System.Action<UnitPart, Vector3>? SetLocalPosition = LocalPositionField == null ? null
+        : (System.Action<UnitPart, Vector3>)FieldInPlace(AttachInfoField!, LocalPositionField, write: true);
     static readonly FieldInfo? StreamliningField = AccessTools.Field(typeof(AeroPart), "streamlining");
     static readonly FieldInfo? WingAreaField = AccessTools.Field(typeof(AeroPart), "wingArea");
 #if CENTURION_DEV
-    static readonly FieldInfo? ParentPartField = AttachInfoField == null ? null : AccessTools.Field(AttachInfoField.FieldType, "parentPart");
-    static readonly FieldInfo? LocalRotationField = AttachInfoField == null ? null : AccessTools.Field(AttachInfoField.FieldType, "localRotation");
+    static readonly FieldInfo? ParentPartField = AttachInfoField == null ? null : AccessTools.Field(AttachInfoField.FieldType, "ParentPart");
+    static readonly FieldInfo? LocalRotationField = AttachInfoField == null ? null : AccessTools.Field(AttachInfoField.FieldType, "LocalRotation");
 #endif
 
     internal static readonly PatchTarget[] PatchTargets =
     {
         // A stage this peer took off from the owner's state is already detached; a part-break RPC arriving after it would
-        // detach it again, and AeroPart.Detach adds a second Rigidbody (AeroPart.cs:299-309).
-        new("owner-state", typeof(Unit), "UserCode_RpcBreakPart_-1087911989", new[] { typeof(byte), typeof(Vector3Compressed), typeof(Vector3Compressed) },
+        // detach it again, and AeroPart.Break adds a second Rigidbody (AeroPart.cs:297-312).
+        new("owner-state", typeof(Unit), "UserCode_RpcBreakPart_303203337", new[] { typeof(DamageableIndex), typeof(Vector3Compressed), typeof(Vector3Compressed) },
             prefix: AccessTools.Method(typeof(TelescopeController), nameof(BeforeBreakPart))),
         new("telescope", typeof(Aircraft), nameof(Aircraft.SetComplexPhysics),
             postfix: AccessTools.Method(typeof(TelescopeController), nameof(AfterComplexPhysics))),
@@ -153,7 +157,6 @@ sealed class TelescopeController : MonoBehaviour, IWingAngleGauge
         public AeroPart Parent = null!;
         /// <summary>That side's wing root, whose loss takes the whole wing (<see cref="OneStage1Lost"/>); null if absent.</summary>
         public AeroPart? Root;
-        public object AttachInfo = null!;
         public Vector3 Retracted, Extended;
         public ConfigurableJoint? Slider;
         /// <summary>The position last written to the stage's pose and slider; NaN after a physics mode change, which rebuilt both.</summary>
@@ -325,7 +328,28 @@ sealed class TelescopeController : MonoBehaviour, IWingAngleGauge
     /// <summary>A stage's retracted position in the frame of the part it slides on, as authored; null for any other part.</summary>
     public Vector3? RetractedPosition(UnitPart part) => allStages.Find(s => s.Part == part)?.Retracted;
 
-    static bool BeforeBreakPart(Unit __instance, byte partID) =>
+    static System.Delegate FieldInPlace(FieldInfo structField, FieldInfo field, bool write)
+    {
+        var method = new DynamicMethod((write ? "Set" : "Get") + field.Name, write ? typeof(void) : typeof(Vector3),
+            write ? new[] { typeof(UnitPart), typeof(Vector3) } : new[] { typeof(UnitPart) }, typeof(TelescopeController), true);
+        ILGenerator il = method.GetILGenerator();
+        il.Emit(OpCodes.Ldarg_0);
+        il.Emit(OpCodes.Ldflda, structField);
+        if (write)
+        {
+            il.Emit(OpCodes.Ldarg_1);
+            il.Emit(OpCodes.Stfld, field);
+        }
+        else
+        {
+            il.Emit(OpCodes.Ldfld, field);
+        }
+
+        il.Emit(OpCodes.Ret);
+        return method.CreateDelegate(write ? typeof(System.Action<UnitPart, Vector3>) : typeof(System.Func<UnitPart, Vector3>));
+    }
+
+    static bool BeforeBreakPart(Unit __instance, DamageableIndex partID) =>
         !(__instance is Aircraft aircraft && CenturionSystems.Of(aircraft)?.Telescope is { } controller
             && controller.allStages.Exists(s => s.Replayed && s.Part != null && s.Part.id == partID));
 
@@ -382,9 +406,9 @@ sealed class TelescopeController : MonoBehaviour, IWingAngleGauge
             return;
         }
 
-        if (LocalPosition == null || StreamliningField == null || WingAreaField == null)
+        if (GetLocalPosition == null || SetLocalPosition == null || StreamliningField == null || WingAreaField == null)
         {
-            Stop("UnitPart.attachInfo.localPosition, AeroPart.streamlining or AeroPart.wingArea is missing in this game build");
+            Stop("UnitPart.attachInfo.LocalPosition, AeroPart.streamlining or AeroPart.wingArea is missing in this game build");
             return;
         }
 
@@ -408,9 +432,8 @@ sealed class TelescopeController : MonoBehaviour, IWingAngleGauge
                     return;
                 }
 
-                object attach = AttachInfoField!.GetValue(part);
                 var stage = new Stage { Part = part, Parent = parent, Root = parts.TryGetValue("wing_root_" + side, out AeroPart root) ? root : null,
-                    AttachInfo = attach, Extended = end.localPosition, Retracted = LocalPosition(attach) };
+                    Extended = end.localPosition, Retracted = GetLocalPosition(part) };
                 stages[i].Add(stage);
                 allStages.Add(stage);
             }
@@ -569,7 +592,7 @@ sealed class TelescopeController : MonoBehaviour, IWingAngleGauge
 
     }
 
-    /// <summary>MergeWithParent has destroyed the sliders with the other joints and put each stage at attachInfo.localPosition.</summary>
+    /// <summary>MergeWithParent has destroyed the sliders with the other joints and put each stage at attachInfo.LocalPosition.</summary>
     void OnSimplePhysics()
     {
         foreach (Stage stage in allStages)
@@ -703,7 +726,7 @@ sealed class TelescopeController : MonoBehaviour, IWingAngleGauge
     void ReadFlight(float dt)
     {
         Rigidbody rb = aircraft.CockpitRB();
-        Vector3 velocity = rb.velocity;
+        Vector3 velocity = rb.linearVelocity;
         float altitude = aircraft.transform.GlobalPosition().y;
         float tas = (velocity - aircraft.GetWindVelocity()).magnitude;
         Mach = tas / LevelInfo.GetSpeedOfSound(altitude);
@@ -944,7 +967,7 @@ sealed class TelescopeController : MonoBehaviour, IWingAngleGauge
             }
 
             Vector3 commanded = Commanded(stage);
-            LocalPosition!(stage.AttachInfo) = commanded;
+            SetLocalPosition!(stage.Part, commanded);
             // A held extension leaves the pose and the slider's anchor where the last step put them: setting a joint's anchor
             // reconfigures the PhysX joint, four times a step on every Centurion.
             bool moved = commanded != stage.Placed;
@@ -963,7 +986,7 @@ sealed class TelescopeController : MonoBehaviour, IWingAngleGauge
                     Vector3 world = stage.Parent.transform.TransformPoint(commanded);
                     stage.Part.transform.position = world;
                     stage.Part.rb.position = world;
-                    stage.Part.rb.velocity = stage.Parent.rb.GetPointVelocity(world);
+                    stage.Part.rb.linearVelocity = stage.Parent.rb.GetPointVelocity(world);
                 }
 
                 if (stage.Slider != null && moved)
@@ -1010,7 +1033,7 @@ sealed class TelescopeController : MonoBehaviour, IWingAngleGauge
             else if (Time.time - stage.OwnerLostAt >= ReplayGraceS)
             {
                 stage.Replayed = true;
-                stage.Part.Detach(aircraft.rb.velocity, stage.Part.transform.position - aircraft.transform.position);
+                stage.Part.Break(aircraft.rb.linearVelocity, stage.Part.transform.position - aircraft.transform.position);
                 Log.Info($"telescope on {aircraft.name}: {stage.Part.name} is gone on the simulating peer, detached here from its state");
             }
         }
@@ -1106,7 +1129,7 @@ sealed class TelescopeController : MonoBehaviour, IWingAngleGauge
                 }
 
                 stage.DetachAskedAt = Time.time;
-                aircraft.DetachPart(stage.Part.id, stage.Part.rb.velocity, stage.Part.transform.position - aircraft.transform.position);
+                aircraft.BreakPart(stage.Part.id, stage.Part.rb.linearVelocity, stage.Part.transform.position - aircraft.transform.position);
                 if (!stage.Part.IsDetached())
                 {
                     done = false;

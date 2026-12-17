@@ -15,8 +15,8 @@ namespace Centurion;
 /// BDF starts with none: a starting reserve was overpowered (owner, 2026-11-24), so the first arrives with the
 /// factory's first delivery. The host's setting decides, read at each mission load. Missions without such
 /// a factory keep their stock supply, and the mission editor is left alone, since it saves a factory's live production
-/// type back into the mission. The factory alternates through its own timer: a second SetFactory call would start a
-/// second timer, so the first call is repointed in a prefix and each later swap follows ProduceUnit.
+/// type back into the mission. The factory alternates through its own timer: SetFactory starts it, so the production type
+/// SetFactory sets is repointed in a prefix and each later swap follows a delivery.
 /// </summary>
 static class StockMissionSupply
 {
@@ -38,10 +38,12 @@ static class StockMissionSupply
 
     internal static PatchTarget[] PatchTargets => new PatchTarget[]
     {
-        new("stock-supply", typeof(Factory), nameof(Factory.SetFactory), new[] { typeof(string), typeof(float) },
-            prefix: AccessTools.Method(typeof(StockMissionSupply), nameof(BeforeSetFactory))),
-        new("stock-supply", typeof(Factory), "ProduceUnit",
-            postfix: AccessTools.Method(typeof(StockMissionSupply), nameof(AfterProduceUnit))),
+        new("stock-supply", typeof(Factory), nameof(Factory.ChangeProductionType), new[] { typeof(string) },
+            prefix: AccessTools.Method(typeof(StockMissionSupply), nameof(BeforeChangeProductionType))),
+        // Produce runs every second and delivers when lastProductionTime moves (Factory.cs:220-240).
+        new("stock-supply", typeof(Factory), "Produce",
+            prefix: AccessTools.Method(typeof(StockMissionSupply), nameof(BeforeProduce)),
+            postfix: AccessTools.Method(typeof(StockMissionSupply), nameof(AfterProduce))),
     };
 
     static ConfigEntry<bool>? enabled;
@@ -108,7 +110,7 @@ static class StockMissionSupply
 
     internal static string NextProduction(string current) => current == CenturionPlugin.JsonKey ? Darkreach : CenturionPlugin.JsonKey;
 
-    static void BeforeSetFactory(Factory __instance, ref string productionType)
+    static void BeforeChangeProductionType(Factory __instance, ref string productionType)
     {
         if (productionType != Darkreach || !IsMissionFactory(__instance))
         {
@@ -123,9 +125,11 @@ static class StockMissionSupply
         }
     }
 
-    static void AfterProduceUnit(Factory __instance)
+    static void BeforeProduce(Factory __instance, out float __state) => __state = __instance.lastProductionTime;
+
+    static void AfterProduce(Factory __instance, float __state)
     {
-        if (!IsMissionFactory(__instance) || __instance.productionUnit?.jsonKey is not (Darkreach or CenturionPlugin.JsonKey))
+        if (__instance.lastProductionTime == __state || !IsMissionFactory(__instance) || __instance.productionUnit?.jsonKey is not (Darkreach or CenturionPlugin.JsonKey))
         {
             return;
         }
@@ -143,10 +147,9 @@ static class StockMissionSupply
     static void SetProduction(Factory factory, UnitDefinition next)
     {
         factory.NetworkproductionUnit = next;
-        factory.attachedUnit.NetworkunitName = next.code + " factory";
     }
 
-    static Factory? FindFactory(string name) => UnitRegistry.customIDLookup.TryGetValue(name, out Unit unit) && unit != null
+    static Factory? FindFactory(string name) => UnitRegistry.TryGetUnit(name, out Unit unit)
         && !unit.disabled && unit.TryGetComponent<Factory>(out var factory) ? factory : null;
 
 #if CENTURION_DEV

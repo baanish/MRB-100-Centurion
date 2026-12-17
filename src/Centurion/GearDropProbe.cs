@@ -71,12 +71,12 @@ static class GearDropProbe
                 var spin = aircraft.transform.right * (derotate.Value * Mathf.Deg2Rad - before);
                 foreach (Rigidbody body in aircraft.partLookup.Select(p => p.rb).Where(b => b != null).Distinct())
                 {
-                    body.velocity += Vector3.Cross(spin, body.worldCenterOfMass - root.worldCenterOfMass);
+                    body.linearVelocity += Vector3.Cross(spin, body.worldCenterOfMass - root.worldCenterOfMass);
                     body.angularVelocity += spin;
                 }
-                aircraft.velocityPrev = aircraft.CockpitRB().velocity;
+                aircraft.velocityPrev = aircraft.CockpitRB().linearVelocity;
                 foreach (Pilot pilot in aircraft.pilots)
-                    pilot.velocityPrev = pilot.GetRB().velocity;
+                    pilot.velocityPrev = pilot.GetRB().linearVelocity;
                 ScenarioHooks.Log.Info(Invariant($"gear-drop derotate rate={derotate.Value:0.0} elapsed={Time.fixedTime-started:0.000} before={before*Mathf.Rad2Deg:0.00}"));
             }
             if (Time.fixedTime - started >= 6f)
@@ -142,18 +142,18 @@ static class GearDropProbe
             : groundSpeed.Value;
         foreach (Rigidbody body in bodies)
         {
-            body.velocity = Vector3.down * (requested * 0.3048f / 60f)
+            body.linearVelocity = Vector3.down * (requested * 0.3048f / 60f)
                 + Vector3.ProjectOnPlane(aircraft.transform.forward, Vector3.up).normalized * releaseSpeed;
             body.angularVelocity = Vector3.zero;
         }
         // The release changes the initial state; its velocity jump is not an impact.
-        aircraft.velocityPrev = aircraft.CockpitRB().velocity;
+        aircraft.velocityPrev = aircraft.CockpitRB().linearVelocity;
         foreach (Pilot pilot in aircraft.pilots)
-            pilot.velocityPrev = pilot.GetRB().velocity;
+            pilot.velocityPrev = pilot.GetRB().linearVelocity;
         if (releaseSpeed > 0f)
         {
             // A landing arrives with brakes released; the settled fixture has accumulated the stock parking brake.
-            aircraft.speed = bodies[0].velocity.magnitude;
+            aircraft.speed = bodies[0].linearVelocity.magnitude;
             aircraft.GetInputs().brake = 0f;
             foreach (LandingGear leg in legs) AccessTools.Field(typeof(LandingGear), "brakeStrength").SetValue(leg, 0f);
         }

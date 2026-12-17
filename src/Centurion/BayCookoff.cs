@@ -74,7 +74,7 @@ sealed class BayCookoff : MonoBehaviour
 
         public void TakeDamage(float pierceDamage, float blastDamage, float amountAffected, float fireDamage, float ImpactDamage, PersistentID dealerID) { }
         public void TakeShockwave(Vector3 origin, float overpressure, float blastPower) { }
-        public void Detach(Vector3 velocity, Vector3 relativePos) { }
+        public void Break(Vector3 velocity, Vector3 relativePos) { }
         public ArmorProperties GetArmorProperties() => owner.root.GetArmorProperties();
         public Unit GetUnit() => owner.aircraft;
         public float GetMass() => 0f;
@@ -84,7 +84,7 @@ sealed class BayCookoff : MonoBehaviour
     Aircraft aircraft = null!;
     UnitPart root = null!;
     Bay[] bays = new Bay[0];
-    byte markerId;
+    DamageableIndex markerId;
 
     static CenturionLog Log => CenturionPlugin.Log;
 
@@ -93,7 +93,7 @@ sealed class BayCookoff : MonoBehaviour
         aircraft = GetComponent<Aircraft>();
         root = GetComponent<UnitPart>();
         markerId = aircraft.RegisterDamageable(new Marker(this));
-        Log.Info($"cook-off on {aircraft.name}: damage marker at index {markerId} of {aircraft.damageables.Count} ({Role})");
+        Log.Info($"cook-off on {aircraft.name}: damage marker at index {markerId.Index} of {aircraft.damageables.Count} ({Role})");
         if (OnFire == null || TankPart == null || Fired == null || HardpointField == null)
         {
             Log.Error("cook-off: a stock field it reads is gone (FuelTank.onFire/part, MountedMissile.fired, Weapon.hardpoint); bays will not cook off");
@@ -166,7 +166,7 @@ sealed class BayCookoff : MonoBehaviour
         Log.Info(Invariant($"cook-off on {aircraft.name}: {bay.Name} burned {bay.Timer.BurnedS:0.0} s; inventory {Inventory(stores)}; yield {blastKg:0.#} kg TNT"));
         var marker = new DamageInfo(blastKg * KgToKilotons, 0f, 0f, BlastCode + bay.Index);
         aircraft.Damage(markerId, marker);
-        Log.Info(Invariant($"cook-off on {aircraft.name}: {bay.Name} event sent (marker {markerId}, {blastKg:0.#} kg)"));
+        Log.Info(Invariant($"cook-off on {aircraft.name}: {bay.Name} event sent (marker {markerId.Index}, {blastKg:0.#} kg)"));
         // A host runs the RPC here as it sends it; a dedicated server has no local client to, and its shockwave is the one
         // that does damage.
         if (!bay.Spent)

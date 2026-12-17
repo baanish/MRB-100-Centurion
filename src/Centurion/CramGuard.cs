@@ -190,9 +190,9 @@ sealed class CramGuard : MonoBehaviour
         lastObservedFire = float.NegativeInfinity;
 #endif
         var sets = aircraft.weaponManager.hardpointSets;
-        if (sets.Length <= 3 || sets[3].weaponMount == null || sets[3].weaponMount.jsonKey != "baanish_centurion_cram") return;
+        if (sets.Length <= 3 || sets[3].mount.WeaponMount == null || sets[3].mount.WeaponMount.jsonKey != "baanish_centurion_cram") return;
         foreach (var candidate in aircraft.weaponStations)
-            if (candidate.WeaponInfo == sets[3].weaponMount.info) { station = candidate; break; }
+            if (candidate.WeaponInfo == sets[3].mount.WeaponMount.info) { station = candidate; break; }
         if (station != null && station.Turrets.Count > 0 && station.Weapons.Count > 0)
         {
             turret = station.Turrets[0];

@@ -70,12 +70,11 @@ namespace Centurion.Editor
         private static readonly Color ScreenTint = new Color(0.02f, 0.022f, 0.024f, 0.2f);
         private const float ScreenSmoothness = 0.05f;
         private const string CanopyBaseMap = "Texture2D_15033af04b7f42909945f09cd1b851a9";
-        private const string CanopyMetallic = "Vector1_5ec4e4d573524154b63367e0518c1a6e";
-        // Near-clear undamaged panes: a faint grime trace, no scratch relief or metallic mirror finish.
-        // The stock crack map and Canopy-driven _Cracked_Amount remain independent of this finish.
+        // Near-clear undamaged panes on the stock canopy_int shader (0.35 has no metallic, grime or scratch intensity on it).
+        // The stock crack and transmission maps and the Canopy-driven _Cracked_Amount remain independent of this finish.
         // Smoothness 0.05: URP's reflection at a grazing angle rises toward smoothness plus 0.04, and at 0.2 the lower
         // windscreen, seen nearly edge-on through the forward screen, returned the sky as a pale dome over it.
-        private const float CanopySmoothness = 0.05f, CanopyGrime = 0.02f;
+        private const float CanopySmoothness = 0.05f;
         // Escape hatch Canopies (the Darkreach's canopy with the design's numbers): jettisoned mass, the force up the hatch's
         // own up axis and how long it pushes; the crew door's swing; the inner glass's cracking between the nose's hit
         // points 100 (none) and 70 (full), the Darkreach's.
@@ -125,6 +124,9 @@ namespace Centurion.Editor
             var cockpitComponent = (Component)cockpit.AddComponent(GameType("Cockpit"));
             EditorUtility.CopySerialized(oldCockpit, cockpitComponent);
             var tacScreenMaterial = Load<Material>(Stock + "Material/tacScreenDisplay_PLACEHOLDER.mat");
+            // 0.35's cold-start boot (BootHandler.Start) does nothing without the cockpit's TacScreenAudioSource, which the
+            // Alkyon keeps in the interior this deck replaces: without it the HUD skips the boot and keeps its placeholder title.
+            cockpit.GetComponentsInChildren(GameType("TacScreenAudioSource"), true).Single().transform.SetParent(cockpit.transform, false);
             var doomed = b.DonorCockpitChildren.Where(t => t != null).Select(t => (Object)t.gameObject).ToList();
             var capsule = cockpit.GetComponent(GameType("EscapeCapsule"));
             if (capsule != null)
@@ -199,6 +201,13 @@ namespace Centurion.Editor
             for (var i = 0; i < lampNames.Length; i++)
                 lightRenderers.GetArrayElementAtIndex(i).objectReferenceValue = renderers[lampNames[i]];
             Prop(lampSo, "aircraft").objectReferenceValue = b.Aircraft;
+            // The terrain warning sounds the stock call-out; its lamp, which CockpitWarningLights switches every frame
+            // (CockpitWarningLights.cs:83), is a renderer with nothing to draw, as the flight deck has no terrain lamp.
+            var terrainLamp = new GameObject("terrain_warning") { layer = 3 };
+            terrainLamp.transform.SetParent(interiorRoot.transform, false);
+            terrainLamp.AddComponent<MeshFilter>();
+            Prop(lampSo, "terrainWarningRenderer").objectReferenceValue = terrainLamp.AddComponent<MeshRenderer>();
+            Prop(lampSo, "terrainWarningClip").objectReferenceValue = Load<AudioClip>(Stock + "AudioClip/terrain_PLACEHOLDER.ogg");
             lampSo.ApplyModifiedPropertiesWithoutUndo();
 
             // The flood light: the stock cockpits take the sun through bubble canopies, and the enclosed flight deck mostly
@@ -308,12 +317,11 @@ namespace Centurion.Editor
             if (glass.GetTexture(CanopyBaseMap) != ImportExportTexture(interior, "cockpit_glass.png", true, false, CockpitExportFolder)
                 || glass.shader != stockGlass.shader || !glass.HasProperty("_Cracked_Amount")
                 || glass.GetFloat("_Cracked_Amount") != 0f
-                || glass.GetFloat(CanopyMetallic) != 0f || glass.GetFloat("_Smoothness") != CanopySmoothness
-                || glass.GetFloat("_Grime_Intensity") != CanopyGrime || glass.GetFloat("_Scratches_Intensity") != 0f)
-                throw new InvalidDataException($"Inner glass must use the uniform cockpit_glass tint and stock cracking shader, with metallic 0, smoothness {CanopySmoothness}, grime {CanopyGrime}, scratches 0 and no initial cracks.");
-            foreach (var map in new[] { "_Grime", "_SampleTexture2D_51ab9e981153496b807052eb4be84d33_Texture_1_Texture2D", "_SampleTexture2D_5415c280ead44b35b01bd558db4d1a80_Texture_1_Texture2D" })
+                || glass.GetFloat("_Smoothness") != CanopySmoothness)
+                throw new InvalidDataException($"Inner glass must use the uniform cockpit_glass tint and stock cracking shader, with smoothness {CanopySmoothness} and no initial cracks.");
+            foreach (var map in new[] { "_SampleTexture2D_51ab9e981153496b807052eb4be84d33_Texture_1_Texture2D", "_Transmission_Strength", "_Transmission_Roughness" })
                 if (!glass.GetTexture(map) || glass.GetTexture(map) != stockGlass.GetTexture(map))
-                    throw new InvalidDataException($"Inner glass must preserve the stock grime, crack and scratch maps: {map}");
+                    throw new InvalidDataException($"Inner glass must preserve the stock crack and transmission maps: {map}");
             if (glass.GetVector("_Cracks_Tiling") != stockGlass.GetVector("_Cracks_Tiling"))
                 throw new InvalidDataException("Inner glass must preserve the stock crack tiling.");
         }
@@ -507,10 +515,7 @@ namespace Centurion.Editor
 
             var glass = new Material(Load<Material>(Stock + "Material/FastBomber1_glass_int_PLACEHOLDER.mat")) { name = "Centurion_canopy_int" };
             glass.SetTexture(CanopyBaseMap, ImportExportTexture(interior, "cockpit_glass.png", true, false, CockpitExportFolder));
-            glass.SetFloat(CanopyMetallic, 0f);
             glass.SetFloat("_Smoothness", CanopySmoothness);
-            glass.SetFloat("_Grime_Intensity", CanopyGrime);
-            glass.SetFloat("_Scratches_Intensity", 0f);
 
             return new Dictionary<string, Material>
             {

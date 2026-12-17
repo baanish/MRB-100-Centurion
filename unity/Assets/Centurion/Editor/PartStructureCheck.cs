@@ -190,18 +190,16 @@ namespace Centurion.Editor
             var definition = new SerializedObject(new SerializedObject(aircraft.GetComponent(GameType("Aircraft"))).FindProperty("definition").objectReferenceValue);
             var parameters = new SerializedObject(definition.FindProperty("aircraftParameters").objectReferenceValue);
             var mounts = new HashSet<Object>();
-            void Collect(SerializedProperty weapons)
+            void Collect(SerializedProperty loadoutMounts)
             {
-                for (var i = 0; i < weapons.arraySize; i++)
-                    if (weapons.GetArrayElementAtIndex(i).objectReferenceValue is Object mount && mount != null)
+                for (var i = 0; i < loadoutMounts.arraySize; i++)
+                    if (loadoutMounts.GetArrayElementAtIndex(i).FindPropertyRelative("WeaponMount").objectReferenceValue is Object mount && mount != null)
                         mounts.Add(mount);
             }
-            var loadouts = parameters.FindProperty("loadouts");
-            for (var i = 0; i < loadouts.arraySize; i++)
-                Collect(loadouts.GetArrayElementAtIndex(i).FindPropertyRelative("weapons"));
+            Collect(parameters.FindProperty("DefaultPlayerLoadout._mounts"));
             var standard = parameters.FindProperty("StandardLoadouts");
             for (var i = 0; i < standard.arraySize; i++)
-                Collect(standard.GetArrayElementAtIndex(i).FindPropertyRelative("loadout").FindPropertyRelative("weapons"));
+                Collect(standard.GetArrayElementAtIndex(i).FindPropertyRelative("loadout").FindPropertyRelative("_mounts"));
 
             var aeroType = GameType("AeroPart");
             foreach (var mount in mounts)

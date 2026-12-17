@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text;
+using System.Text.RegularExpressions;
 using Blueprinter;
 using UnityEditor;
 using UnityEngine;
@@ -87,6 +88,7 @@ namespace Centurion.Editor
             var manifest = InvokeModBuilder<PatchManifest>("BuildPatchManifest", displayName, version, assets, included);
             if (manifest == null)
                 throw new InvalidDataException("Blueprinter could not resolve game references.");
+            UseLoaderMemberPaths(manifest);
 
             const string manifestPath = BlueprinterSettings.GeneratedFolder + "/patch_manifest.json";
             BlueprinterAssets.EnsureFolder(BlueprinterSettings.GeneratedFolder);
@@ -99,6 +101,31 @@ namespace Centurion.Editor
             if (!InvokeModBuilder<bool>("BuildAssetBundles", BundleCache, ModName, targetAssets, gameAssets))
                 throw new InvalidDataException("Blueprinter dependency bundle build failed.");
             InvokeModBuilder<object>("CopyBuiltMod", BundleCache, ModName, displayName, version, outputFolder);
+        }
+
+        private static readonly Regex MaterialTextureSlot = new Regex(@"^m_SavedProperties\.m_TexEnvs\[(\d+)\]\.second\.m_Texture$");
+
+        // The pinned editor predates Unity 6. It names an AudioSource's stock clip by its serialized m_Resource and a
+        // material's stock texture by its serialized slot, and the game's Blueprinter 2.2.0 loader can set neither
+        // ("[PatchRunner] Could not set"), which left every stock sound on the Centurion silent. Each gets the member the
+        // loader does set: AudioSource.resource, and materialTexture::<property> (its PatchRunner's material path).
+        private static void UseLoaderMemberPaths(PatchManifest manifest)
+        {
+            foreach (var location in manifest.Patches.SelectMany(patch => patch.PatchLocations))
+            {
+                if (location.memberPath == "m_Resource")
+                {
+                    location.memberPath = "resource";
+                    continue;
+                }
+                var slot = MaterialTextureSlot.Match(location.memberPath ?? "");
+                if (!slot.Success)
+                    continue;
+                var material = AssetDatabase.LoadAssetAtPath<Material>(location.asset.locator)
+                    ?? throw new InvalidDataException("A texture patch names " + location.asset.locator + ", which is no material.");
+                var property = new SerializedObject(material).FindProperty("m_SavedProperties.m_TexEnvs.Array.data[" + slot.Groups[1].Value + "].first");
+                location.memberPath = "materialTexture::" + (property?.stringValue ?? throw new InvalidDataException(material.name + " has no texture slot " + slot.Groups[1].Value));
+            }
         }
 
         private static T InvokeModBuilder<T>(string name, params object[] arguments)
