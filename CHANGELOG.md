@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1 (pre-release), 2026-12-18
+
+### Compatibility
+
+- Fixed the main menu hanging on Loading when other Blueprinter mods are installed alongside the Centurion.
+
 ## 0.3.0 (pre-release), 2026-12-17
 
 ### Compatibility

@@ -10,7 +10,7 @@ Every player in a multiplayer lobby needs the mod installed, as new aircraft are
 
 ## Install
 
-Requires BepInEx 5 and [Blueprinter 2.0.1 or later](https://github.com/nikkorap/NOBlueprinter-Releases/releases). Version 0.3.0 was tested in single player on Nuclear Option 0.35 with Blueprinter 2.2.0. On game 0.34.6, stay on version 0.2.1. Keep Blueprinter enabled.
+Requires BepInEx 5 and [Blueprinter 2.0.1 or later](https://github.com/nikkorap/NOBlueprinter-Releases/releases). Version 0.3.1 was tested in single player on Nuclear Option 0.35 with Blueprinter 2.2.0. On game 0.34.6, stay on version 0.2.1. Keep Blueprinter enabled.
 
 ### With NOMM
 
