@@ -39,7 +39,7 @@ namespace Centurion.Editor
 
         public const string JsonKey = "baanish_centurion";
         private const float EmptyMass = 125000f - CramMass;
-        private const int HardpointSetCount = 4;
+        private const int HardpointSetCount = 5;
         private const string HangarUnitKey = "hangar_med";
         // The blockout origin is station 22.475, the middle of the 44.95 m length, so the aircraft sits centred on the hangar
         // spawn. The prefab root (the root part's pivot, station 21.0) sits SpawnForward ahead of it; checked against the
@@ -352,6 +352,12 @@ namespace Centurion.Editor
                 weapons[AwacsKey] = awacsMount;
                 modMounts.Add((AwacsKey, 2));
             }
+            var wingPodMount = AuthorWingPodMount();
+            if (wingPodMount != null)
+            {
+                weapons[WingPodKey] = wingPodMount;
+                modMounts.Add((WingPodKey, WingPodSet));
+            }
             var cramMount = AuthorCramMount(meshes);
             if (cramMount != null)
             {
@@ -366,6 +372,7 @@ namespace Centurion.Editor
             var definition = AuthorDefinition(parameters);
             var prefab = AuthorPrefab(blockout, meshes, definition, awacsMount);
             AuthorDarkreachMounts(prefab, weapons, modMounts);
+            AuthorDroneMounts(prefab, weapons, modMounts);
             CheckStowedMainWheels(prefab, weapons, modMounts.Where(m => m.Set == 1).Select(m => m.Key).Concat(BayWeapons));
             AuthorStandardLoadouts(parameters, weapons);
             Set(definition, "unitPrefab", prefab);
@@ -984,7 +991,7 @@ namespace Centurion.Editor
             SetFlapAirfoil(airfoils.GetArrayElementAtIndex(FlapAirfoil), airfoils.GetArrayElementAtIndex(WingAirfoil), 18f);
 
             Object W(string key) => key != null && weapons.TryGetValue(key, out var mount) ? mount : null;
-            SetWeapons(Prop(so, "DefaultPlayerLoadout._mounts"), W(Bomb500ForwardKey), W(Bomb500AftKey), null, W(CramKey));
+            SetWeapons(Prop(so, "DefaultPlayerLoadout._mounts"), W(Bomb500ForwardKey), W(Bomb500AftKey), null, W(CramKey), null);
             Num(so, "DefaultFuelLevel", 0.6f);
             // The donor's takeoff music is the Alkyon's own theme ("Alkyon AB-4.ogg", played at every gear-down liftoff,
             // Aircraft.cs:1812-1819); the Centurion stays silent until its own sound set (M5).
@@ -1106,20 +1113,20 @@ namespace Centurion.Editor
             Object W(string key) => key != null && weapons.TryGetValue(key, out var mount) ? mount : null;
             var standard = new List<(string name, Object[] weapons, float fuel)>
             {
-                ("Bombs 500 x66", new[] { W(Bomb500ForwardKey), W(Bomb500AftKey), null, W(CramKey) }, BombLoadoutFuel(W(Bomb500ForwardKey), W(Bomb500AftKey), W(CramKey))),
-                ("Bombs 250 x120", new[] { W(Bomb250ForwardKey), W(Bomb250AftKey), null, W(CramKey) }, BombLoadoutFuel(W(Bomb250ForwardKey), W(Bomb250AftKey), W(CramKey))),
-                ("Glide Bombs 250 x120", new[] { W(BombGlideForwardKey), W(BombGlideAftKey), null, W(CramKey) }, BombLoadoutFuel(W(BombGlideForwardKey), W(BombGlideAftKey), W(CramKey))),
+                ("Bombs 500 x66", new[] { W(Bomb500ForwardKey), W(Bomb500AftKey), null, W(CramKey), null }, BombLoadoutFuel(W(Bomb500ForwardKey), W(Bomb500AftKey), W(CramKey))),
+                ("Bombs 250 x120", new[] { W(Bomb250ForwardKey), W(Bomb250AftKey), null, W(CramKey), null }, BombLoadoutFuel(W(Bomb250ForwardKey), W(Bomb250AftKey), W(CramKey))),
+                ("Glide Bombs 250 x120", new[] { W(BombGlideForwardKey), W(BombGlideAftKey), null, W(CramKey), null }, BombLoadoutFuel(W(BombGlideForwardKey), W(BombGlideAftKey), W(CramKey))),
                 // The AI picks presets evenly (AircraftParameters.GetRandomStandardLoadout), so each bomber preset also makes an
                 // HQ-deployed Centurion an AWACS less often. Rack keys are AuthorDarkreachMounts' balanced racks.
-                ("Glide Bombs 500 x54", new[] { W("baanish_centurion_gbm500lr_32"), W("baanish_centurion_gbm500lr_36"), null, W(CramKey) }, BombLoadoutFuel(W("baanish_centurion_gbm500lr_32"), W("baanish_centurion_gbm500lr_36"), W(CramKey))),
-                ("Tusko-B x42", new[] { W("baanish_centurion_tusko_18"), W("baanish_centurion_tusko_24"), null, W(CramKey) }, BombLoadoutFuel(W("baanish_centurion_tusko_18"), W("baanish_centurion_tusko_24"), W(CramKey))),
-                ("AShM-300 x36", new[] { W("baanish_centurion_ashm300_18"), W("baanish_centurion_ashm300_18"), null, W(CramKey) }, BombLoadoutFuel(W("baanish_centurion_ashm300_18"), W("baanish_centurion_ashm300_18"), W(CramKey))),
-                ("Bombs 500 x16", new[] { W("bomb_500_internalx8"), W("bomb_500_internalx8"), null, W(CramKey) }, 1.0f),
+                ("Glide Bombs 500 x54", new[] { W("baanish_centurion_gbm500lr_32"), W("baanish_centurion_gbm500lr_36"), null, W(CramKey), null }, BombLoadoutFuel(W("baanish_centurion_gbm500lr_32"), W("baanish_centurion_gbm500lr_36"), W(CramKey))),
+                ("Tusko-B x42", new[] { W("baanish_centurion_tusko_18"), W("baanish_centurion_tusko_24"), null, W(CramKey), null }, BombLoadoutFuel(W("baanish_centurion_tusko_18"), W("baanish_centurion_tusko_24"), W(CramKey))),
+                ("AShM-300 x36", new[] { W("baanish_centurion_ashm300_18"), W("baanish_centurion_ashm300_18"), null, W(CramKey), null }, BombLoadoutFuel(W("baanish_centurion_ashm300_18"), W("baanish_centurion_ashm300_18"), W(CramKey))),
+                ("Bombs 500 x16", new[] { W("bomb_500_internalx8"), W("bomb_500_internalx8"), null, W(CramKey), null }, 1.0f),
             };
             // The aft bay stays empty under the beam's mast sleeve (BuildBays); without a beam mount there is no AWACS to offer.
             // The forward bay's dense ARAD rack, 16 rounds, which the AI AWACS fires in pairs (AwacsArad; owner, 2026-10-18).
             if (weapons.ContainsKey(AwacsKey))
-                standard.Add(("AWACS", new[] { W("baanish_centurion_arad_16"), null, W(AwacsKey), W(CramKey) }, 1.0f));
+                standard.Add(("AWACS", new[] { W("baanish_centurion_arad_16"), null, W(AwacsKey), W(CramKey), null }, 1.0f));
             var standardProp = Prop(so, "StandardLoadouts");
             standardProp.arraySize = standard.Count;
             for (var i = 0; i < standard.Count; i++)
@@ -1153,7 +1160,9 @@ namespace Centurion.Editor
             Num(so, "length", 44.95f);
             Num(so, "width", 43.6f); // retracted span: the hangar clearance radius uses it
             Num(so, "height", 7.51f); // the V-tail tips
-            Num(so, "value", 500f);
+            // $450M (owner, 2026-12-19): slow, so a target has longer to react and it is less effective than its loads suggest.
+            // The 0.35 C-75 Mercator, the other heavy laser and AWACS carrier, is $280M.
+            Num(so, "value", 450f);
             Num(so, "mass", EmptyMass);
             Num(so, "manpower", 2); // the pilot and the mission commander; mission statistics count crew one by one
             // spawnOffset and restRotation come from the gear in SetRestPose.
@@ -1272,6 +1281,7 @@ namespace Centurion.Editor
                 SetRestPose(build, definition);
                 AttachLeftovers(build);
                 AddLods(build);
+                SkinWingStages(build);
                 CheckFixedDome(build);
                 ListLiveryRenderers(build);
                 FinishRoot(build);
@@ -1530,6 +1540,16 @@ namespace Centurion.Editor
                 var end = parent.Find(spec.Name + "_extended") ?? new GameObject(spec.Name + "_extended") { layer = parent.gameObject.layer }.transform;
                 end.SetParent(parent, false);
                 end.position = b.Parts[spec.Name].transform.position + axis * travel;
+                if (!FlexHingeStages.Contains(spec.Name))
+                    continue;
+                // The flex hinge's line, "<stage>_hinge" under the part it slides in: on the slide axis through the stage's
+                // pivot, where that axis leaves the parent's mesh, the outer wing's tip.
+                var stagePivot = b.Parts[spec.Name].transform.position;
+                var parentMesh = parent.GetComponent<MeshFilter>().sharedMesh;
+                var exit = parentMesh.vertices.Max(v => Vector3.Dot(parent.TransformPoint(v) - stagePivot, axis));
+                var hinge = parent.Find(spec.Name + "_hinge") ?? new GameObject(spec.Name + "_hinge") { layer = parent.gameObject.layer }.transform;
+                hinge.SetParent(parent, false);
+                hinge.position = stagePivot + axis * exit;
             }
         }
 
@@ -1627,8 +1647,9 @@ namespace Centurion.Editor
         // Serialized PartJoints: the first to the parent part (AeroPart.Awake reads joints[0]), then braces, all at the part's
         // donor strength (DonorJointForce, CenturionAuthor.Damage.cs) with torque equal to force and the stock 6 solver
         // iterations, as every Darkreach joint is; the game multiplies force and torque by 10 (AeroPart.CreateJoints,
-        // AeroPart.cs:355-372). No anchor: a joint holds its part at its origin, as the stock bombers' do (an anchor's
-        // world offset lands in the local Joint.anchor, AeroPart.cs:361-364, so it would sit right at one heading only).
+        // AeroPart.cs:355-372). No anchor but the flex hinge's (FlexSolverIterations): a joint holds its part at its origin, as
+        // the stock bombers' do (an anchor's world offset lands in the local Joint.anchor, AeroPart.cs:361-364, so it would sit
+        // right at one heading only).
         // A brace lets go when the link between its two parts breaks (AeroPart.Part_OnTensorBreak): its tensor is the
         // part's ancestor just under the two parts' common ancestor, the stock rule, the part itself where that is its own
         // parent joint; a telescoping stage's is its slide parent.
@@ -1643,6 +1664,15 @@ namespace Centurion.Editor
             "fuselage_R", "tailcone", "tail_end", "vtail_L", "vtail_R", "vtail_tip_L", "vtail_tip_R",
             "ruddervator_L1", "ruddervator_L2", "ruddervator_R1", "ruddervator_R2",
         };
+
+        // The wing flexes as the C-75 Mercator's does, on the game's own hinge (AeroPart.CreateJoints, AeroPart.cs:403-454): a
+        // PartJoint with 20 or more solver iterations becomes a HingeJoint about the part's forward axis at the joint's
+        // anchor, sprung at 100 times the count and damped at 0.5 times it. Stage 1's slide joint is the wing's one hinge,
+        // anchored at its "_hinge" marker on the outer wing's tip (AddSlideEnds), and TelescopeController keeps the hinge
+        // line there as the stage slides. Inboard of it the strut braces the wing out to the node at that tip, and stage 2
+        // carries no lift of its own, so a hinge on it would only droop the tip in a pull.
+        private const int FlexSolverIterations = 100000;
+        private static readonly HashSet<string> FlexHingeStages = new HashSet<string> { "wing_tele1_L", "wing_tele1_R" };
 
         // A ruddervator's second load path, one part inward of its fin panel (Parts, "The tail's second load paths").
         private static readonly Dictionary<string, string> SurfaceBraces = new Dictionary<string, string>
@@ -1671,10 +1701,11 @@ namespace Centurion.Editor
                     var joint = joints.GetArrayElementAtIndex(i);
                     joint.FindPropertyRelative("connectedPart").objectReferenceValue = b.Part(list[i].To);
                     joint.FindPropertyRelative("tensor").objectReferenceValue = list[i].Tensor == null ? null : b.Part(list[i].Tensor);
-                    joint.FindPropertyRelative("solverIterations").intValue = StiffJointParts.Contains(entry.Key) ? StiffSolverIterations : 6;
+                    var flex = i == 0 && FlexHingeStages.Contains(entry.Key);
+                    joint.FindPropertyRelative("solverIterations").intValue = flex ? FlexSolverIterations : StiffJointParts.Contains(entry.Key) ? StiffSolverIterations : 6;
                     joint.FindPropertyRelative("breakForce").floatValue = force;
                     joint.FindPropertyRelative("breakTorque").floatValue = force;
-                    joint.FindPropertyRelative("anchor").objectReferenceValue = null;
+                    joint.FindPropertyRelative("anchor").objectReferenceValue = flex ? b.Part(list[i].To).transform.Find(entry.Key + "_hinge") : null;
                     joint.FindPropertyRelative("breakSound").objectReferenceValue = sound;
                     joint.FindPropertyRelative("joint").objectReferenceValue = null;
                 }
@@ -2518,8 +2549,9 @@ namespace Centurion.Editor
             // 2,000 kJ in game: RadarJammer.Awake adds its 100 kJ to maxCharge (RadarJammer.cs:35-45).
             Set(power, "maxCharge", 1900f);
             // The whine and the HUD bar saturate at maxPower: at the stock 60 they stay flat above 94 kW, so maxPower matches the laser's draw.
-            Set(power, "maxPower", 120f);
-            Set(power, "chargePerRPM", 0.010f);
+            Set(power, "maxPower", CramPowerKw);
+            // 50 kW at idle to 150 kW at full RPM on two engines (owner, 2026-12-18: "drop engines to 50-150"; was 60 to 180).
+            Set(power, "chargePerRPM", 0.025f);
             var sources = Prop(new SerializedObject(power), "powerSources").arraySize;
             if (sources != engines)
                 throw new InvalidDataException($"The capacitor has {sources} power sources, expected {engines}.");
@@ -2787,6 +2819,11 @@ namespace Centurion.Editor
                 t.position = position;
                 return t;
             }
+            Transform Level(Transform t)
+            {
+                t.rotation = b.Root.transform.rotation;
+                return t;
+            }
             // The AWACS spine well (stations 24.74 to 34.84): its lids, spine_cover and spine_cover_A (VisualPieces), show on
             // the bomber, and the dorsal mount goes on the crown at the forward lid's pivot, the mast sleeve's station, under
             // fuselage_R, which carries its mass and joint (docs/M3-DESIGN.md "Hardpoint"). AwacsBeam hides the lids when the
@@ -2795,12 +2832,21 @@ namespace Centurion.Editor
             AddVisual(b, "spine_cover_A", spine);
             var tail = b.Parts[CramHost].transform;
             AddVisual(b, "laser_turret", tail);
-            var sets = new (string name, Transform point, string part, Component[] doors)[]
+            (Transform, string)[] One(Transform point, string part) => new[] { (point, part) };
+            // The wing pods hang at each outer strut's node, on the outer wing the stages slide out of (CenturionAuthor.WingPods),
+            // level with the aircraft's axes, not the wing's anhedral.
+            var pod = WingPodHardpoint() ?? throw new FileNotFoundException("art/export_wing_pod has no blockout.json; run art/blender/wing_pod.py and export it");
+            var sets = new (string name, (Transform point, string part)[] hardpoints, Component[] doors)[]
             {
-                ("Forward Bay", Point("hardpoint_bay_forward", fwd, new Vector3(0, -0.4f, fz)), "bay_F", forwardDoors),
-                ("Aft Bay", Point("hardpoint_bay_aft", aft, new Vector3(0, -0.4f, az)), "bay_A", aftDoors),
-                ("Dorsal", Point("hardpoint_dorsal", spine, b.Blockout.Local("spine_cover")), "fuselage_R", new Component[0]),
-                ("Laser C-RAM", Point("hardpoint_laser", tail, b.Blockout.Local("laser_turret")), CramHost, new Component[0]),
+                ("Forward Bay", One(Point("hardpoint_bay_forward", fwd, new Vector3(0, -0.4f, fz)), "bay_F"), forwardDoors),
+                ("Aft Bay", One(Point("hardpoint_bay_aft", aft, new Vector3(0, -0.4f, az)), "bay_A"), aftDoors),
+                ("Dorsal", One(Point("hardpoint_dorsal", spine, b.Blockout.Local("spine_cover")), "fuselage_R"), new Component[0]),
+                ("Laser C-RAM", One(Point("hardpoint_laser", tail, b.Blockout.Local("laser_turret")), CramHost), new Component[0]),
+                ("Jamming Pods", new[]
+                {
+                    (Level(Point("hardpoint_pod_L", b.Parts["wing_outer_L"].transform, pod - b.Blockout.Origin)), "wing_outer_L"),
+                    (Level(Point("hardpoint_pod_R", b.Parts["wing_outer_R"].transform, Vector3.Scale(pod, new Vector3(-1, 1, 1)) - b.Blockout.Origin)), "wing_outer_R"),
+                }, new Component[0]),
             };
             var manager = b.Parts["cockpit"].GetComponent(GameType("WeaponManager"));
             var so = new SerializedObject(manager);
@@ -2821,21 +2867,24 @@ namespace Centurion.Editor
                 options.arraySize = 1; // index 0 is "empty"; mounts arrive through OpAddWeaponToHardpoint
                 options.GetArrayElementAtIndex(0).objectReferenceValue = null;
                 var hardpoints = set.FindPropertyRelative("hardpoints");
-                hardpoints.arraySize = 1;
-                var hp = hardpoints.GetArrayElementAtIndex(0);
-                hp.FindPropertyRelative("transform").objectReferenceValue = sets[i].point;
-                hp.FindPropertyRelative("part").objectReferenceValue = b.Part(sets[i].part);
-                var doors = hp.FindPropertyRelative("bayDoors");
-                doors.arraySize = sets[i].doors.Length;
-                for (var d = 0; d < sets[i].doors.Length; d++)
-                    doors.GetArrayElementAtIndex(d).objectReferenceValue = sets[i].doors[d];
-                hp.FindPropertyRelative("doorOpenDuration").floatValue = sets[i].doors.Length > 0 ? DenseBayDoorHold : 0f;
-                hp.FindPropertyRelative("pylonOptions").arraySize = 0;
-                hp.FindPropertyRelative("Pylon").objectReferenceValue = null;
-                hp.FindPropertyRelative("Plug").objectReferenceValue = null;
-                hp.FindPropertyRelative("BuiltInWeapons").arraySize = 0;
-                hp.FindPropertyRelative("BuiltInTurrets").arraySize = 0;
-                hp.FindPropertyRelative("HardpointIndex").intValue = i;
+                hardpoints.arraySize = sets[i].hardpoints.Length;
+                for (var h = 0; h < sets[i].hardpoints.Length; h++)
+                {
+                    var hp = hardpoints.GetArrayElementAtIndex(h);
+                    hp.FindPropertyRelative("transform").objectReferenceValue = sets[i].hardpoints[h].point;
+                    hp.FindPropertyRelative("part").objectReferenceValue = b.Part(sets[i].hardpoints[h].part);
+                    var doors = hp.FindPropertyRelative("bayDoors");
+                    doors.arraySize = sets[i].doors.Length;
+                    for (var d = 0; d < sets[i].doors.Length; d++)
+                        doors.GetArrayElementAtIndex(d).objectReferenceValue = sets[i].doors[d];
+                    hp.FindPropertyRelative("doorOpenDuration").floatValue = sets[i].doors.Length > 0 ? DenseBayDoorHold : 0f;
+                    hp.FindPropertyRelative("pylonOptions").arraySize = 0;
+                    hp.FindPropertyRelative("Pylon").objectReferenceValue = null;
+                    hp.FindPropertyRelative("Plug").objectReferenceValue = null;
+                    hp.FindPropertyRelative("BuiltInWeapons").arraySize = 0;
+                    hp.FindPropertyRelative("BuiltInTurrets").arraySize = 0;
+                    hp.FindPropertyRelative("HardpointIndex").intValue = i;
+                }
             }
             so.ApplyModifiedPropertiesWithoutUndo();
         }
@@ -2884,7 +2933,7 @@ namespace Centurion.Editor
         private static void ListLiveryRenderers(Build b)
         {
             var aeroType = GameType("AeroPart");
-            foreach (var renderer in b.Root.GetComponentsInChildren<MeshRenderer>(true).Where(r => r.sharedMaterials.Contains(b.Skin)))
+            foreach (var renderer in b.Root.GetComponentsInChildren<Renderer>(true).Where(r => r.sharedMaterials.Contains(b.Skin)))
             {
                 var owner = renderer.transform;
                 while (owner.GetComponent(aeroType) == null)
@@ -3012,8 +3061,9 @@ namespace Centurion.Editor
             const float clearance = 2.5f;
             var cameras = new[] { b.Parts["radome"].transform.Find("targetCamPoint_F"), b.Parts["tailcone"].transform.Find("targetCamPoint_R") };
             if (cameras.Any(t => t == null)) throw new InvalidDataException("Target camera mount missing");
-            var meshes = b.Root.GetComponentsInChildren<MeshFilter>(true).Where(f => f.sharedMesh != null)
-                .Select(f => (filter: f, vertices: f.sharedMesh.vertices)).Where(m => m.vertices.Length > 0).ToArray();
+            var meshes = b.Root.GetComponentsInChildren<MeshFilter>(true).Select(f => (owner: f.transform, mesh: f.sharedMesh))
+                .Concat(b.Root.GetComponentsInChildren<SkinnedMeshRenderer>(true).Select(s => (owner: s.transform, mesh: s.sharedMesh))).Where(m => m.mesh != null)
+                .Select(m => (m.owner, vertices: m.mesh.vertices)).Where(m => m.vertices.Length > 0).ToArray();
             if (meshes.Length == 0) throw new InvalidDataException("Target camera clearance check has no meshes");
             var slides = Parts.Where(p => b.Blockout.Slide(p.Name).HasValue).Select(p => b.Parts[p.Name].transform)
                 .Select(t => (stage: t, rest: t.localPosition, end: t.parent.Find(t.name + "_extended").localPosition)).ToArray();
@@ -3045,13 +3095,13 @@ namespace Centurion.Editor
                     foreach (var bay in bays) bay.hinge.localRotation = bay.rest * Quaternion.Euler(0, 0, bayOpen ? bay.angle : 0);
                     foreach (var mesh in meshes)
                     {
-                        var bounds = new Bounds(mesh.filter.transform.TransformPoint(mesh.vertices[0]), Vector3.zero);
-                        foreach (var vertex in mesh.vertices) bounds.Encapsulate(mesh.filter.transform.TransformPoint(vertex));
+                        var bounds = new Bounds(mesh.owner.TransformPoint(mesh.vertices[0]), Vector3.zero);
+                        foreach (var vertex in mesh.vertices) bounds.Encapsulate(mesh.owner.TransformPoint(vertex));
                         foreach (var camera in cameras)
                         {
                             var distance = Vector3.Distance(camera.position, bounds.ClosestPoint(camera.position));
                             if (distance < clearance - 0.001f)
-                                throw new InvalidDataException($"Target camera {camera.name}: {distance:F3} m from {PathOf(mesh.filter.transform, b.Root.transform)} mesh bounds, requires {clearance:F2} m; span {extension}, gear down {gearDown}, bays open {bayOpen}");
+                                throw new InvalidDataException($"Target camera {camera.name}: {distance:F3} m from {PathOf(mesh.owner, b.Root.transform)} mesh bounds, requires {clearance:F2} m; span {extension}, gear down {gearDown}, bays open {bayOpen}");
                             minimum = Mathf.Min(minimum, distance);
                         }
                     }
@@ -3098,7 +3148,14 @@ namespace Centurion.Editor
             var aeroType = GameType("AeroPart");
             var cockpit = b.Part("cockpit");
             var problems = new List<string>();
-            foreach (var renderer in b.Root.GetComponentsInChildren<MeshRenderer>(true).OrderBy(r => PathOf(r.transform, b.Root.transform), StringComparer.Ordinal))
+            foreach (var part in b.Root.GetComponentsInChildren(GameType("UnitPart"), true))
+            {
+                var listed = new SerializedObject(part).FindProperty("damageMaterial").FindPropertyRelative("renderers");
+                for (var i = 0; i < listed.arraySize; i++)
+                    if (listed.GetArrayElementAtIndex(i).objectReferenceValue == null)
+                        problems.Add($"{part.name}'s damageMaterial.renderers slot {i} is empty, so UnitPart.SetLivery throws on it and every livery load stops there");
+            }
+            foreach (var renderer in b.Root.GetComponentsInChildren<Renderer>(true).Where(r => r is MeshRenderer || r is SkinnedMeshRenderer).OrderBy(r => PathOf(r.transform, b.Root.transform), StringComparer.Ordinal))
             {
                 var path = PathOf(renderer.transform, b.Root.transform);
                 var owner = renderer.GetComponentInParent(aeroType, true);

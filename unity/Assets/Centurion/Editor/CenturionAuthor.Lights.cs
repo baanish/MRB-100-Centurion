@@ -109,9 +109,9 @@ namespace Centurion.Editor
                 .Select(l => AssetDatabase.LoadAssetAtPath<Material>(Stock + "Material/" + l + "_PLACEHOLDER.mat")).Where(m => m != null));
             var pieces = new List<(string Where, Vector3[] Tris)>();
             var other = new List<Vector3>();
-            foreach (var renderer in b.Root.GetComponentsInChildren<MeshRenderer>(true).Where(r => !b.Lod1.Contains(r)))
+            foreach (var renderer in b.Root.GetComponentsInChildren<Renderer>(true).Where(r => (r is MeshRenderer || r is SkinnedMeshRenderer) && !b.Lod1.Contains(r)))
             {
-                var mesh = renderer.GetComponent<MeshFilter>()?.sharedMesh;
+                var mesh = renderer is SkinnedMeshRenderer skin ? skin.sharedMesh : renderer.GetComponent<MeshFilter>()?.sharedMesh;
                 if (mesh == null)
                     continue;
                 var world = mesh.vertices.Select(renderer.transform.TransformPoint).ToArray();

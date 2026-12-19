@@ -15,9 +15,6 @@ namespace Centurion.Editor
     {
         private const string DonorTacScreen = Stock + "GameObject/tacScreen_fastBomber1_PLACEHOLDER.prefab";
         private const string TacScreenPath = ModFolder + "/Centurion_TacScreen.prefab";
-        // Blueprinter's importer skips Resources/tacscreen, so the donor screen's boot sequence reference is empty in this project
-        // and BootHandler throws on it. A placeholder named for the stock asset resolves to the game's own at runtime.
-        private const string StockBootSequence = Stock + "Resources/tacscreen/boot/sequences/Default_PLACEHOLDER.asset";
         // The generator's sprites and the JSON that places them, in metres (x outboard along the right wing, s the station).
         private const string CockpitArtFolder = ModFolder + "/Cockpit";
         private const string StatusSilhouettePath = CockpitArtFolder + "/centurion_status_top.png";
@@ -30,17 +27,8 @@ namespace Centurion.Editor
         // the centreline at the origin station sits, left of the gauge's centre so the wing runs out to the right.
         private const float SpanGaugeUnitsPerMetre = 2.75f;
         private static readonly Vector2 SpanGaugePlanOrigin = new Vector2(-20f, 4.7f);
-
-        private static Object BootSequencePlaceholder()
-        {
-            var existing = AssetDatabase.LoadAssetAtPath<ScriptableObject>(StockBootSequence);
-            if (existing != null)
-                return existing;
-            Blueprinter.BlueprinterAssets.EnsureFolder(Stock + "Resources/tacscreen/boot/sequences");
-            var placeholder = ScriptableObject.CreateInstance(GameType("BootSequence"));
-            AssetDatabase.CreateAsset(placeholder, StockBootSequence);
-            return placeholder;
-        }
+        // The 3D HUD's span plan: the body about as tall as the stock gauge's fuselage art (19 units for the Alkyon's).
+        private const float PhysicalSpanUnitsPerMetre = 0.4f;
 
         // Reads the Turbofans and the hardpoint sets, so it runs after BuildEngines and BuildBays.
         private static void BuildCockpitDisplay(Build b)
@@ -53,7 +41,7 @@ namespace Centurion.Editor
                 var edit = new Build { Root = screen };
                 DestroyWithReferences(edit, WarningLampObjects(screen).ToList());
                 CheckWarningLamps(edit, Array.Empty<Object>());
-                Set(screen.GetComponentsInChildren(GameType("BootHandler"), true).Single(), "bootSequence", BootSequencePlaceholder());
+                BuildBoot(b, screen);
                 ShowEngines(b, edit);
                 ShowHardpoints(b, edit);
                 b.Report.AddRange(edit.Report);
@@ -110,6 +98,11 @@ namespace Centurion.Editor
             var sets = Prop(new SerializedObject(b.Parts["cockpit"].GetComponent(GameType("WeaponManager"))), "hardpointSets");
             var indicator = new SerializedObject(edit.Root.GetComponentsInChildren(GameType("PylonIndicator"), true).Single());
             var elements = Prop(indicator, "pylonElementSets");
+            // The Alkyon's screen has four rows; each set past them gets a copy of its last row and markers, with the row
+            // stack grown by a row so the rows keep their height.
+            for (var extra = elements.arraySize; extra < sets.arraySize; extra++)
+                AddStoresRow(elements, extra);
+            indicator.ApplyModifiedPropertiesWithoutUndo();
             if (elements.arraySize != sets.arraySize)
                 throw new InvalidDataException($"The tac screen shows {elements.arraySize} hardpoint sets, the aircraft has {sets.arraySize}");
             var markers = new List<RectTransform>();
@@ -121,15 +114,22 @@ namespace Centurion.Editor
                 var element = elements.GetArrayElementAtIndex(i);
                 var images = Enumerable.Range(0, element.FindPropertyRelative("pylonImages").arraySize)
                     .Select(k => ((Component)element.FindPropertyRelative("pylonImages").GetArrayElementAtIndex(k).objectReferenceValue).transform).ToArray();
-                // The Alkyon marks a pair of hardpoints with two markers; each Centurion set has one hardpoint on the centreline.
+                // One marker per hardpoint: the Alkyon marks a pair with two, as the wing pods are; the bays, the dorsal
+                // mount and the laser each have one on the centreline.
                 var onProfile = images.Where(t => t.IsChildOf(profile)).ToArray();
-                var marker = (RectTransform)onProfile.First();
-                doomed.AddRange(onProfile.Skip(1).Select(t => (Object)t.gameObject));
-                SetText(marker.GetComponentsInChildren<Component>(true).Single(c => c.GetType().Name == "TextMeshProUGUI"), (i + 1) + "\n");
-                var hardpoint = (Transform)set.FindPropertyRelative("hardpoints").GetArrayElementAtIndex(0).FindPropertyRelative("transform").objectReferenceValue;
-                var at = b.Root.transform.InverseTransformPoint(hardpoint.position);
-                markers.Add(marker);
-                positions.Add(new Vector2(at.x, at.z - centreZ) * perMetre);
+                var points = set.FindPropertyRelative("hardpoints");
+                if (onProfile.Length < points.arraySize)
+                    throw new InvalidDataException($"Set {i} has {points.arraySize} hardpoints and {onProfile.Length} markers on the tac screen");
+                doomed.AddRange(onProfile.Skip(points.arraySize).Select(t => (Object)t.gameObject));
+                for (var h = 0; h < points.arraySize; h++)
+                {
+                    var marker = (RectTransform)onProfile[h];
+                    SetText(marker.GetComponentsInChildren<Component>(true).Single(c => c.GetType().Name == "TextMeshProUGUI"), (i + 1) + "\n");
+                    var hardpoint = (Transform)points.GetArrayElementAtIndex(h).FindPropertyRelative("transform").objectReferenceValue;
+                    var at = b.Root.transform.InverseTransformPoint(hardpoint.position);
+                    markers.Add(marker);
+                    positions.Add(new Vector2(at.x, at.z - centreZ) * perMetre);
+                }
 
                 var texts = Enumerable.Range(0, element.FindPropertyRelative("pylonTexts").arraySize)
                     .Select(k => (Component)element.FindPropertyRelative("pylonTexts").GetArrayElementAtIndex(k).objectReferenceValue).ToArray();
@@ -163,6 +163,50 @@ namespace Centurion.Editor
                 markers[i].anchoredPosition = positions[i];
             DestroyWithReferences(edit, doomed);
             b.Report.Add($"tac screen: hardpoint markers at [{string.Join(", ", positions.Select(p => $"({p.x:F0}, {p.y:F0})"))}] on the {profile.sizeDelta.x:F0}-unit silhouette");
+        }
+
+        // A copy of the last stores row (its panel under the row stack, and its markers on the silhouette) as row index,
+        // its number changed to index + 1, appended to the indicator's element sets.
+        private static void AddStoresRow(SerializedProperty elements, int index)
+        {
+            var source = elements.GetArrayElementAtIndex(elements.arraySize - 1);
+            Component At(SerializedProperty list, int k) => (Component)list.GetArrayElementAtIndex(k).objectReferenceValue;
+            var sourceImages = Enumerable.Range(0, source.FindPropertyRelative("pylonImages").arraySize).Select(k => At(source.FindPropertyRelative("pylonImages"), k)).ToArray();
+            var sourceTexts = Enumerable.Range(0, source.FindPropertyRelative("pylonTexts").arraySize).Select(k => At(source.FindPropertyRelative("pylonTexts"), k)).ToArray();
+            var panel = sourceTexts[0].transform.parent;
+            var stack = (RectTransform)panel.parent;
+            var copies = new Dictionary<Transform, Transform>();
+            var panelCopy = Object.Instantiate(panel.gameObject, stack, false).transform;
+            panelCopy.name = panel.name.Split(' ')[0] + " (" + index + ")";
+            foreach (var (from, to) in panel.GetComponentsInChildren<Transform>(true).Zip(panelCopy.GetComponentsInChildren<Transform>(true), (a, c) => (a, c)))
+                copies[from] = to;
+            Component Copy(Component c)
+            {
+                if (!copies.TryGetValue(c.transform, out var to))
+                {
+                    to = Object.Instantiate(c.gameObject, c.transform.parent, false).transform;
+                    copies[c.transform] = to;
+                }
+                return to.GetComponent(c.GetType());
+            }
+            var rows = stack.childCount;
+            stack.sizeDelta = new Vector2(stack.sizeDelta.x, stack.sizeDelta.y * rows / (rows - 1));
+            elements.arraySize++;
+            var element = elements.GetArrayElementAtIndex(elements.arraySize - 1);
+            var images = element.FindPropertyRelative("pylonImages");
+            images.arraySize = sourceImages.Length;
+            for (var k = 0; k < sourceImages.Length; k++)
+                images.GetArrayElementAtIndex(k).objectReferenceValue = Copy(sourceImages[k]);
+            var texts = element.FindPropertyRelative("pylonTexts");
+            texts.arraySize = sourceTexts.Length;
+            for (var k = 0; k < sourceTexts.Length; k++)
+            {
+                var text = Copy(sourceTexts[k]);
+                texts.GetArrayElementAtIndex(k).objectReferenceValue = text;
+                var value = Prop(new SerializedObject(text), "m_text").stringValue;
+                if (value.StartsWith(index + " ", StringComparison.Ordinal))
+                    SetText(text, (index + 1) + value.Substring(index.ToString().Length));
+            }
         }
 
         private static void SetText(Component text, string value)
@@ -285,8 +329,8 @@ namespace Centurion.Editor
         }
 
         // The 3D HUD's extras: the Alkyon's, with the flat HUD's throttle gauge changes (no afterburner band or detent) and its
-        // wing-sweep gauge kept as the span gauge: src/Centurion/SpanGauge.cs holds the wing icon level, stretches it outboard
-        // with the extension and writes the label. The sweep command's arc and marker mean nothing for the span, so they go.
+        // wing-sweep gauge redrawn as the span gauge (AuthorPhysicalSpanPlan). The sweep command's arc and marker mean nothing
+        // for the span, so they go.
         private static GameObject AuthorPhysicalHud()
         {
             var donor = (GameObject)new SerializedObject(Load<Object>(DonorParameters)).FindProperty("physicalHUDExtras").objectReferenceValue;
@@ -307,6 +351,11 @@ namespace Centurion.Editor
                 so.ApplyModifiedPropertiesWithoutUndo();
                 Object.DestroyImmediate(gauge.transform.Find("InputCircle").gameObject);
                 Object.DestroyImmediate(gauge.transform.Find("InputAnchor").gameObject);
+                Object.DestroyImmediate(gauge.transform.Find("FuselageIcon").gameObject);
+                AuthorPhysicalSpanPlan((Transform)Prop(so, "wingIcon").objectReferenceValue);
+                // The label stood over the Alkyon's wing root, where the plan's root wing and nacelle are: it goes above the
+                // retracted wing and left of the nose, clear of the plan at every extension.
+                ((RectTransform)gauge.transform.Find("Label")).anchoredPosition = new Vector2(-3.55f, 4.8f);
                 // The boot animation's first apps point into the stock gauge prefabs, which Blueprinter can't reference. The
                 // game reads only their types (PhysicalLoadingScreen.cs:122-125), so this copy's own gauges of those types stand in.
                 var loading = new SerializedObject(instance.GetComponentsInChildren(GameType("NuclearOption.PhysicalHUD.PhysicalLoadingScreen"), true).Single());
@@ -324,6 +373,54 @@ namespace Centurion.Editor
             {
                 Object.DestroyImmediate(instance);
             }
+        }
+
+        // The 3D HUD span gauge's plan: the flat gauge's line art (AuthorSpanGaugeHud), each sprite on a copy of the stock
+        // gauge's wing quad with a material of its own, in place of the Alkyon's wing and fuselage art. The plan is mirrored
+        // so the wing reaches left of the body as the stock gauge's does, with the body's centreline and middle on the
+        // gauge's centre. As on the flat gauge, the root and each stage stand at their outboard ends, a quad under each,
+        // with empties at a stage's end retracted and extended; src/Centurion/SpanGauge.cs slides the stages and cuts each
+        // quad where it leaves the part it nests in.
+        private static void AuthorPhysicalSpanPlan(Transform plan)
+        {
+            var sprites = (Dictionary<string, object>)ReadLayout(SpanLayoutPath)["sprites"];
+            float[] Floats(object list) => ((List<object>)list).Select(v => Convert.ToSingle(v)).ToArray();
+            var rootRect = Floats(((Dictionary<string, object>)sprites["centurion_span_root"])["rect_m"]);
+            var middle = (rootRect[2] + rootRect[3]) / 2f;
+            Vector3 At(float x, float station) => new Vector3(x, middle - station, 0f) * PhysicalSpanUnitsPerMetre;
+
+            plan.localPosition = Vector3.zero;
+            plan.localRotation = Quaternion.identity;
+            plan.localScale = new Vector3(-1f, 1f, 1f);
+            var template = plan.Find("WingIcon").gameObject;
+            foreach (var sprite in new[] { "centurion_span_root", "centurion_span_stage1", "centurion_span_stage2" })
+            {
+                var entry = (Dictionary<string, object>)sprites[sprite];
+                var r = Floats(entry["rect_m"]); // x0, x1, s0, s1
+                var end = Floats(entry["end_m"]);
+                var part = new GameObject(sprite.Substring(sprite.LastIndexOf('_') + 1)).transform;
+                part.SetParent(plan, false);
+                part.localPosition = At(end[0], end[1]);
+                var quad = Object.Instantiate(template, part).transform;
+                quad.name = "quad";
+                quad.localPosition = At((r[0] + r[1]) / 2f, (r[2] + r[3]) / 2f) - part.localPosition;
+                quad.localRotation = Quaternion.identity;
+                quad.localScale = new Vector3((r[1] - r[0]) * PhysicalSpanUnitsPerMetre, (r[3] - r[2]) * PhysicalSpanUnitsPerMetre, 1f);
+                var renderer = quad.GetComponent<MeshRenderer>();
+                var material = new Material(renderer.sharedMaterial) { name = "HUDQuad_" + sprite };
+                material.SetTexture("_BaseMap", ImportSprite(CockpitArtFolder + "/" + sprite + ".png").texture);
+                renderer.sharedMaterial = SaveAsset(material, CockpitArtFolder + "/HUDQuad_" + sprite + ".mat");
+                if (!entry.ContainsKey("extended_end_m"))
+                    continue;
+                var extended = Floats(entry["extended_end_m"]);
+                foreach (var (place, at) in new[] { ("_retracted", part.localPosition), ("_extended", At(extended[0], extended[1])) })
+                {
+                    var empty = new GameObject(part.name + place).transform;
+                    empty.SetParent(plan, false);
+                    empty.localPosition = at;
+                }
+            }
+            Object.DestroyImmediate(template);
         }
 
         // The HUD's damage diagram (StatusDisplay): the Alkyon's, over the Centurion's top view, with one filled sprite

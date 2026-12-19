@@ -1,0 +1,79 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &4931979295969435957
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7001845999147993506}
+  - component: {fileID: 8378462139229785624}
+  m_Layer: 0
+  m_Name: Centurion_Q4D_A2A_Aft
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7001845999147993506
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4931979295969435957}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: -2.5727096, z: -0.01838541}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: -0, z: -0}
+--- !u!114 &8378462139229785624
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4931979295969435957}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1955584399, guid: 06dd3d5416bf43ea368cc39ff96e6d5a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  attachedUnit: {fileID: 0}
+  info: {fileID: 11400000, guid: 27adc4ef5a2464c49ac8852d2f1c9f89, type: 2}
+  ammo: 1
+  priority: 0
+  Rearmable: 0
+  RequestRearmLevel: 0.5
+  Safety: 0
+  railDirection: 2
+  angle: {x: 1, y: 0, z: 0}
+  definition: {fileID: 11400000, guid: 5004cb3afac28b14e8c1a8a91800b950, type: 2}
+  railSpeed: 5
+  railLength: 6
+  railDelay: 0.4
+  deploySound: {fileID: 8300000, guid: 371550a2e35be5242aff150952185715, type: 3}
+  deployVolume: 0.5
+  armorProperties:
+    pierceArmor: 0
+    blastArmor: 0
+    fireArmor: 0
+    pierceTolerance: 1
+    blastTolerance: 1
+    fireTolerance: 1
+    overpressureLimit: 5
+  damageEffects: []
+  loadout:
+    _mounts:
+    - WeaponMount: {fileID: 11400000, guid: 2f8c40632d67240488cbd08b14747b79, type: 2}
+      CargoLoad:
+        Units: []
+    - WeaponMount: {fileID: 11400000, guid: 4c7decd334e9cd54ca9670de86b1f354, type: 2}
+      CargoLoad:
+        Units: []
+  fuelLevel: 1

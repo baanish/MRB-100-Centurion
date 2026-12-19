@@ -13,7 +13,7 @@ namespace Centurion;
 /// localRotation once per physics step, rest x AngleAxis(+-splitAmount, right) (ControlSurfaceJob_Math.cs:64-72, applied by
 /// SetLocalRotationJob inside JobManager's FixedUpdate), so this writes them again in LateUpdate, after it on every rendered
 /// frame, by the same rule with the larger of the stock opening (idle-throttle airbrakes) and the drag rudder's, maxSplit
-/// fully open. The halves hang under the aileron's hinge, a part WingFlex leaves rigid, so they stay on the aileron. The
+/// fully open. The halves hang under the aileron's hinge, so they stay on the aileron. The
 /// opening is the controller's, the one the drag scales with, so the drawn surface never lags or leads the drag; a remote
 /// copy computes it from the owner's yaw input in the snapshot (TelescopeController's sent copy), so it shows the owner's rudders.
 /// </summary>

@@ -400,7 +400,7 @@ sealed class CramGuard : MonoBehaviour
                 if (!track.TryGetUnit(out Unit unit) || unit == null || unit.disabled || unit.NetworkHQ == hq
                     || !hq.IsTargetPositionAccurate(unit, 10f)) continue;
                 Vector3 offset = track.GetPosition() - cone.GlobalPosition();
-                if (offset.sqrMagnitude > 8000f * 8000f || Vector3.Angle(cone.forward, offset) > 80f) continue;
+                if (offset.sqrMagnitude > CramPatches.LaserRange * CramPatches.LaserRange || Vector3.Angle(cone.forward, offset) > 80f) continue;
                 if (unit is Missile) coneMissiles++;
                 else if (unit is Aircraft) coneAir++;
                 else if (unit is GroundVehicle || unit is Building || unit is Ship) coneGround++;

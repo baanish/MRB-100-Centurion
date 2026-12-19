@@ -287,8 +287,8 @@ namespace Centurion.Editor
                     {
                         var joint = joints.GetArrayElementAtIndex(i);
                         if (Mathf.Abs(joint.FindPropertyRelative("breakForce").floatValue - force) > 1f || joint.FindPropertyRelative("breakTorque").floatValue != joint.FindPropertyRelative("breakForce").floatValue
-                            || joint.FindPropertyRelative("anchor").objectReferenceValue != null)
-                            problems.Add($"{name}'s joint {i} isn't its donor's strength with torque equal to force and no anchor");
+                            || (joint.FindPropertyRelative("anchor").objectReferenceValue != null) != (i == 0 && FlexHingeStages.Contains(name)))
+                            problems.Add($"{name}'s joint {i} isn't its donor's strength with torque equal to force and an anchor only on a flex hinge");
                     }
                     b.Report.Add($"joint {name}: {force / 1000:0} kN (x10 in game; donor {PartDonors[name]} scaled to {CarriedKg(b, name):0} kg carried: {DonorScaledForce(b, name) / 1000:0}); " +
                         string.Join(", ", Enumerable.Range(0, joints.arraySize).Select(i => joints.GetArrayElementAtIndex(i)).Select(j =>

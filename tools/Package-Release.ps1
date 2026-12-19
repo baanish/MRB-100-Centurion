@@ -103,7 +103,8 @@ if (Select-String -LiteralPath (Join-Path $repo 'LICENSE') -SimpleMatch 'TODO(ow
 # The game version a release names (the listing's gameVersion, the release notes, the player docs) is the installed
 # game's, never typed by hand. Application.version is the only 0.x or 0.x.y string stored whole behind its length in
 # globalgamemanagers (0.35 dropped the third number, and "0.15" appears inside other text); the main menu shows "Early Access Version 0.x.y" from a scene, level0 up to 0.34.6 and level1 from 0.35.
-# The two have disagreed before, so a release names only a version both show.
+# A hotfix can leave Application.version a patch level behind the menu (0.35 against the menu's 0.35.2); the menu then
+# names the release. Two that differ beyond a patch level refuse.
 if (-not $GameDir) { $GameDir = $env:NUCLEAR_OPTION_DIR }
 $localPaths = Join-Path $repo 'tools/local-paths.json'
 if (-not $GameDir -and (Test-Path -LiteralPath $localPaths)) { $GameDir = (Get-Content -LiteralPath $localPaths -Raw | ConvertFrom-Json).game }
@@ -120,7 +121,10 @@ function Read-GameVersion([string[]]$files, [string]$pattern) {
 $game = Read-GameVersion @(Join-Path $GameDir 'NuclearOption_Data/globalgamemanagers') '(?<len>[\x03-\x0f])\x00\x00\x00(?<v>0\.\d+(?:\.\d+)?)(?![\d.])'
 $levels = @(Get-ChildItem -LiteralPath (Join-Path $GameDir 'NuclearOption_Data') -Filter 'level*' -File -ErrorAction SilentlyContinue | Where-Object Name -match '^level\d+$' | ForEach-Object FullName)
 $menuGame = Read-GameVersion $levels 'Early Access Version (?<v>0\.\d+(?:\.\d+)?)(?![\d.])'
-if ($menuGame -cne $game) { Fail "the installed game disagrees with itself: Application.version is $game but the main menu shows $menuGame" }
+if ($menuGame -cne $game) {
+    if ((($menuGame -split '\.')[0..1] -join '.') -cne (($game -split '\.')[0..1] -join '.')) { Fail "the installed game disagrees with itself beyond a patch level: Application.version is $game but the main menu shows $menuGame" }
+    $game = $menuGame
+}
 foreach ($doc in 'README.md', 'docs/player/KNOWN-ISSUES.md') {
     $labels = @([regex]::Matches((Get-Content -LiteralPath (Join-Path $repo $doc) -Raw), 'Nuclear Option\s+v?(?<v>\d+\.\d+(?:\.\d+)?)(?!\d|\.\d)') | ForEach-Object { $_.Groups['v'].Value })
     if (-not $labels) { Refuse "$doc names no game version to check" }

@@ -52,7 +52,7 @@ MonoBehaviour:
   Rearmable: 1
   RequestRearmLevel: 0.5
   Safety: 0
-  power: 120
+  power: 400
   minCharge: 0
   maxAngle: 60
   trackingRate: 60
@@ -64,15 +64,15 @@ MonoBehaviour:
       time: 0
       value: 1
       inSlope: 0
-      outSlope: -0.0000625
+      outSlope: -0.000033333334
       tangentMode: 0
       weightedMode: 0
       inWeight: 0
       outWeight: 0
     - serializedVersion: 3
-      time: 16000
+      time: 30000
       value: 0
-      inSlope: -0.0000625
+      inSlope: -0.000033333334
       outSlope: 0
       tangentMode: 0
       weightedMode: 0
@@ -88,7 +88,7 @@ MonoBehaviour:
     type: 3}
   beamRenderer: {fileID: 3450955773994786486}
   blastDamage: 0
-  fireDamage: 40
+  fireDamage: 20
   directionTransform: {fileID: 6987403635385173400}
   fireStart: {fileID: 8300000, guid: 4c3e5026cc07052459ba56afef671fad, type: 3}
   fireSustained: {fileID: 8300000, guid: e91fc15f7e2f3314c9b165b1594fd978, type: 3}

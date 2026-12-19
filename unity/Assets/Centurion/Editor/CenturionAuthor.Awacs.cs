@@ -23,8 +23,13 @@ namespace Centurion.Editor
         private const string AwacsMountPath = ModFolder + "/Centurion_AwacsBeam.asset";
         private const string AwacsInfoPath = ModFolder + "/Centurion_AwacsBeam_Info.asset";
         private const string AwacsPaintPath = SkinFolder + "/Centurion_mount.mat";
-        // The design's AWACS radar range; AwacsBeam writes 0 until the beam is fully deployed.
-        private const float AwacsRangeM = 150000f;
+        // The beam's draw: with the nose and tail radars (3 kW each) it stays under the 50 kW the generators make at idle,
+        // so the radars alone never run the capacitor down; with the built-in jammer's 50 kW it drains at idle and holds at
+        // full RPM (150 kW). Between the Medusa's 9 kW and the Mercator's 80 kW radar (owner, 2026-12-18).
+        private const float AwacsPowerKw = 45f;
+        // The design's AWACS radar range; AwacsBeam writes 0 until the beam is fully deployed. Between the 0.35 Medusa's
+        // Radome1 (100 km) and the Mercator's Radar_CJ1 (150 km) (owner, 2026-12-18).
+        private const float AwacsRangeM = 125000f;
         // AwacsEnvelopeCheck: the least gap from any moving mount collider to any part collider but the well's, and the
         // stowed top above wheel contact (SPEC's 7.6 m less 0.15 m).
         private const float AwacsGapM = 0.10f, AwacsStowedTopM = 7.45f;
@@ -201,7 +206,7 @@ namespace Centurion.Editor
                 Prop(rso, "scanner").objectReferenceValue = nodes["awacs_scanner"];
                 Prop(rso, "rotators").arraySize = 0;
                 Num(rso, "RadarParameters.maxRange", AwacsRangeM);
-                Num(rso, "powerDraw", 15);
+                Num(rso, "powerDraw", AwacsPowerKw);
                 rso.ApplyModifiedPropertiesWithoutUndo();
 
                 var colorable = new SerializedObject(root.AddComponent(GameType("ColorableMount")));
