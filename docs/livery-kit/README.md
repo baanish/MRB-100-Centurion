@@ -201,7 +201,8 @@ The builder stops with a message when an input is wrong. In the editor it is in 
 
 ### A livery that does not show
 
-- The game lists a livery only for the aircraft its `meta.json` names. A Centurion livery has `"AircraftKey": "baanish_centurion"`. Compare yours with the kit's `install/meta.json`.
+- The game lists a livery only for the aircraft its `meta.json` names. A Centurion livery has `"Aircraft": "MRB-100 Centurion"`. Compare yours with the kit's `install/meta.json`.
+- A livery built with an older kit has `"Aircraft": ""` and an `AircraftKey` line, which Nuclear Option 0.35.1 no longer reads, so the game skips it. Open its `meta.json` in a text editor and set `"Aircraft": "MRB-100 Centurion"`. Nothing needs rebuilding.
 - A livery with a faction appears only on that side.
 - The folder must hold the four files from the build, directly inside `Skins\<folder name>\`, not in a folder inside it.
 - The Centurion mod must be installed and loaded.

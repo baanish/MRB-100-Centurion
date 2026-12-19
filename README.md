@@ -10,7 +10,7 @@ Every player in a multiplayer lobby needs the mod installed, as new aircraft are
 
 ## Install
 
-Requires BepInEx 5 and [Blueprinter 2.0.1 or later](https://github.com/nikkorap/NOBlueprinter-Releases/releases). Version 0.3.1 was tested in single player on Nuclear Option 0.35 with Blueprinter 2.2.0. On game 0.34.6, stay on version 0.2.1. Keep Blueprinter enabled.
+Requires BepInEx 5 and [Blueprinter 2.0.1 or later](https://github.com/nikkorap/NOBlueprinter-Releases/releases). Version 0.4.0 was tested in single player on Nuclear Option 0.35.2 with Blueprinter 2.2.0. On game 0.34.6, stay on version 0.2.1. Keep Blueprinter enabled.
 
 ### With NOMM
 
@@ -32,7 +32,7 @@ To update manually, close the game and replace `BepInEx/plugins/baanish.centurio
 | | |
 |---|---|
 | Role | Heavy bomber, or AWACS with the dorsal radar beam fitted |
-| Cost and rank | $500M, rank 6 |
+| Cost and rank | $400M, rank 6 |
 | Length | 147 ft (44.95 m) |
 | Wingspan | 143 ft (43.56 m) retracted, 286 ft (87.14 m) extended |
 | Height | 24.6 ft (7.51 m), clearing the medium hangar's 8 m door |
@@ -63,21 +63,21 @@ Full takeoff, landing, flap and damage procedures live in the [pilot's guide](do
 
 ## Wing flex
 
-![The extended wing flexing from 1 g up to 3.6 g, down to -0.5 g and back, seen head-on](docs/player/media/centurion_wing_flex.gif)
+The wing flexes the way the C-75 Mercator's does, on the game's own sprung wing hinge. Each wing hinges where the telescoping stages leave the strut-braced inner wing, so the extended wing droops under its own weight on the ground, bends up in a pull, and swings and settles after a gust or a touchdown. The stages, their colliders and their lift move with the bend, and the stages are drawn as one smooth curve from the hinge to the tip, with the tips where the physics holds them. The hinge slides with the stages and stiffens as they run in, so the retracted wing barely moves, and the wing extends and retracts while flexed.
 
-A 286 ft wing bends noticeably under load, and the Centurion's does. The braced inner wing stays stiff while everything outboard of the strut bends together on a spring and damper, so the tips lag a sudden pull and sway after a gust or touchdown. Because flex scales with the cube of the outer span, the retracted wing barely moves while the extended wing bows sharply. Near the runway, the bend fades to ground droop so wingtip clearances match the solid airframe.
+| Flight state (fully extended) | Hinge bend (colliders, lift) | Drawn tip |
+|---|---|---|
+| Parked, under its own weight | 4 in (0.1 m) down | 4 in (0.1 m) down |
+| Level flight, 1 g, 136 t at 80 m/s | 8 in (0.2 m) up | 9 ft (2.7 m) up |
+| Level flight, 1 g, 136 t at 150 m/s | straight | 8 ft (2.5 m) up |
+| Level flight, 1 g, 136 t at 250 m/s | 1.7 ft (0.5 m) down | 6.6 ft (2 m) up |
+| Takeoff roll and climb-out with flaps down | at most 1.5 ft (0.46 m) down | as the hinge on the runway, rising over the first 50 ft (15 m) |
+| 2.8 g pull at 150 m/s | 1.8 ft (0.55 m) up | 20 ft (6.2 m) up |
+| Full roll at 210 m/s | at most 3 ft (0.95 m) either way | the same swing about the drawn rise |
 
-![Head-on stills of the extended wing: parked, 1 g, 3.6 g and -0.5 g](docs/player/media/centurion_wing_flex_stills.jpg)
+The hinge is stiff, so the wing rolls and pulls as the rigid one did, and its bend follows speed more than g: the outer stages are set to lift at takeoff angles rather than at cruise, so a fast Centurion carries its tips a little drooped and a slow one a little up. On top of it the wing draws the bend it had before it flexed on the hinge: 8 ft (2.5 m) up per g up to 1 g, stiffening to 25 ft (7.5 m) at the 4 g tear limit, and fading out within 50 ft (15 m) of the ground. Only the drawing moves; the colliders and lift follow the hinge.
 
-| Flight state (fully extended) | Tip offset |
-|---|---|
-| Parked, under its own weight | 2.5 ft (0.75 m) down |
-| Level flight, 1 g | 8 ft (2.5 m) up |
-| Hard pull, 3.6 g | 24 ft (7.2 m) up |
-| Near the 4 g tear limit | 25 ft (7.5 m) up |
-| Push, -0.5 g | 5.5 ft (1.7 m) down |
-
-Wing flex is purely visual and does not affect flight physics or colliders. You can tune or disable it under `[WingFlex]` in [Settings](#settings).
+As on the Mercator, the flex runs where your game simulates the aircraft in full: your own Centurion, and AI aircraft within 15 km of your camera. Other players' Centurions show a straight wing on your screen.
 
 ## Bomber
 
@@ -107,7 +107,7 @@ In missions that allow event content, the older 0.1.3 rack sizes are still avail
 
 If you also have the Aryx Weaponry Pack, Meridian Works or the Baanish Armory installed, the bays offer Centurion-sized racks for their weapons automatically. The Armory adds its Eyeball-XL (4, 8 or 16 in the forward bay, as the ARAD-116) and its three LRMC carriers (4 a bay). Nothing from any pack ships with this mod, and everyone in a multiplayer lobby needs the same packs.
 
-The Centurion carries no air-to-air missiles and no external pods. Its built-in ECM is strictly defensive and does not replace an offensive Radar Jamming Pod.
+The Centurion carries no air-to-air missiles. With the AWACS beam fitted it can also carry a pair of Wing Jamming Pods, one under each wing, which jam targeted radars as the stock Radar Jamming Pod does. Its built-in ECM is strictly defensive.
 
 ### Bay cook-off
 
@@ -122,16 +122,16 @@ Fit the 6 t dorsal radar beam to turn the Centurion into an airborne radar platf
 ![The AWACS beam rising from the spine and stowing again at 60,000 ft, shown at 4x speed](docs/player/media/centurion_awacs_beam.gif)
 
 - Clear of the hangar with radar master on, the beam rises and extends its ends over 12 seconds. It does not detect targets until fully up.
-- Nominal range is 150 km in every direction, running alongside the 60 km nose radar and 40 km tail radar (both 60-degree half-cones). All three radars share the stock radar toggle, and switching radars off stows the beam to shed its drag.
+- Nominal range is 125 km in every direction, running alongside the 60 km nose radar and 40 km tail radar (both 60-degree half-cones). All three radars share the stock radar toggle, and switching radars off stows the beam to shed its drag.
 - The beam takes the aft bay's volume, so the aft bay stays empty. The forward bay keeps its options, including ARAD-116 racks (16 rounds on the AWACS preset).
 - Deployed, the beam draws 15 kW from the capacitor, adds real drag and lights you up to enemy RWRs and anti-radiation missiles. Typical AWACS loiter is around 49,000 ft at about 390 kt with the wing extended.
 
 ## Laser C-RAM
 
-The tail cone houses a 120 kW defensive laser with an 8 km range and an 80-degree aft cone. It draws from a 2,000 kJ capacitor charged by the engines, shared with the radars and built-in ECM.
+The tail cone houses a 350 kW defensive laser with a 25 km range and an 80-degree aft cone. It draws from a 2,000 kJ capacitor charged by the engines, shared with the radars and built-in ECM.
 
 - **Automatic defence.** Whenever another weapon is selected, the laser automatically engages tracked hostile missiles aimed at you, aimed at friendlies, or flying untargeted. It never fires on aircraft or ground units on its own.
-- **Manual aim.** Select the laser station to aim it yourself with your view or on a designated target (aircraft and ground units included). It burns whatever sits first along the beam, friendlies included, and pauses automatic defence while selected. Switch back to another weapon to return it to automatic mode. If both bays are empty, the laser defends automatically until you hold the trigger to aim it, then resumes automatic defence when you let go.
+- **Manual aim.** Select the laser station to aim it yourself with your view or on a designated target (aircraft and ground units included). It burns whatever sits first along the beam, friendlies included, and pauses automatic defence while selected. It is a defensive laser: it burns through a missile in a second or two, but an aircraft takes a long, steady burn. Switch back to another weapon to return it to automatic mode. If both bays are empty, the laser defends automatically until you hold the trigger to aim it, then resumes automatic defence when you let go.
 - **Limits.** It stops single missiles from behind while the capacitor has charge, not salvos, head-on shots or cannon fire. Built-in ECM doubles its effective jamming against active and semi-active radar missile seekers without changing search radar returns, and flares work as on the Darkreach.
 - **Removable.** Leaving the laser station empty saves 300 kg and removes the defence, though the tail dome stays.
 
@@ -164,14 +164,10 @@ Edit `BepInEx/config/baanish.centurion.cfg`, or adjust these in game with Config
 
 | Setting | Default | What it does |
 |---|---|---|
-| `WingFlex.Enabled` | true | Bend the drawn wing under load (cosmetic) |
-| `WingFlex.TipRise1gM` | 2.5 | Tip rise at 1 g, metres |
-| `WingFlex.TipRiseAtTearM` | 7.5 | Tip rise near the 4 g tear limit, metres |
-| `WingFlex.GroundDroopM` | 0.75 | Tip droop parked, metres |
 | `Cram.CoverEscorts` | true | Engage missiles aimed at friendlies too; keep this identical across a multiplayer lobby |
 | `Missions.StockMissionSupply` | true | Have one BDF factory alternate Centurions and Darkreaches in stock Domination, Escalation, Terminal Control and co-op variants (host setting, applies on next mission load) |
 
-In Configuration Manager, the seven `[WingFlex]` tuning parameters (including `FrequencyHz`, `DampingRatio`, `ReferenceSpanM` and `SpanExponent`) appear when **Advanced settings** is ticked. Upgrading to 0.2.0 automatically strips the old 0.1.x `Diagnostics`, `Debug` and `Capture` config sections while keeping your other settings.
+Upgrading to 0.2.0 automatically strips the old 0.1.x `Diagnostics`, `Debug` and `Capture` config sections while keeping your other settings.
 
 ## Paint your own livery
 
@@ -185,7 +181,7 @@ Pre-release builds on the [Releases page](https://github.com/baanish/MRB-100-Cen
 - **Multiplayer requirements.** Every player in a lobby needs the mod, Blueprinter enabled, and the same weapon packs if any are installed.
 - **Dedicated server manual laser aim.** Select a target before firing the laser manually on a dedicated server. Free aim with no target selected may not match where the server applies damage.
 - **Avoid 4x time acceleration while manoeuvring.** High time compression can cause load spikes that tear off the outer wing stages.
-- **Game version.** Built for Nuclear Option 0.35. Tested in single player; multiplayer, AI-flown Centurions, engine sounds, mission resupply and bay cook-off are not yet tested on this game version.
+- **Game version.** Built for Nuclear Option 0.35.2. Tested in single player; multiplayer, AI-flown Centurions, engine sounds, mission resupply and bay cook-off are not yet tested on this game version.
 
 See [known issues](docs/player/KNOWN-ISSUES.md) for the full list and bug-reporting instructions, or open a report on [GitHub issues](https://github.com/baanish/MRB-100-Centurion/issues) with your game version, mod version, other mods, reproduction steps and `BepInEx/LogOutput.log`.
 

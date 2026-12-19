@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using HarmonyLib;
 using NuclearOption.SavedMission;
 
@@ -11,9 +12,38 @@ static class BayLoadoutRule
             prefix: AccessTools.Method(typeof(BayLoadoutRule), nameof(BeforeSpawnWeapons))),
         new("bay-loadout", typeof(WeaponManager), nameof(WeaponManager.SelectAIAircraftWeapons),
             postfix: AccessTools.Method(typeof(BayLoadoutRule), nameof(AfterSelectAIAircraftWeapons))),
+        new("wing-pod-loadout", typeof(HardpointSet), nameof(HardpointSet.BlockedByOtherHardpoint),
+            postfix: AccessTools.Method(typeof(BayLoadoutRule), nameof(AfterBlockedByOtherHardpoint))),
     };
 
-    // Saved and network loadouts bypass the selector's preclusion checks; the beam owns the rear bay. A pack rack loads only
+    /// <summary>The wing jamming pods' WeaponMount.jsonKey (CenturionAuthor.WingPodKey); never changes after release.</summary>
+    internal const string WingPodKey = "baanish_centurion_wing_pods";
+    const int WingPodSet = 4;
+
+    // The wing pods come only with the AWACS radome (owner, 2026-12-18). The loadout screen greys out a set this
+    // answers true for and empties it (WeaponSelector.SetInteractable), and the server's loadout check refuses it
+    // (WeaponChecker.MountAllowedConflict): the same call the game makes for a bay the beam's mast blocks.
+    static void AfterBlockedByOtherHardpoint(HardpointSet __instance, Loadout loadout, ref bool __result)
+    {
+        if (!__result && OffersWingPods(__instance)) __result = !HasRadome(loadout.mounts);
+    }
+
+    static bool OffersWingPods(HardpointSet set)
+    {
+        foreach (WeaponMount mount in set.weaponOptions)
+            if (mount != null && mount.jsonKey == WingPodKey) return true;
+        return false;
+    }
+
+    static bool HasRadome(List<Loadout.Mount> mounts) => mounts.Count > 2 && mounts[2].WeaponMount?.jsonKey == AwacsBeam.AwacsKey;
+
+    static void DropPodsWithoutRadome(List<Loadout.Mount> mounts)
+    {
+        if (mounts.Count > WingPodSet && mounts[WingPodSet].WeaponMount?.jsonKey == WingPodKey && !HasRadome(mounts)) mounts[WingPodSet] = Loadout.Mount.Empty;
+    }
+
+    // Saved and network loadouts bypass the selector's preclusion checks; the beam owns the rear bay, and the wing pods
+    // need the beam. A pack rack loads only
     // on the bay that offers it: a saved mission can name it on another, which SavedLoadout.GetWeaponMount then finds in
     // the encyclopedia (SavedLoadout.cs:37-41). Every peer runs this on the same loadout and options, so all agree.
     static void BeforeSpawnWeapons(Aircraft ___aircraft)
@@ -21,7 +51,8 @@ static class BayLoadoutRule
         if (!CenturionSystems.IsCenturion(___aircraft.definition)) return;
         var mounts = ___aircraft.loadout?.mounts;
         if (mounts == null) return;
-        if (mounts.Count > 2 && mounts[2].WeaponMount?.jsonKey == AwacsBeam.AwacsKey) mounts[1] = Loadout.Mount.Empty;
+        if (HasRadome(mounts)) mounts[1] = Loadout.Mount.Empty;
+        DropPodsWithoutRadome(mounts);
         HardpointSet[] sets = ___aircraft.weaponManager.hardpointSets;
         for (int i = 0; i < mounts.Count && i < sets.Length; i++)
         {
@@ -29,15 +60,19 @@ static class BayLoadoutRule
         }
     }
 
-    // The AI never carries a pack rack. HQ deployment takes StandardLoadouts (FactionHQ.cs:950), which hold none; a hangar
-    // spawn with no loadout picks each bay at random from every legal option (Hangar.cs:652, WeaponManager.cs:86-110), so
-    // a pack rack it drew leaves that bay empty. The server picks before the loadout is sent, so clients get it so.
+    // The AI never carries a pack rack or a Q-4D. HQ deployment takes StandardLoadouts (FactionHQ.cs:950), which hold
+    // none; a hangar spawn with no loadout picks each bay at random from every legal option (Hangar.cs:652,
+    // WeaponManager.cs:86-110), so a pack rack or drone it drew leaves that bay empty. A drone would turn the bomber into a
+    // stock drone carrier until both were gone (AIPilotCombatModes.cs:410). The server picks before the loadout is sent,
+    // so clients get it so.
     static void AfterSelectAIAircraftWeapons(Aircraft ___aircraft, Loadout __result)
     {
         if (!CenturionSystems.IsCenturion(___aircraft.definition)) return;
         for (int i = 0; i < __result.mounts.Count; i++)
         {
-            if (PackBayMounts.IsPackRack(__result.mounts[i].WeaponMount)) __result.mounts[i] = Loadout.Mount.Empty;
+            WeaponMount? mount = __result.mounts[i].WeaponMount;
+            if (PackBayMounts.IsPackRack(mount) || (mount != null && mount.info != null && mount.info.mountedUnit)) __result.mounts[i] = Loadout.Mount.Empty;
         }
+        DropPodsWithoutRadome(__result.mounts);
     }
 }

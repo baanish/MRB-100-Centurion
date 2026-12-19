@@ -45,9 +45,8 @@ static class SpanGauge
     }
 
     /// <summary>
-    /// The 3D HUD's gauge (CenturionAuthor.AuthorPhysicalHud): the Alkyon's wing icon, which the stock gauge turns by the angle
-    /// it reads (PhysicalWingAngleGauge.cs:181-183), held level and stretched outboard to twice its length at full extension,
-    /// as the span doubles.
+    /// The 3D HUD's gauge (CenturionAuthor.AuthorPhysicalSpanPlan): the same plan on the gauge's quads, held level against the
+    /// stock turn (PhysicalWingAngleGauge.cs:185-188), each stage slid and cut as <see cref="SlidePlan"/> slides and fills it.
     /// </summary>
     static void AfterPhysicalRefresh(IWingAngleGauge ___wingAngleInterface, Transform ___wingIcon, TextMeshPro ___label)
     {
@@ -56,9 +55,45 @@ static class SpanGauge
             return;
         }
 
-        ___wingIcon.localRotation = Quaternion.identity;
-        ___wingIcon.localScale = new Vector3(1f + telescope.Extension, 1f, 1f);
+        var plan = ___wingIcon;
+        plan.localRotation = Quaternion.identity;
+        var cover = plan.Find("root").localPosition.x;
+        foreach (var name in Stages)
+        {
+            var stage = plan.Find(name);
+            stage.localPosition = Vector3.Lerp(plan.Find(name + "_retracted").localPosition, plan.Find(name + "_extended").localPosition, telescope.Extension);
+            var quad = stage.GetChild(0);
+            var width = quad.localScale.x;
+            ShowOutboard(quad.GetComponent<MeshFilter>(), Mathf.Clamp01((stage.localPosition.x + quad.localPosition.x + width / 2f - cover) / width));
+            cover = Mathf.Max(cover, stage.localPosition.x);
+        }
+
         ___label.text = Invariant($"SPAN {telescope.Extension * 100f:0}%");
+    }
+
+    static readonly Vector3[] QuadCorners = new Vector3[4];
+    static readonly Vector2[] QuadUvs = new Vector2[4];
+    static readonly int[] QuadTriangles = { 0, 3, 1, 3, 0, 2 };
+
+    /// <summary>
+    /// The 3D HUD's horizontal fill: a unit quad cut to its outboard (+x) fraction, its texture cut with it rather than
+    /// squeezed. The stock HUD quad material has no fill, so the cut is in the quad's own mesh.
+    /// </summary>
+    static void ShowOutboard(MeshFilter quad, float shown)
+    {
+        var inboard = 0.5f - shown;
+        QuadCorners[0] = new Vector3(inboard, -0.5f, 0f);
+        QuadCorners[1] = new Vector3(0.5f, -0.5f, 0f);
+        QuadCorners[2] = new Vector3(inboard, 0.5f, 0f);
+        QuadCorners[3] = new Vector3(0.5f, 0.5f, 0f);
+        QuadUvs[0] = new Vector2(1f - shown, 0f);
+        QuadUvs[1] = new Vector2(1f, 0f);
+        QuadUvs[2] = new Vector2(1f - shown, 1f);
+        QuadUvs[3] = new Vector2(1f, 1f);
+        var mesh = quad.mesh;
+        mesh.SetVertices(QuadCorners);
+        mesh.SetUVs(0, QuadUvs);
+        mesh.SetTriangles(QuadTriangles, 0);
     }
 
     /// <summary>

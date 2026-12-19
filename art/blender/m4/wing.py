@@ -1019,8 +1019,8 @@ def trim(bl, objs, folder):
 # x 6.89 to 7.61 and its fillets over 6.67 to 7.83 (left plain, PYLON_FILLET); the stages fill the root from x 11.3
 # outboard, so the fuel tank and its manholes stop there and the sleeve outboard carries the stages' roller inspection
 # panels; the
-# strut meets the lower skin at x 19.4, 62% chord, under the struts group's node pod, which covers that skin, so it
-# carries no paint of its own.
+# strut meets the lower skin at x 19.4, 62% chord, where the struts group's foot blends into that skin, so it carries
+# no paint of its own.
 # Panel lines follow the structure: spanwise lap joints on the spar and stringer lines (chord fraction, side +1 upper /
 # -1 lower / 0 both, fastener rows: rows only on the spars and the leading-edge skin joint), full-chord splices (x,
 # from the leading edge to the trailing edge) every three or four ribs with fastener rows, the trailing-edge panels

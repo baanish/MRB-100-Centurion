@@ -14,15 +14,15 @@ using UnityEngine;
 
 public sealed class CenturionLiveryBuilder : LiveryBuilder
 {
-    private const string CenturionKey = "baanish_centurion";
+    // The game matches a player livery to the aircraft whose WorkshopTag (or unit name) equals meta.json's Aircraft.
+    private const string CenturionTag = "MRB-100 Centurion";
     private const int AtlasSize = 4096;
 
     public override LiveryMetaData CreateMeta() => new LiveryMetaData
     {
         DisplayName = DisplayName,
         Faction = Faction ?? "",
-        Aircraft = "",
-        AircraftKey = CenturionKey,
+        Aircraft = CenturionTag,
     };
 
     public override void AddToBuilder(BundleBuilder builder)

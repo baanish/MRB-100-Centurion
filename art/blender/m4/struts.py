@@ -2,13 +2,14 @@
 
 Parts: strut_inner_L/R (body side to the node inside the engine core: the root fairing onto the body, the collar where
 the strut enters the cowl), strut_outer_L/R (node to the wing at 19.4 m, 62% chord: the collar where it leaves the
-cowl, the taper and the node fairing on the wing's lower skin), sponson_L/R (the main gear pod, faired into the body,
+cowl, the taper and the foot that blends into the wing's lower skin), sponson_L/R (the main gear pod, faired into the body,
 with the main gear well cut in) and geardoor_LM/RM's _visible meshes. Right-hand parts are the left's mirrored, face
 for face, and reuse the left's UV islands (MIRROR_PARTS).
 
 The strut follows the blockout's line and 18% section on a 2.25 m chord, with a 5 mm render trailing edge. Its root
 fairing lands on the body and sponson union along a circular fillet over a wing-body flare. Tight quarter-round
-collars terminate the skin inside the cowl and the node pod; the node closure is buried in the fixed wing.
+collars terminate the skin inside the cowl. At the wing the strut runs on into the lower skin at its shallow angle and
+its skin turns into the wing's along a fillet; the foot's closure is buried in the fixed wing, under the stages.
 
 The sponson is step 6.1's pod (build_centurion.sponson_section: stations 19.4 to 32.9, 1.85 m wide and 2.2 m tall,
 an elliptic nose seated on the skin, a full section over the stowed bogie, a long tail running up into the body's
@@ -72,13 +73,13 @@ VIEWS = {
     "fillet": (40, (-6.0, 33.0, 4.8), (-2.6, 27.5, 3.4)),
     "sponson_flank": (34, (-7.0, 21.0, 0.9), (-3.0, 26.0, 2.4)),  # under the right nacelle
     "root_close": (40, (-3.9, 13.0, 3.9), (-2.4, 17.4, 2.6)),
-    "pod_fillet": (40, (-16.8, 21.6, 3.6), (-18.9, 23.5, 5.1)),
+    "foot": (40, (-16.8, 21.6, 3.6), (-18.9, 23.5, 5.1)),
     "sponson_nose": (40, (-5.0, 17.0, -0.5), (-2.3, 19.8, 1.9)),
 }
 
 # Paint classes past the shared ones (m4/surface.py 1 to 5; the wing uses 11 to 23).
-STRUT, ROOT_BOOT, COLLAR, NODE_POD, SPONSON = range(31, 36)
-SKIN_CLASSES = (STRUT, ROOT_BOOT, COLLAR, NODE_POD, SPONSON, DOOR)
+STRUT, ROOT_BOOT, COLLAR, FOOT, SPONSON = range(31, 36)
+SKIN_CLASSES = (STRUT, ROOT_BOOT, COLLAR, FOOT, SPONSON, DOOR)
 
 # ---------- strut ----------
 # Section points a side (the blockout's 5), spaced as a half cosine to the power 1.5: about 11 to 25 degrees apart
@@ -91,7 +92,7 @@ TE_NORMAL = 45.0  # Strut.normal at the trailing edge's two points, degrees off 
 # A collar's footprint sits this far inside the cowl, so its fillet crosses the faceted cowl at an angle (a clean
 # line) instead of running tangent along it (a sawtooth on the facets).
 COWL_IN = 0.02
-# Where a fillet (fillet_column) meets the body or the node fairing: degrees into the surface at the landing, so it
+# Where a fillet (fillet_column) meets the body: degrees into the surface at the landing, so it
 # crosses a faceted neighbour along one clean line instead of grazing it, then the dive's angle and length (2 cm deep).
 FILLET_LAND = (3.0, 60.0, 0.023)
 # Root fairing on the body: a circular fillet of ROOT_R from the strut's skin onto the body (ROOT_ARC points from the
@@ -110,23 +111,21 @@ COLLAR_R = 0.11
 COLLAR_RINGS = 5
 COLLAR_T = tuple(COLLAR_R * (1 - math.cos(0.5 * math.pi * i / COLLAR_RINGS)) for i in range(COLLAR_RINGS + 1))
 OUTER_MID = (13.0,)  # a plain ring on the outer segment, metres from the root (the segment is straight)
-# The blockout's taper, from TAPER_START metres short of the node: each column's rings at these fractions of the way
-# from its fillet onto the node fairing back to TAPER_START.
+# The blockout's taper over the last TAPER_START metres to the node: the chord narrows to fit_chord and the thickness
+# with it, so the section stays 18%; plain rings at these distances short of the node, then the foot's.
 TAPER_START = 2.0
-TAPER_U = (1.0, 0.66, 0.4, 0.2, 0.07)
-# A quarter-round collar terminates each skin column inside the pod. Solving independent tangent fillets at the
-# thin upper skin produced folds where the pod's surface changes normal rapidly.
-POD_COLLAR_R, POD_COLLAR_ARC, POD_COLLAR_IN = 0.045, 6, 0.025
-FOOT_INSET = 0.004  # the node fairing's top pressed into the wing's lower skin (the stages sit 11 mm above it)
-# Node fairing on the wing's lower skin, round the strut's foot: metres ahead of and behind the node, half width,
-# depth, its centre's offset outboard of the node, and its fullest section as a fraction of its length. The tail
-# ends 30 cm ahead of the aileron hinge.
-# The tail ends clear of the aileron's swept volume: at 0.78 aft its tip reached the cove the exterior pass cuts round
-# the aileron, which cut it off onto a structure face, a black notch at the tip (finding 36, build 45)
-POD_FWD, POD_AFT, POD_W, POD_D, POD_DX, POD_VM = 1.3, 0.62, 0.44, 0.27, -0.22, 0.42
-POD_RINGS = 15  # cosine spaced along the pod, so the nose and the pointed tail get the most rings
-POD_ARC = 13  # points on the fairing's lower arc
-POD_FLANGE = (0.05, 0.007)  # the attachment flange on the wing skin: width past the fairing's side, thickness
+TAPER_T = (2.0, 1.6, 1.3)
+# The foot: the tapered strut runs on into the wing's lower skin (about 11 degrees between them) and each of its skin
+# points, in its section plane, moves up and out along the chord so the skin turns into the wing's along a fillet:
+# a point FOOT_W or more under the skin stays put; nearer, it rises along a smooth curve that lands tangent on the
+# skin where its own section crossed it (foot_lift), and spreads along the chord up to FOOT_R where it lands, by its
+# normal's chordwise share, so the steep nose and tail curve out onto the skin instead of meeting it square. Points
+# already inside the wing settle FOOT_INSET inside the skin, sinking FOOT_SINK per metre further in: the closure,
+# under the stages (11 mm above the skin). Rings every FOOT_DT from FOOT_T0 short of the node until the whole section
+# is inside the wing.
+FOOT_W, FOOT_R = 0.12, 0.10
+FOOT_INSET, FOOT_SINK, FOOT_G0 = 0.004, 0.02, -0.02
+FOOT_T0, FOOT_DT = 1.2, 0.08
 
 
 def surface_grad(f, p, e=1e-3):
@@ -188,15 +187,6 @@ def collar_flare(t, S):
     u = min(max(t / COLLAR_R, 0.0), 1.0)
     h = COLLAR_R - math.sqrt(max(0.0, COLLAR_R ** 2 - (COLLAR_R * (1 - u)) ** 2))
     return 1.0 + 2 * h / S.ch, 1.0 + 2 * h / S.th
-
-
-def pod_g(v):
-    """The node fairing's size along its length (v from 0 at its nose to 1 at its tail): an elliptic nose, then a
-    long concave taper to a point."""
-    if v < POD_VM:
-        return math.sqrt(max(0.0, 1 - ((POD_VM - v) / POD_VM) ** 2))
-    w = (v - POD_VM) / (1 - POD_VM)
-    return max(0.0, 1 - w * w) ** 1.4
 
 
 class Strut:
@@ -270,25 +260,6 @@ def body_distance3(bl):
         w, top, bot = bl.fus_profile(p.y + bl.Y0)
         zc, h = (top + bot) / 2, (top - bot) / 2
         return (math.hypot(p.x / w, (p.z - zc) / h) - 1) * min(w, h)
-    return f
-
-
-def pod_distance(bl, S):
-    """About metres outside the node fairing (negative inside): its superellipse section under the wing's lower skin
-    (pod_g along its length, the flange's thickness straight down from the skin), read over the plan beyond its
-    ends too."""
-    xc, s0, s1 = pod_frame(bl, S)
-    side, ft = S.side, POD_FLANGE[1]
-
-    def f(p):
-        s = p.y + bl.Y0
-        v = (s - s0) / (s1 - s0)
-        g = pod_g(min(max(v, 0.0), 1.0))
-        hw, dp = max(POD_W * g, 1e-3), max(POD_D * g ** 1.2, ft + 1e-3)
-        under = bl.wing_lower(side, abs(p.x), s).z - p.z
-        lat = abs(p.x - xc) / hw
-        q = (lat ** 2.6 + (max(under - ft, 0.0) / (dp - ft)) ** 2.6) ** (1 / 2.6)
-        return (q - 1) * min(hw, dp) + max(-v, v - 1, 0.0) * (s1 - s0)
     return f
 
 
@@ -374,8 +345,8 @@ def build_inner(bl, p, S, slots, body_hull):
 
 def build_outer(bl, p, S, slots):
     """From the node inside the core out through the bypass duct and the cowl wall, the collar where it leaves the
-    cowl, the plain strut, the blockout's taper to the wing (narrowed to fit_chord, thinned under the skin) and the
-    node fairing round its foot."""
+    cowl, the plain strut, the blockout's taper (narrowed to fit_chord) and the foot that blends into the wing's
+    lower skin."""
     SKIN, STRUCT = slots[0], slots[1]
     M = len(S.sec)
     rings, zones = [], []
@@ -398,41 +369,23 @@ def build_outer(bl, p, S, slots):
     for d in OUTER_MID:
         rings.append(S.ring(d))
         zones.append(STRUT)
-    fit, thin = taper(bl, S)
-    f = pod_distance(bl, S)
-    radius, arc = POD_COLLAR_R, POD_COLLAR_ARC
-    cols = []
-    for j in range(M):
-        curve = lambda t: S.point(S.length - t, j, fit(t), thin(t))
-        normal = lambda t: S.normal(S.length - t, j, fit(t), thin(t))
-        lo, hi = 0.0, TAPER_START
-        for _ in range(35):
-            t = (lo + hi) / 2
-            lo, hi = (t, hi) if f(curve(t) + normal(t) * radius) < 0 else (lo, t)
-        entry = (lo + hi) / 2 - POD_COLLAR_IN
-        plain = [curve(entry + radius + (TAPER_START - entry - radius) * u) for u in TAPER_U[:-1]]
-        collar = []
-        for k in range(arc, -1, -1):
-            a = math.pi * k / (2 * arc)
-            t = entry + radius * (1 - math.cos(a))
-            q = curve(t) + normal(t) * (radius * (1 - math.sin(a)))
-            collar.append(q)
-        cols.append(plain + collar)
-    rings += [list(r) for r in zip(*cols)]
-    # The planar closure is inside the fixed wing, below the stages' 11 mm gap. It cannot leave a thin blade at the pod.
-    cap_x = max(q.x for q in rings[-1])
-    z0, z1 = min(q.z for q in rings[-1]), max(q.z for q in rings[-1])
-    rings[-1] = [Vector((cap_x, q.y, bl.wing_lower(S.side, abs(cap_x), q.y + bl.Y0).z
-                        + 0.002 + 0.005 * (q.z - z0) / (z1 - z0))) for q in rings[-1]]
-    zones += [STRUT] * (len(TAPER_U) - 1) + [NODE_POD] * (arc + 1)
-    check_monotone(rings[:len(rings) - arc], S, "strut_outer")
-    # the cowl wall and the fillet's dive into the node fairing
-    hidden = {0, first_shown - 1, len(rings) - 2}
+    first_foot = len(rings)
+    foot, inside = foot_rings(bl, S)
+    rings += foot
+    zones += [STRUT] * len(TAPER_T) + [FOOT] * (len(foot) - len(TAPER_T))
+    check_monotone(rings, S, "strut_outer")
+    walls = {0, first_shown - 1}  # the cowl wall
+
+    def tag(r, k):
+        if r in walls:
+            return STRUCT, 0
+        i, k1 = r - first_foot, (k + 1) % M
+        if 0 <= i < len(foot) - 1 and all(inside[a][b] for a in (i, i + 1) for b in (k, k1)):
+            return STRUCT, 0
+        return SKIN, zones[r]
     af.loft(p, rings, SKIN, STRUT, seams=(0, S.section_n, 2 * S.section_n), soft=(S.section_n,), ring_seams=(first_shown,),
-            end=sum(rings[-1], Vector()) / M, cap_slot=(STRUCT, STRUCT), cap_cls=(0, 0),
-            face_tag=zones_tag(zones, hidden, SKIN, STRUCT))
+            end=sum(rings[-1], Vector()) / M, cap_slot=(STRUCT, STRUCT), cap_cls=(0, 0), face_tag=tag)
     bmesh.ops.triangulate(p.bm, faces=p.bm.faces[:], quad_method="BEAUTY", ngon_method="EAR_CLIP")
-    node_pod(bl, p, S, slots)
     p.bm.normal_update()
     return {"cowl_exit": exit_}
 
@@ -446,63 +399,80 @@ def check_monotone(rings, S, name):
             raise SystemExit(f"{name}: section point {j} folds back between rings {bad} ({[round(x, 3) for x in d]})")
 
 
-def taper(bl, S):
-    """The blockout's taper toward the node as chord and thickness scales of t, metres short of the node: narrowed to
-    fit_chord over TAPER_START, thinned to pass 6 cm under the wing's lower skin (the floor eased in, so the fillet
-    onto the node fairing reads a smooth skin)."""
-    ch, th = S.ch, S.th
-    fit = lambda t: 1.0 - (1 - bl.S6_STRUT["fit_chord"] / ch) * max(0.0, 1 - t / TAPER_START)
-
-    def thin(t):
-        q = S.root + S.ax * (S.length - t)
-        h = min(bl.wing_lower(S.side, abs(v.x), v.y + bl.Y0).z - v.z
-                for v in (q - 0.4 * ch * fit(t) * S.cd, q, q + 0.6 * ch * fit(t) * S.cd))
-        a, b = 0.03, 2 * (h - 0.06)
-        return min(1.0, 0.5 * (a + b + math.sqrt((a - b) ** 2 + 0.02 ** 2)) / th)
-    return fit, thin
+def foot_lift(h):
+    """The foot's height under the skin for a skin point h under it (negative inside the wing): unchanged from FOOT_W
+    down, then a monotone cubic onto FOOT_INSET inside the skin at FOOT_G0, landing on the skin about where h is 0."""
+    if h >= FOOT_W:
+        return h
+    if h <= FOOT_G0:
+        return -FOOT_INSET + FOOT_SINK * (h - FOOT_G0)
+    L = FOOT_W - FOOT_G0
+    u = (h - FOOT_G0) / L
+    return ((2 * u ** 3 - 3 * u ** 2 + 1) * -FOOT_INSET + (u ** 3 - 2 * u ** 2 + u) * L * FOOT_SINK
+            + (3 * u ** 2 - 2 * u ** 3) * FOOT_W + (u ** 3 - u ** 2) * L)
 
 
-def pod_frame(bl, S):
-    """The node fairing's centre x and its first and last stations."""
-    return S.node.x + S.side * POD_DX, S.node.y + bl.Y0 - POD_FWD, S.node.y + bl.Y0 + POD_AFT
+def foot_spread(g):
+    """The chordwise spread, as a share of FOOT_R, at height g under the skin: a quarter circle from none at FOOT_R to
+    all of it on the skin, tangent to the skin there."""
+    if g >= FOOT_R:
+        return 0.0
+    if g <= 0.0:
+        return 1.0
+    return 1.0 - math.sqrt(max(0.0, 1.0 - (1.0 - g / FOOT_R) ** 2))
 
 
-def node_pod(bl, p, S, slots):
-    """The node fairing: a pod aligned with the flow on the wing's lower skin round the strut's foot, its top pressed
-    into the skin, a thin attachment flange round its base on the skin, ending in a point ahead of the aileron cove."""
-    SKIN = slots[0]
-    side = S.side
-    xc, s0, s1 = pod_frame(bl, S)
-    skin_in = lambda x, s: bl.wing_lower(side, abs(x), s, inset=FOOT_INSET).z
-    skin = lambda x, s: bl.wing_lower(side, abs(x), s).z
-    fw, ft = POD_FLANGE
-    rings = []
-    for i in range(1, POD_RINGS + 1):
-        v = 0.5 * (1 - math.cos(math.pi * i / (POD_RINGS + 1)))
-        s = s0 + (s1 - s0) * v
-        g = pod_g(v)
-        fade = min((s1 - s) / 0.15, 1.0)
-        fade = fade * fade * (3 - 2 * fade)
-        hw, dp, fl = POD_W * g, POD_D * g ** 1.2, fw * g ** 0.5 * fade
-        y = bl.st(s)
-        arc = []
-        for k in range(1, POD_ARC - 1):  # outboard side, down round the bottom, to the inboard side
-            a = math.pi / 2 - math.pi * k / (POD_ARC - 1)
-            sx = math.copysign(abs(math.sin(a)) ** (2 / 2.6), math.sin(a))
-            cz = abs(math.cos(a)) ** (2 / 2.6)
-            x = xc + side * hw * sx
-            arc.append(Vector((x, y, skin(x, s) - ft - (dp - ft) * cz)))
-        lip = lambda e: [Vector((xc + e * side * (hw + fl), y, skin_in(xc + e * side * (hw + fl), s))),
-                         Vector((xc + e * side * (hw + fl), y, skin(xc + e * side * (hw + fl), s) - 0.6 * ft)),
-                         Vector((xc + e * side * (hw + fl / 3), y, skin(xc + e * side * (hw + fl / 3), s) - ft))]
-        ring = lip(1) + arc + lip(-1)[::-1]
-        for k in (1, 2, 3):  # back across the top, inside the skin
-            x = xc + side * hw * (-1 + 0.5 * k)
-            ring.append(Vector((x, y, skin_in(x, s))))
-        rings.append(ring)
-    nose = Vector((xc, bl.st(s0), skin_in(xc, s0)))
-    tail = Vector((xc, bl.st(s1), skin_in(xc, s1)))
-    af.loft(p, rings, SKIN, NODE_POD, seams=(POD_ARC + 2,), start=nose, end=tail)
+def foot_rings(bl, S):
+    """The taper's plain rings, then the foot's, and which of the foot's points lie inside the wing. Every point stays
+    in its section plane, so the loft can't fold along the axis, and each ring must stay a simple loop in it."""
+    up = (Vector((0, 0, 1)) - S.ax * S.ax.z).normalized()
+    skin = lambda p: bl.wing_lower(S.side, abs(p.x), p.y + bl.Y0).z
+
+    def gap(p):
+        g = (skin(p) - p.z) / up.z
+        q = p + up * g
+        return g + (skin(q) - q.z) / up.z
+    fit = lambda t: 1.0 - (1 - bl.S6_STRUT["fit_chord"] / S.ch) * max(0.0, 1 - max(t, 0.0) / TAPER_START)
+
+    def ring(t):
+        out, inside = [], []
+        k, d = fit(t), S.length - t
+        for j in range(len(S.sec)):
+            p = S.point(d, j, k, k)
+            g = foot_lift(gap(p))
+            q = p + S.cd * (FOOT_R * foot_spread(g) * S.normal(d, j, k, k).dot(S.cd))
+            out.append(q + up * (gap(q) - g))
+            inside.append(g < 0)
+        return out, inside
+    foot, inside, t = [], [], FOOT_T0
+    while True:
+        r, ins = ring(t)
+        check_simple_ring(r, S.cd, up, f"strut_outer foot ring at {t:.2f} m")
+        foot.append(r)
+        inside.append(ins)
+        if all(ins):
+            break
+        t -= FOOT_DT
+        if t < -1.5:
+            raise SystemExit("strut_outer: the foot never closes inside the wing")
+    return [ring(t)[0] for t in TAPER_T] + foot, [[False] * len(S.sec) for _ in TAPER_T] + inside
+
+
+def check_simple_ring(ring, u, v, name):
+    """A ring, read in its section plane (u, v), must not cross itself, or its faces fold."""
+    pts = [(q.dot(u), q.dot(v)) for q in ring]
+    n = len(pts)
+
+    def cross(a, b, c):
+        return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+    for i in range(n):
+        a, b = pts[i], pts[(i + 1) % n]
+        for k in range(i + 2, n):
+            if (k + 1) % n == i:
+                continue
+            c, d = pts[k], pts[(k + 1) % n]
+            if cross(a, b, c) * cross(a, b, d) < 0 and cross(c, d, a) * cross(c, d, b) < 0:
+                raise SystemExit(f"{name} crosses itself between points {i} and {k}")
 
 
 # ---------- sponson ----------
@@ -1109,7 +1079,7 @@ def build(bl, surf, slots):
 def check(bl, objs):
     """No overlap between this group's parts and any unjointed part at extension 0, 0.5 and 1 (the stages pass over
     the strut's node); the right-hand parts mirror the left's vertex for vertex; the gear well and door against the
-    blockout's bogie; the strut's foot inside the node fairing. Leaves the stages as found."""
+    blockout's bogie; the strut's foot under the stages. Leaves the stages as found."""
     scene = {o.name: o for o in bpy.data.collections["Centurion"].all_objects
              if o.type == "MESH" and o.users_collection[0].name not in ("Colliders", "LOD1")}
     stages = {n: o for n, o in scene.items() if "slide_axis" in o}
@@ -1165,7 +1135,7 @@ def check(bl, objs):
     gap = bl.min_distance(door, wheel)
     res["main_door_rest_pose"] = {"value": {"lowest_z": round(min(v.z for v in dv), 3), "to_wheels_m": round(gap, 3)},
                                   "limit": "lowest above 0.3 m, 5 cm clear of the wheels", "pass": min(v.z for v in dv) > 0.3 and gap > 0.05}
-    res["strut_foot_in_node_fairing"] = foot_report(bl, objs["strut_outer_L"])
+    res["strut_foot_under_stages"] = foot_report(bl, objs["strut_outer_L"])
     res["node_clear_aileron_deflection"] = node_aileron_clearance(bl, objs)
     res["main_gear_well"] = {"value": well_report(bl), "pass": True}
     return res
@@ -1193,42 +1163,23 @@ def node_aileron_clearance(bl, objs):
             "pass": not hits and min(gaps.values()) > 0.015}
 
 
-THIN_UNDER = 0.08
-
-
 def foot_report(bl, obj):
-    """Strut vertices near the node within THIN_UNDER of the wing's lower skin (the thinned taper and the foot) must sit
-    inside the node fairing (in its plan outline and above its underside), or the thin part shows as a blade. Deeper
-    down the strut is still near full section and enters the fairing through its wall."""
+    """The foot's closure inside the wing stays under the retracted stages, 11 mm inside the lower skin, and outboard
+    of the node no skin hangs more than FOOT_W under it: the foot ends where the strut meets the wing."""
     S = Strut(bl, 1)
-    xc, s0, s1 = pod_frame(bl, S)
-    me = obj.data
     mw = obj.matrix_world
-    cls = np.zeros(len(me.polygons), np.int32)
-    me.attributes["cls"].data.foreach_get("value", cls)
-    pod = {i for p in me.polygons if cls[p.index] == NODE_POD for i in p.vertices}
-    worst, n_out, n = 0.0, 0, 0
-    for vt in me.vertices:
-        if vt.index in pod:
-            continue
+    inside, under = 0.0, 0.0
+    for vt in obj.data.vertices:
         q = mw @ vt.co
-        s = q.y + bl.Y0
-        if not (s0 < s < s1) or abs(q.x - S.node.x) > 1.2:
+        if (q - S.node).length > 2.5:
             continue
-        under = bl.wing_lower(1, abs(q.x), s).z - q.z
-        if not 0.002 < under < THIN_UNDER or (q - S.node).length > 1.3:
-            continue
-        n += 1
-        g = pod_g((s - s0) / (s1 - s0))
-        hw, dp = POD_W * g, POD_D * g ** 1.2
-        lat = abs(q.x - xc) / max(hw, 1e-6)
-        depth = dp * max(0.0, 1 - min(lat, 1.0) ** 2.6) ** (1 / 2.6)  # the fairing's superellipse arc
-        miss = max(under - depth, (lat - 1) * hw)
-        if miss > 0.002:
-            n_out += 1
-            worst = max(worst, miss)
-    return {"value": {"strut_vertices_under_skin": n, "outside_fairing": n_out, "worst_m": round(worst, 3)},
-            "limit": "none outside by more than 2 mm", "pass": n_out == 0}
+        h = bl.wing_lower(1, abs(q.x), q.y + bl.Y0).z - q.z
+        inside = max(inside, -h)
+        if (q - S.node).dot(S.ax) > 0.3:
+            under = max(under, h)
+    return {"value": {"deepest_inside_skin_m": round(inside, 4), "outboard_lowest_m": round(under, 4)},
+            "limit": "inside the skin under 11 mm; outboard of the node under FOOT_W",
+            "pass": inside < 0.011 and under < FOOT_W}
 
 
 def well_report(bl):
@@ -1325,7 +1276,6 @@ def paint(cv, text_mask):
         cv.smooth[m] = 0.42
     on = lambda *cs: np.isin(cls, cs).astype(float)
     paint_strut(cv, bl, pos, nrm, on)
-    paint_node_pod(cv, bl, pos, on(NODE_POD))
     paint_sponson(cv, bl, pos, nrm, on(SPONSON))
     paint_door(cv, bl, pos, on(DOOR))
 
@@ -1453,36 +1403,6 @@ def paint_strut(cv, bl, pos, nrm, on):
         d = np.abs(A - joint)
         cv.groove(d, 0.02, mask=m)
         cv.fasteners(d, girth, 0.03, FASTEN_PITCH, mask=m * (d < 0.08))
-
-
-def paint_node_pod(cv, bl, pos, NP):
-    """The node fairing: a fastener row round its flange, the joint between its two halves, an attachment access
-    panel on its outboard flank, a drain at its lowest point."""
-    np = cv.xp
-    from .paint import rrect_sdf
-    if not NP.any():
-        return
-    S = Strut(bl, 1)
-    xc, s0, s1 = pod_frame(bl, S)
-    st = pos[:, 1] + bl.Y0
-    from .paint import to_host
-    gap = np.asarray(node_pod_height(bl, to_host(pos), to_host(NP > 0)))  # metres under the wing's lower skin
-    v = np.clip((st - s0) / (s1 - s0), 0, 1)
-    g = np.where(v < POD_VM, np.sqrt(np.maximum(0.0, 1 - ((POD_VM - v) / POD_VM) ** 2).astype(float)),
-                 np.maximum(0.0, 1 - ((v - POD_VM) / (1 - POD_VM)) ** 2) ** 1.4)
-    hw = POD_W * g
-    lat = pos[:, 0] - xc  # outboard positive
-    on_flange = NP * (gap < POD_FLANGE[1] + 0.003)
-    cv.fasteners(np.abs(np.abs(lat) - (hw + 0.6 * POD_FLANGE[0] * np.sqrt(g))), st, 0.0, 0.07, 0.006, mask=on_flange)
-    cv.paint(on_flange * (np.abs(np.abs(lat) - hw) < 0.015), rgb=SEALANT, smooth=0.3)
-    sn = S.node.y + bl.Y0 + 0.05
-    cv.groove(np.abs(st - sn), 0.02, mask=NP * (gap > 0.012))
-    cv.fasteners(np.abs(st - sn), gap + np.abs(lat), 0.03, FASTEN_PITCH, mask=NP * (gap > 0.03))
-    sdf = rrect_sdf(st, gap, sn - 0.62, sn - 0.12, 0.05, 0.2, 0.03)
-    cv.groove(np.abs(sdf), mask=NP * (lat > 0))
-    cv.fasteners(np.abs(sdf), st + gap, 0.022, mask=NP * (lat > 0) * (np.abs(sdf) < 0.04))
-    r = np.hypot(st - (sn + 0.45), lat)
-    cv.paint(cv.fill_coverage(r - 0.015) * NP * (gap > 0.08), rgb=DARK, height=-0.002)
 
 
 def sponson_frame_table(bl):
@@ -1667,12 +1587,3 @@ def axis_distance_sdf(pos, direction, sdf, lo=-0.4, hi=2.6, iters=30):
         a, fa = np.where(same, m, a), np.where(same, fm, fa)
         b = np.where(same, b, m)
     return np.where(ok, np.abs((a + b) / 2), 99.0)
-
-
-def node_pod_height(bl, pos, mask):
-    """Metres below the wing's lower skin (left side), for the node fairing's texels (mask)."""
-    out = np.zeros(len(pos))
-    for i in np.nonzero(mask)[0]:
-        p = pos[i]
-        out[i] = bl.wing_lower(1, abs(float(p[0])), float(p[1]) + bl.Y0).z - float(p[2])
-    return out

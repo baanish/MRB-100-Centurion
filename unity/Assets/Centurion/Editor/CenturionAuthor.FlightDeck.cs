@@ -135,7 +135,6 @@ namespace Centurion.Editor
             cockpit.transform.SetPositionAndRotation(Prefab(b, EyeStation, FloorHeight), Quaternion.identity);
             var interiorRoot = new GameObject(CockpitRoot) { layer = 14 };
             interiorRoot.transform.SetParent(cockpit.transform, false);
-            AddCabinEngineSource(b, interiorRoot);
 
             // The interior's meshes and materials.
             BlueprinterAssets.EnsureFolder(CockpitMeshFolder);

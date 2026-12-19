@@ -37,7 +37,7 @@ sealed class AwacsBeam : MonoBehaviour
     // At bind the fraction snaps rather than travels: deployed above this radar altitude outside the guard. Only the
     // simulating peer has radarAlt before InitializeUnit (Aircraft.cs:1206-1209), so the rule reruns for SnapS.
     const float SnapAltM = 10f, SnapS = 1f;
-    const float RangeM = 150000f;
+    const float RangeM = 125000f; // CenturionAuthor.AwacsRangeM
     /// <summary>Increment over the mount's 1.0 stowed drag: 5.2 game drag units deployed, or 2.6 m2 CdA
     /// on the healthy carrier (AeroJob_Math.cs:94-98). Cruise estimate and allowances: docs/M3-DESIGN.md, Drag.</summary>
     const float DeployedDragM2 = 4.2f;

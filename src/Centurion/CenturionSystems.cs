@@ -70,7 +70,6 @@ sealed class CenturionSystems : MonoBehaviour
         systems.Beam = AddIfMissing<AwacsBeam>(__instance);
         systems.Cram = AddIfMissing<CramGuard>(__instance);
         AddIfMissing<FanSpin>(__instance);
-        AddIfMissing<CabinEngineSound>(__instance);
         AddIfMissing<CockpitLevers>(__instance);
 #if CENTURION_DEV
         AddIfMissing<CenturionAi>(__instance);

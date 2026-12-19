@@ -20,7 +20,7 @@ namespace Centurion;
 public sealed class CenturionPlugin : BaseUnityPlugin
 {
     public const string Guid = "baanish.centurion";
-    public const string Version = "0.3.1";
+    public const string Version = "0.4.0";
 
     /// <summary>
     /// Seconds between a mission starting and the geometry log, so airbases a client or a carrier registers after the
@@ -41,9 +41,9 @@ public sealed class CenturionPlugin : BaseUnityPlugin
         .Concat(OwnerState.PatchTargets).Concat(StartupHold.PatchTargets).Concat(BombRelease.PatchTargets)
         .Concat(AiCramHold.PatchTargets).Concat(AiBombExtend.PatchTargets)
         .Concat(AiHighStrike.PatchTargets).Concat(StockMissionSupply.PatchTargets)
-        .Concat(AiSamLoadout.PatchTargets).Concat(TensorRelease.PatchTargets)
+        .Concat(AiSamLoadout.PatchTargets).Concat(TensorRelease.PatchTargets).Concat(DroneRelease.PatchTargets)
 #if CENTURION_DEV
-        .Concat(PlayerInputHold.PatchTargets).Concat(PowerReadout.PatchTargets)
+        .Concat(PlayerInputHold.PatchTargets).Concat(PowerReadout.PatchTargets).Concat(WingPodReadout.PatchTargets)
 #endif
         .ToArray();
 
@@ -159,7 +159,6 @@ public sealed class CenturionPlugin : BaseUnityPlugin
             new AcceptableValueRange<int>(-1, 3)));
         othersLod.SettingChanged += (_, _) => SetOthersLod(othersLod.Value);
 #endif
-        WingFlex.Install(Config, Log);
         RadarSuite.Install(Config, Log);
         AwacsBeam.Install(Config, Log);
         CramGuard.Install(Config, Log);
@@ -272,7 +271,7 @@ public sealed class CenturionPlugin : BaseUnityPlugin
     /// <summary>
     /// Debug.DrawOtherAircraft: the off side of a frame-cost measurement draws no aircraft but the player's, from the same
     /// camera, so the background and every aircraft's simulation stay as they are. A part's renderers, its effects' and its
-    /// lights' included; a flex mesh no camera draws is not bent (WingFlex.FlexMesh.Bend), so their wing flex goes with them.
+    /// lights' included.
     /// </summary>
     void SetOthersDrawn(bool drawn)
     {
