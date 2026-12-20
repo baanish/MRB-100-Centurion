@@ -19,14 +19,13 @@ namespace Centurion.Editor
         private static readonly string[] CramOwnedParts = { "laser_barrel" };
         private const float CramMass = 300f;
         private const float CramConeAngle = 80f;
-        // The owner's numbers (2026-12-18: "20 dmg , 350 kw 25km range", then "increase laser to 400(30km)"), for a defensive laser that kills missiles quickly
-        // and aircraft only after a very long burn. Beam damage is per second at point blank. Missiles ignore a 0.2 s tick
-        // under their fire armour of 1 and take the rest at 1/0.15 (AAM2), so past 22.5 km a missile takes nothing; aircraft
+        // Beam damage is per second at point blank. Missiles ignore a 0.2 s tick
+        // under their fire armour of 1 and take the rest at 1/0.15 (AAM2), so at 15 km a missile still takes damage; aircraft
         // parts take every tick at 1 (Missile.cs:1175-1182, UnitPart.cs:318). Power is the capacitor draw (and the supply's
-        // maxPower), which sets how long it can fire, not how hard. Range is both the targeting range and where the damage
-        // falls to zero, as the Medusa's. 0.35 stock: Medusa 20, 120 kW, 15 km; MSV LADS and HLT-HEL 15, 80 kW, 20 km;
+        // maxPower), which sets how long it can fire, not how hard. Damage falls to zero at twice the targeting range.
+        // 0.35 stock: Medusa 20, 120 kW, 15 km; MSV LADS and HLT-HEL 15, 80 kW, 20 km;
         // Mercator 40, 1,100 kW, 150 km.
-        private const float CramBeamDamage = 20f, CramPowerKw = 400f, CramRangeM = 30000f;
+        private const float CramBeamDamage = 20f, CramPowerKw = 400f, CramRangeM = 15000f;
         // The part the turret's dome, its hardpoint and its eye sit on: the tail's end (the part tree's cut at 38.3),
         // whose blockout mass includes the removable hardware's.
         private const string CramHost = "tail_end";
@@ -126,7 +125,7 @@ namespace Centurion.Editor
                 Prop(laserSo, "modifyPitch").boolValue = true;
                 Num(laserSo, "startPitchMultiplier", 3);
                 Num(laserSo, "pitchFallRate", 10);
-                Prop(laserSo, "damageAtRange").animationCurveValue = AnimationCurve.Linear(0, 1, CramRangeM, 0);
+                Prop(laserSo, "damageAtRange").animationCurveValue = AnimationCurve.Linear(0, 1, 2 * CramRangeM, 0);
                 ((Transform)Prop(laserSo, "directionTransform").objectReferenceValue).name = "aim";
                 laserSo.ApplyModifiedPropertiesWithoutUndo();
 

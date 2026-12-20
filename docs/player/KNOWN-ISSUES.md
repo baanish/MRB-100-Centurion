@@ -1,6 +1,6 @@
 # Known issues
 
-Version 0.4.0 is an early pre-release for Nuclear Option 0.35.2, tested in single player with Blueprinter 2.2.0 (requires BepInEx 5 and Blueprinter 2.0.1 or later). Multiplayer, AI-flown Centurions, mission resupply and bay cook-off are not yet tested on this game version. On game 0.34.6, stay on version 0.2.1. For controls and normal flight, see the [pilot's guide](FLYING.md). For recent changes, see the [changelog](../../CHANGELOG.md).
+Version 0.4.1 is an early pre-release for Nuclear Option 0.35.2, tested in single player with Blueprinter 2.2.1 (requires BepInEx 5 and Blueprinter 2.0.1 or later). Multiplayer, AI-flown Centurions, mission resupply and bay cook-off are not yet tested on this game version. On game 0.34.6, stay on version 0.2.1. For controls and normal flight, see the [pilot's guide](FLYING.md). For recent changes, see the [changelog](../../CHANGELOG.md).
 
 ## Damage and combat
 

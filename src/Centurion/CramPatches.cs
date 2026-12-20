@@ -15,7 +15,7 @@ namespace Centurion;
 /// </summary>
 static class CramPatches
 {
-    internal const float LaserRange = 30000f; // CenturionAuthor.CramRangeM
+    internal const float LaserRange = 15000f; // CenturionAuthor.CramRangeM
     static readonly AccessTools.FieldRef<Laser, Transform> TargetTransform = AccessTools.FieldRefAccess<Laser, Transform>("currentTargetTransform");
     static readonly AccessTools.FieldRef<Laser, Transform> DirectionTransform = AccessTools.FieldRefAccess<Laser, Transform>("directionTransform");
     static readonly AccessTools.FieldRef<Laser, float> MaxAngle = AccessTools.FieldRefAccess<Laser, float>("maxAngle");

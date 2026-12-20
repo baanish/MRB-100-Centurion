@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.1 (pre-release), 2026-12-20
+
+Tested in single player on Nuclear Option 0.35.2 with Blueprinter 2.2.1.
+
+- Each bay can carry the EWAR, Fighter and Strike Q-4Ds from Aryx Weapons Pack and the Suppression Q-4D from Baanish Armory.
+- The nose and tail radars switch off while the AWACS beam is up.
+- The laser stops firing beyond 15 km, and its damage fades to zero at 30 km.
+- The Centurion's tail no longer clips the back wall of medium hangars.
+
 ## 0.4.0 (pre-release), 2026-12-20
 
 ### Compatibility

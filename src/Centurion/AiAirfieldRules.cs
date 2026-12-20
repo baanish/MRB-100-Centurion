@@ -18,6 +18,8 @@ static class AiAirfieldRules
             prefix: AccessTools.Method(typeof(AiAirfieldRules), nameof(BeforeGetTakeoffRunway))),
         new("hangar-hold", typeof(AIPilotTaxiState), nameof(AIPilotTaxiState.FixedUpdateState), new[] { typeof(Pilot) },
             postfix: AccessTools.Method(typeof(AiAirfieldRules), nameof(AfterTaxiStep))),
+        new("hangar-clearance", typeof(Hangar), "SpawnAircraft",
+            prefix: AccessTools.Method(typeof(AiAirfieldRules), nameof(ClearRadome))),
     };
 
     // The hangar_med door plane stands 22.5 to 23.1 m out from its spawn point (.cache/refresh/jointbreak/RCA.md, geometry).
@@ -54,6 +56,14 @@ static class AiAirfieldRules
         spawnRejected = AircraftReadout.NoText;
     }
 #endif
+
+    static void ClearRadome(Hangar __instance, AircraftDefinition definition)
+    {
+        if (!CenturionSystems.IsCenturion(definition) || __instance.GetUnit().definition.jsonKey != "hangar_med") return;
+        const float radomeClearance = 0.08f;
+        if (__instance.NetworkdoorState.openAmount < radomeClearance)
+            __instance.NetworkdoorState = new Hangar.DoorState { opening = true, openAmount = radomeClearance };
+    }
 
     static bool BeforeTrySpawnAircraft(Airbase __instance, Player player, AircraftDefinition definition,
         ref Airbase.TrySpawnResult __result)

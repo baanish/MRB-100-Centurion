@@ -10,7 +10,7 @@ Every player in a multiplayer lobby needs the mod installed, as new aircraft are
 
 ## Install
 
-Requires BepInEx 5 and [Blueprinter 2.0.1 or later](https://github.com/nikkorap/NOBlueprinter-Releases/releases). Version 0.4.0 was tested in single player on Nuclear Option 0.35.2 with Blueprinter 2.2.0. On game 0.34.6, stay on version 0.2.1. Keep Blueprinter enabled.
+Requires BepInEx 5 and [Blueprinter 2.0.1 or later](https://github.com/nikkorap/NOBlueprinter-Releases/releases). Version 0.4.1 was tested in single player on Nuclear Option 0.35.2 with Blueprinter 2.2.1. On game 0.34.6, stay on version 0.2.1. Keep Blueprinter enabled.
 
 ### With NOMM
 
@@ -128,7 +128,7 @@ Fit the 6 t dorsal radar beam to turn the Centurion into an airborne radar platf
 
 ## Laser C-RAM
 
-The tail cone houses a 400 kW defensive laser with a 30 km range and an 80-degree aft cone. It shares a 2,000 kJ capacitor with the radars and built-in ECM. Fitting the Wing Jamming Pods raises capacity to 3,000 kJ.
+The tail cone houses a 400 kW defensive laser with a 15 km range and an 80-degree aft cone. It shares a 2,000 kJ capacitor with the radars and built-in ECM. Fitting the Wing Jamming Pods raises capacity to 3,000 kJ.
 
 - **Automatic defence.** Whenever another weapon is selected, the laser automatically engages tracked hostile missiles aimed at you, aimed at friendlies, or flying untargeted. It never fires on aircraft or ground units on its own.
 - **Manual aim.** Select the laser station to aim it yourself with your view or on a designated target (aircraft and ground units included). It burns whatever sits first along the beam, friendlies included, and pauses automatic defence while selected. It is a defensive laser: it burns through a missile in a second or two, but an aircraft takes a long, steady burn. Switch back to another weapon to return it to automatic mode. If both bays are empty, the laser defends automatically until you hold the trigger to aim it, then resumes automatic defence when you let go.
