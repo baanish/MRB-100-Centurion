@@ -5,11 +5,11 @@ The pod hangs under the outer wing near the tip, at 19.3 m semi-span just ahead 
 blends into the lower skin (art/export: strut_outer_L on wing_outer_L). The outer wing is the fixed piece the telescoping stages
 slide out of, and the node is where WingFlex clamps its bend, so the pod sits still at every extension and load. An
 8.6 m, 1.26 m diameter body shaped like the stock Tusko-B missile without its fins (its character, not its
-proportions): a full, convex dielectric nose radome to a point, a straight equipment section whose sides carry two
-AESA arrays each (flush dielectric windows over an even grid of radiating tiles with gold-tinted elements, drawn into
+proportions): a full, convex dielectric nose radome to a point, a straight equipment section whose lower half carries
+recessed AESA arrays (flush glass over an even grid of radiating tiles with gold-tinted elements, drawn into
 the maps), and a gentle taper into a short boat-tail that ends in a flat, cut-off aft radome, with blade antennas, on a
 clean round section. It has no fins and no turbine, and is carried on
-a swept pylon that comes with the pod, its top following the wing's lower skin, pressed 4 mm in, clear below the
+two swept pylons that come with the pod, their tops following the wing's lower skin, pressed 4 mm in, clear below the
 telescoping stages. Panel lines are in the normal and occlusion maps. The pod's
 frame is the hardpoint's: the origin is HARDPOINT_L, 0.28 m under the lower skin on the pylon's centreline, +X out of
 the left wing, -Y forward, +Z up. The design is symmetric about its vertical plane, so the right wing carries the
@@ -19,7 +19,7 @@ The pod is checked against the airframe's own export (art/export: wing_outer_L, 
 lower half with their pivots in blockout.json), not a blend, and the hardpoint is stored on the pod as hardpoint_unity (the left
 wing's, in the aircraft's Unity frame; the right wing mirrors it). CenturionAuthor places both hardpoints from it. The
 script checks that the body clears the wing and the strut, that the aileron's lower half clears it at full deflection
-plus full split, and the pylon's top lands on the wing's lower skin.
+plus full split, and both pylons land on the wing's lower skin.
 
   blender --background --factory-startup --python art/blender/wing_pod.py -- [--out DIR] [--no-render]
 
@@ -74,12 +74,8 @@ STATIONS = (0.0, 0.04, 0.12, 0.25, 0.45, 0.7, 1.0, 1.35, 1.75, 2.1, 2.5, 3.0, 4.
 BLADES = [{"s": 1.95, "chord": 0.42, "tip_chord": 0.2, "height": 0.28, "sweep": 0.2, "t": 0.035},
           {"s": 6.35, "chord": 0.36, "tip_chord": 0.18, "height": 0.22, "sweep": 0.18, "t": 0.035}]
 PANEL_SEAMS_S = (1.75, 2.1, 4.325, 6.5, 7.55)  # circumferential panel lines
-# The side arrays: two windows a side, centred on the body's horizontal plane. Each window's edges lie on ring and
-# station lines (5 of the 48 ring segments up and down, stations 2.5 to 4.15 and 4.5 to 6.15), and every window maps
-# onto the same AESA region of the maps, a pixel-exact grid of AESA_COLS by AESA_ROWS square cells (0.137 m), so all
-# four show one even grid. Dark dielectric tiles with a gold-tinted metallic element each.
 AESA_SPANS = ((2.5, 4.15), (4.5, 6.15))
-AESA_HALF_DEG = 37.5
+AESA_INSET = 0.045
 AESA_COLS, AESA_ROWS, AESA_CELL_PX = 6, 12, 32
 AESA_GAP_PX, AESA_ELEMENT_PX = 3, 13
 AESA_SRGB, AESA_GAP_SRGB, AESA_ELEMENT_SRGB = (0.22, 0.23, 0.24), (0.08, 0.085, 0.09), (0.62, 0.52, 0.31)
@@ -89,7 +85,7 @@ MASS_KG = 650
 
 # The maps: four regions on one canvas. BODY is the livery-painted skin with the panel lines drawn into its normal and
 # occlusion maps (UV u round the body, v along it); DARK the dielectric radomes and blades; PLAIN the painted
-# pylon without lines; AESA the side windows' tile grid, at whole pixels so every cell is the same. PAINT_BASE and the mask follow
+# pylons without lines; AESA the windows' tile grid, at whole pixels so every cell is the same. PAINT_BASE and the mask follow
 # art/blender/awacs_mount_detail.py: near-white under the mask so the livery colour reads at its own value.
 ATLAS = 1024
 BODY, DARK, PLAIN, AESA = 0, 1, 2, 3
@@ -222,13 +218,13 @@ def lens(chord, thick, n=14):
     return [(y, x) for y, x in top] + [(y, -x) for y, x in reversed(top[1:-1])]
 
 
-def pylon_rings(top_z):
+def pylon_rings(top_z, front, back, sweep, thickness, root_extension=0.0):
     """The pylon: its root on the body's crown, its top on the wing's lower skin, top_z(x, y) in the hardpoint's frame."""
-    sec = lens(PYLON_BACK - PYLON_FRONT, PYLON_T)
-    root = [y - PYLON_SWEEP - NOSE_Y for y in (PYLON_FRONT, PYLON_BACK)]
+    sec = lens(back - front, thickness)
+    root = [y - sweep - NOSE_Y for y in (front - root_extension, back)]
     bottom = AXIS_Z + min(profile(root[0]), profile(root[1])) - 0.05
-    return [[Vector((x, PYLON_FRONT + y - PYLON_SWEEP, bottom)) for y, x in sec],
-            [Vector((x, PYLON_FRONT + y, top_z(x, PYLON_FRONT + y))) for y, x in sec]]
+    return [[Vector((x, front + y - sweep - root_extension, bottom)) for y, x in lens(back - front + root_extension, thickness)],
+            [Vector((x, front + y, top_z(x, front + y))) for y, x in sec]]
 
 
 def blade_rings(b):
@@ -271,26 +267,39 @@ def chord_uv(co):
     return (((co.y - NOSE_Y) / LENGTH) % 1.0, 0.5 + 0.5 * math.tanh(co.z - AXIS_Z))
 
 
-def aesa_windows(faces, uv, cls_layer):
-    """Re-map the body faces inside each side window onto the AESA region: across the window by angle round the axis,
-    along it by station, so every window shows the same whole grid."""
+def aesa_windows(bm, faces, uv):
+    """Keep the covers flush and recess the tiles radially, with a dark reveal around each window."""
     u0, u1, v0, v1 = REGION[AESA]
+    windows = []
     for f in faces:
         c = f.calc_center_median()
-        side = 1.0 if c.x > 0 else -1.0
         s = c.y - NOSE_Y
         span = next(((sa, sb) for sa, sb in AESA_SPANS if sa < s < sb), None)
-        if span is None or abs(math.degrees(math.atan2(c.z - AXIS_Z, side * c.x))) > AESA_HALF_DEG:
+        if span is None or c.z > AXIS_Z:
             continue
+        windows.append(f)
         for l in f.loops:
-            a = math.degrees(math.atan2(l.vert.co.z - AXIS_Z, side * l.vert.co.x))
-            across = (a + AESA_HALF_DEG) / (2 * AESA_HALF_DEG)
+            across = math.atan2(abs(l.vert.co.x), AXIS_Z - l.vert.co.z) / (math.pi / 2)
             along = (l.vert.co.y - NOSE_Y - span[0]) / (span[1] - span[0])
             l[uv].uv = (u0 + (u1 - u0) * across, v0 + (v1 - v0) * along)
-        f[cls_layer] = AESA
+        f[bm.faces.layers.int["cls"]] = AESA
+    covers = bmesh.ops.duplicate(bm, geom=windows)["geom"]
+    for f in covers:
+        if isinstance(f, bmesh.types.BMFace):
+            f.material_index = 1
+    edges = list(dict.fromkeys(e for f in windows for e in f.edges))
+    inset = bmesh.ops.extrude_face_region(bm, geom=windows + edges)["geom"]
+    for v in inset:
+        if isinstance(v, bmesh.types.BMVert):
+            v.co -= Vector((v.co.x, 0, v.co.z - AXIS_Z)).normalized() * AESA_INSET
+    for f in {f for v in inset if isinstance(v, bmesh.types.BMVert) for f in v.link_faces}:
+        if f not in inset:
+            f[bm.faces.layers.int["cls"]] = DARK
+            for l in f.loops:
+                l[uv].uv = (0.75, 0.25)
 
 
-def build_pod(coll, colliders, mat, pylon_top):
+def build_pod(coll, colliders, mat, pylons):
     bm = bmesh.new()
     uv = bm.loops.layers.uv.new("UVMap")
     bm.faces.layers.int.new("cls")
@@ -302,9 +311,10 @@ def build_pod(coll, colliders, mat, pylon_top):
         return DARK if mid < NOSE_RADOME or mid > TAIL_RADOME else BODY
 
     body_faces = add_loft(bm, uv, [r for _, r in rings], body_cls, body_uv)
-    aesa_windows(body_faces, uv, bm.faces.layers.int["cls"])
+    aesa_windows(bm, body_faces, uv)
     pieces = {"body": body_faces}
-    pieces["pylon"] = add_loft(bm, uv, pylon_rings(pylon_top), lambda i: PLAIN, chord_uv)
+    for pylon in pylons:
+        add_loft(bm, uv, pylon, lambda i: PLAIN, chord_uv)
     pieces["blades"] = []
     for b in BLADES:
         pieces["blades"] += add_loft(bm, uv, blade_rings(b), lambda i: DARK, chord_uv)
@@ -316,6 +326,7 @@ def build_pod(coll, colliders, mat, pylon_top):
     for p in me.polygons:
         p.use_smooth = True
     me.materials.append(mat)
+    me.materials.append(bpy.data.materials.new("pod_glass"))
     if "cls" in me.attributes:
         me.attributes.remove(me.attributes["cls"])
     pod = bpy.data.objects.new("wing_pod", me)
@@ -498,17 +509,20 @@ def main():
     colliders = bpy.data.collections.new("Colliders")
     coll.children.link(colliders)
     coll.children.link(bpy.data.collections.new("LOD1"))  # empty: like the stock pod, it draws at one detail level
-    pod, cls = build_pod(coll, colliders, mat, pylon_top)
+    pylons = [pylon_rings(pylon_top, PYLON_FRONT, PYLON_BACK, PYLON_SWEEP, PYLON_T),
+              pylon_rings(pylon_top, 1.96, 2.21, -0.32, 0.12, root_extension=0.20)]
+    pod, cls = build_pod(coll, colliders, mat, pylons)
     pod["hardpoint_unity"] = to_unity(H)
     bpy.context.view_layer.update()
 
     tree, verts = body_tree()
     report = {
         "hardpoint_left": {"blender": [round(c, 4) for c in H], "unity": to_unity(H)},
-        "wing_lower_skin_over_pylon_m": [round(v, 3) for v in wing_lower], "pylon_top_m": [round(min(v.z for v in pylon_rings(pylon_top)[1]), 3), round(max(v.z for v in pylon_rings(pylon_top)[1]), 3)],
+        "wing_lower_skin_over_pylon_m": [round(v, 3) for v in wing_lower],
+        "pylon_top_m": [[round(min(v.z for v in top), 3), round(max(v.z for v in top), 3)] for _, top in pylons],
         "stage_lowest_near_pylon_m": stages,
         "body_to_wing_m": gap(tree, wing), "body_to_strut_m": gap(tree, strut),
-        "aileron_lower_half_clearance_m": {str(k): v for k, v in aileron_clearance(tree, half, hinge, axis).items()},
+        "aileron_lower_half_clearance_m": {str(k): v for k, v in aileron_clearance(bvh(pod), half, hinge, axis).items()},
         "length_m": round(float(verts[:, 1].max() - verts[:, 1].min()), 3), "diameter_m": 2 * R,
         "below_fairing_m": round(-(AXIS_Z - R), 3), "bottom_above_ground_m": round(H.z + AXIS_Z - R, 3),
         "tris": sum(len(p.vertices) - 2 for p in pod.data.polygons), "mass_kg": MASS_KG,

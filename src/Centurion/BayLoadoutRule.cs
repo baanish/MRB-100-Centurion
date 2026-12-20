@@ -18,7 +18,11 @@ static class BayLoadoutRule
 
     /// <summary>The wing jamming pods' WeaponMount.jsonKey (CenturionAuthor.WingPodKey); never changes after release.</summary>
     internal const string WingPodKey = "baanish_centurion_wing_pods";
-    const int WingPodSet = 4;
+    internal const int WingPodSet = 4;
+
+    internal static bool IsWingPod(JammingPod pod) => pod.info != null && pod.attachedUnit is Aircraft aircraft
+        && CenturionSystems.IsCenturion(aircraft.definition) && aircraft.loadout != null && aircraft.loadout.mounts.Count > WingPodSet
+        && aircraft.loadout.mounts[WingPodSet].WeaponMount?.info == pod.info;
 
     // The wing pods come only with the AWACS radome (owner, 2026-12-18). The loadout screen greys out a set this
     // answers true for and empties it (WeaponSelector.SetInteractable), and the server's loadout check refuses it

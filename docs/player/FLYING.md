@@ -76,7 +76,7 @@ All three radars share the stock radar toggle and run simultaneously when fitted
 
 ## Laser C-RAM and capacitor
 
-The tail cone carries a removable 400 kW laser effective out to 30 km within 80 degrees of straight aft. It shares a 2,000 kJ capacitor with the radars and built-in ECM. Both healthy engines recharge the capacitor from 50 kW at idle up to 150 kW at full RPM, so continuous firing drains it faster than the engines can refill it.
+The tail cone carries a removable 400 kW laser effective out to 30 km within 80 degrees of straight aft. It shares a 2,000 kJ capacitor (3,000 kJ with Wing Jamming Pods) with the radars and built-in ECM. Both healthy engines recharge the capacitor from 50 kW at idle up to 150 kW at full RPM, so continuous firing drains it faster than the engines can refill it.
 
 - **Automatic defence.** Leave any other weapon selected and the laser defends automatically, engaging tracked hostile missiles aimed at you, aimed at friendlies, or flying without a target. It never shoots at aircraft or ground units on its own. Setting `Cram.CoverEscorts = false` limits it to missiles aimed at you and untargeted missiles (keep this setting identical across a multiplayer lobby).
 - **Manual aim.** Select the laser station to aim with your view or lock a designated target of any kind within the aft cone, then hold the trigger. Automatic defence pauses while the station is selected. Pick another weapon to hand it back. If both bays are empty, the laser stays automatic until you hold the trigger to aim it manually, and returns to automatic defence when you release. Watch your line of fire, because the beam hits friendlies too.
@@ -134,7 +134,9 @@ With the AWACS beam mounted, aft bay counts are always zero, and ARAD-116s mount
 
 ### Wing jamming pods
 
-With the AWACS beam on the dorsal station, the loadout screen also offers Wing Jamming Pods: one large pod under each wing near the tip, where the wing strut meets it, both or neither. Each jams one designated radar while you hold the trigger with their station selected, as a stock Radar Jamming Pod does (falling off to nothing at 80 km); designate two targets and each pod takes one. Without the beam the pods' slot is closed and empty. Each pod draws 70 kW from the capacitor while it jams. With the radars on, the pair alone comes about 41 kW short of the generators at full RPM: the pods jam at full strength for about 18 seconds, then the charge settles near 47% and they jam at about 79%. With the AWACS radar off they hold full strength at full RPM. At idle they run the capacitor down within seconds, the built-in ECM on as well costs every jammer more, and the jamming weakens as the charge falls.
+Fit the AWACS beam to unlock the Wing Jamming Pods. Select their station, designate up to four radars within 70 km and hold fire. Each pod can jam two radars.
+
+The pair raises capacitor capacity from 2,000 to 3,000 kJ. Each distinct target draws 70 kW. With all radars on at full RPM, one target runs indefinitely. Two, three or four targets get about 43, 16 or 10 seconds at full strength before jamming weakens.
 
 ## Weapon pack racks
 

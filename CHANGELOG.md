@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.0 (pre-release), 2026-12-19
+## 0.4.0 (pre-release), 2026-12-20
 
 ### Compatibility
 
@@ -8,7 +8,8 @@
 
 ### Weapons
 
-- With the AWACS radome fitted, the Centurion can carry a pair of wing jamming pods, one under each wing. Designate two targets and each pod jams one, out to 70 km.
+- Fit the AWACS beam to carry two Wing Jamming Pods. Together they can jam up to four radars within 70 km, including ground radar stations. Each distinct target draws 70 kW, even if you designate fewer targets than the pods can handle. The pair adds 1,000 kJ to the capacitor.
+- Fixed the tail laser firing without damaging incoming missiles on 0.35.2.
 - Each bay can carry one Q-4D Hammerhead drone, A2A or A2G, folded on the C-75 Mercator's drone mount. Firing the station lowers it from the bay; it then flies on its own under the game's AI, clear of the Centurion. AI-flown Centurions don't carry drones. Tested in single player on 0.35 only.
 
 ### Flight
@@ -33,6 +34,9 @@
 
 ### Exterior
 
+- The wing pods sit flush against their mounts, with recessed arrays behind tinted glass and a new loadout icon.
+- The ends of the AWACS beam are open so you can see the recessed tips.
+- The refuelling port and its guide lines now face the tanker. Aerial refuelling is still cosmetic.
 - The outer strut blends into the wing's lower skin instead of ending in a pod.
 
 ### Liveries

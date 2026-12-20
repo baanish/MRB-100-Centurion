@@ -107,7 +107,7 @@ In missions that allow event content, the older 0.1.3 rack sizes are still avail
 
 If you also have the Aryx Weaponry Pack, Meridian Works or the Baanish Armory installed, the bays offer Centurion-sized racks for their weapons automatically. The Armory adds its Eyeball-XL (4, 8 or 16 in the forward bay, as the ARAD-116) and its three LRMC carriers (4 a bay). Nothing from any pack ships with this mod, and everyone in a multiplayer lobby needs the same packs.
 
-The Centurion carries no air-to-air missiles. With the AWACS beam fitted it can also carry a pair of Wing Jamming Pods, one under each wing, which jam targeted radars as the stock Radar Jamming Pod does. Its built-in ECM is strictly defensive.
+The Centurion carries no air-to-air missiles. Fit the AWACS beam to carry a pair of Wing Jamming Pods. Each pod can jam two radars within 70 km, including ground radar stations. Each distinct target draws 70 kW. Built-in ECM is strictly defensive.
 
 ### Bay cook-off
 
@@ -128,7 +128,7 @@ Fit the 6 t dorsal radar beam to turn the Centurion into an airborne radar platf
 
 ## Laser C-RAM
 
-The tail cone houses a 350 kW defensive laser with a 25 km range and an 80-degree aft cone. It draws from a 2,000 kJ capacitor charged by the engines, shared with the radars and built-in ECM.
+The tail cone houses a 400 kW defensive laser with a 30 km range and an 80-degree aft cone. It shares a 2,000 kJ capacitor with the radars and built-in ECM. Fitting the Wing Jamming Pods raises capacity to 3,000 kJ.
 
 - **Automatic defence.** Whenever another weapon is selected, the laser automatically engages tracked hostile missiles aimed at you, aimed at friendlies, or flying untargeted. It never fires on aircraft or ground units on its own.
 - **Manual aim.** Select the laser station to aim it yourself with your view or on a designated target (aircraft and ground units included). It burns whatever sits first along the beam, friendlies included, and pauses automatic defence while selected. It is a defensive laser: it burns through a missile in a second or two, but an aircraft takes a long, steady burn. Switch back to another weapon to return it to automatic mode. If both bays are empty, the laser defends automatically until you hold the trigger to aim it, then resumes automatic defence when you let go.
@@ -181,7 +181,7 @@ Pre-release builds on the [Releases page](https://github.com/baanish/MRB-100-Cen
 - **Multiplayer requirements.** Every player in a lobby needs the mod, Blueprinter enabled, and the same weapon packs if any are installed.
 - **Dedicated server manual laser aim.** Select a target before firing the laser manually on a dedicated server. Free aim with no target selected may not match where the server applies damage.
 - **Avoid 4x time acceleration while manoeuvring.** High time compression can cause load spikes that tear off the outer wing stages.
-- **Game version.** Built for Nuclear Option 0.35.2. Tested in single player; multiplayer, AI-flown Centurions, engine sounds, mission resupply and bay cook-off are not yet tested on this game version.
+- **Game version.** Built for Nuclear Option 0.35.2. Tested in single player; multiplayer, AI-flown Centurions, mission resupply and bay cook-off are not yet tested on this game version.
 
 See [known issues](docs/player/KNOWN-ISSUES.md) for the full list and bug-reporting instructions, or open a report on [GitHub issues](https://github.com/baanish/MRB-100-Centurion/issues) with your game version, mod version, other mods, reproduction steps and `BepInEx/LogOutput.log`.
 

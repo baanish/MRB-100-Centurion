@@ -118,6 +118,7 @@ namespace Centurion.Editor
                 Set(laser, "attachedUnit", (Object)null);
                 var laserSo = new SerializedObject(laser);
                 Num(laserSo, "power", CramPowerKw);
+                Num(laserSo, "minCharge", 1f);
                 Num(laserSo, "maxAngle", 60);
                 Num(laserSo, "fireDamage", CramBeamDamage);
                 Num(laserSo, "blastDamage", 0);

@@ -9,10 +9,8 @@ namespace Centurion;
 
 /// <summary>
 /// The wing jamming pods in the readout: how many are fitted and emitting, the jam ticks and amount they have put on
-/// targets, each pod's own target, ticks and amount (the stock WeaponStation.SetStationTargets hands the station's
-/// pods the target list round-robin, so two designated targets get one pod each), and the mean cost of a pod's own
-/// physics step (the stock JammingPod.FixedUpdate, which runs only while the trigger is held). The mod adds no
-/// per-step code of its own for the pods.
+/// targets, each pod's primary target, ticks and amount, and the mean cost of an emitter's
+/// physics step (JammingPod.FixedUpdate, which runs only while the trigger is held).
 /// </summary>
 static class WingPodReadout
 {
@@ -45,13 +43,9 @@ static class WingPodReadout
             postfix: AccessTools.Method(typeof(WingPodReadout), nameof(AfterJam)), diagnostic: true),
     };
 
-    static bool IsWingPod(JammingPod pod) => pod.info != null && pod.attachedUnit is Aircraft aircraft
-        && CenturionSystems.IsCenturion(aircraft.definition) && aircraft.loadout != null && aircraft.loadout.mounts.Count > WingPodSet
-        && aircraft.loadout.mounts[WingPodSet].WeaponMount?.info == pod.info;
-
     static void BeforePodStep(JammingPod __instance, out long __state)
     {
-        stepping = IsWingPod(__instance) ? __instance : null;
+        stepping = BayLoadoutRule.IsWingPod(__instance) ? __instance : null;
         __state = Stopwatch.GetTimestamp();
     }
 
@@ -95,18 +89,26 @@ static class WingPodReadout
         int pods = 0, emitting = 0;
         var targets = new HashSet<Unit>();
         foreach (Hardpoint hardpoint in sets[WingPodSet].hardpoints)
-            foreach (JammingPod pod in hardpoint.transform.GetComponentsInChildren<JammingPod>())
+        {
+            var faces = hardpoint.transform.GetComponentsInChildren<JammingPod>();
+            if (faces.Length == 0) continue;
+            int jams = 0;
+            float amount = 0f;
+            bool active = false;
+            foreach (JammingPod pod in faces)
             {
-                if (pod.enabled) emitting++;
+                active |= pod.enabled && pod.GetTarget() != null;
                 if (pod.GetTarget() is Unit target) targets.Add(target);
-                if (pods < 2 && PodTallies.TryGetValue(pod, out PodTally p))
-                {
-                    state[$"wing_pod{pods}_target"] = p.Target;
-                    state[$"wing_pod{pods}_jams"] = p.Jams;
-                    state[$"wing_pod{pods}_jam_amount"] = AircraftReadout.Round(p.JamAmount);
-                }
-                pods++;
+                if (!PodTallies.TryGetValue(pod, out PodTally p)) continue;
+                if (pod == faces[0]) state[$"wing_pod{pods}_target"] = p.Target;
+                jams += p.Jams;
+                amount += p.JamAmount;
             }
+            if (active) emitting++;
+            state[$"wing_pod{pods}_jams"] = jams;
+            state[$"wing_pod{pods}_jam_amount"] = AircraftReadout.Round(amount);
+            pods++;
+        }
         state["wing_pods"] = pods;
         state["wing_pods_emitting"] = emitting;
         state["wing_pod_targets"] = targets.Count;

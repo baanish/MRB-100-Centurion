@@ -37,7 +37,7 @@ public sealed class CenturionPlugin : BaseUnityPlugin
     /// </summary>
     static readonly PatchTarget[] PatchTargets = TelescopeController.PatchTargets.Concat(SurfaceRules.PatchTargets).Concat(SpanGauge.PatchTargets)
         .Concat(CenturionSystems.PatchTargets).Concat(RadarSuite.PatchTargets).Concat(CramPatches.PatchTargets).Concat(MissileJamming.PatchTargets)
-        .Concat(CenturionAwacsState.PatchTargets).Concat(AiAirfieldRules.PatchTargets).Concat(BayLoadoutRule.PatchTargets)
+        .Concat(CenturionAwacsState.PatchTargets).Concat(AiAirfieldRules.PatchTargets).Concat(BayLoadoutRule.PatchTargets).Concat(WingPodSight.PatchTargets)
         .Concat(OwnerState.PatchTargets).Concat(StartupHold.PatchTargets).Concat(BombRelease.PatchTargets)
         .Concat(AiCramHold.PatchTargets).Concat(AiBombExtend.PatchTargets)
         .Concat(AiHighStrike.PatchTargets).Concat(StockMissionSupply.PatchTargets)

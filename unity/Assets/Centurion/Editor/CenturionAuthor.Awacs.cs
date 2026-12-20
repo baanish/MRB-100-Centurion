@@ -62,7 +62,9 @@ namespace Centurion.Editor
                 { "aircraft_structure", Load<Material>(SlotMaterials["aircraft_structure"]) },
                 { "LOD", Load<Material>(SlotMaterials["LOD"]) },
             };
-            var prefab = AuthorAwacsPrefab(mount, ImportBlockout(mount, slots, AwacsExportFolder, AwacsBlockoutFolder));
+            var meshes = ImportBlockout(mount, slots, AwacsExportFolder, AwacsBlockoutFolder);
+            OpenBeamEnds(meshes["awacs_beam"]);
+            var prefab = AuthorAwacsPrefab(mount, meshes);
 
             // Cloned from stock Radome: no effectiveness, energy 1 (MonoBehaviour/Radome.asset:17-21, 60).
             var info = Object.Instantiate(Load<Object>(Stock + "MonoBehaviour/Radome_PLACEHOLDER.asset"));
@@ -93,6 +95,25 @@ namespace Centurion.Editor
             so.ApplyModifiedPropertiesWithoutUndo();
             Debug.Log("[Centurion] AWACS mount: " + AwacsPrefabPath + " from " + mount.SourceBlend);
             return SaveAsset(weaponMount, AwacsMountPath);
+        }
+
+        private static void OpenBeamEnds(PartMeshes beam)
+        {
+            var sleeve = Object.Instantiate(beam.Render);
+            sleeve.name = "awacs_beam_sleeve";
+            var vertices = sleeve.vertices;
+            var halfLength = beam.Shape.bounds.extents.z;
+            bool OnCap(int index, float z) => Mathf.Approximately(vertices[index].z, z);
+            for (var slot = 0; slot < sleeve.subMeshCount; slot++)
+            {
+                var triangles = new List<int>(sleeve.GetTriangles(slot));
+                foreach (var z in new[] { -halfLength, halfLength })
+                    for (var i = triangles.Count - 3; i >= 0; i -= 3)
+                        if (OnCap(triangles[i], z) && OnCap(triangles[i + 1], z) && OnCap(triangles[i + 2], z))
+                            triangles.RemoveRange(i, 3);
+                sleeve.SetTriangles(triangles, slot, false);
+            }
+            beam.Render = SaveMesh(sleeve);
         }
 
         // The mount's paint: its own baked maps (art/blender/awacs_mount_detail.py) on the stock ColorableAttachment shader,
@@ -243,6 +264,18 @@ namespace Centurion.Editor
             var beam = (GameObject)Object.Instantiate(prefab, FindDeep(b.Root.transform, "hardpoint_dorsal"), false);
             try
             {
+                var sleeve = FindDeep(beam.transform, "awacs_beam").GetComponent<MeshFilter>().sharedMesh;
+                var vertices = sleeve.vertices;
+                var triangles = sleeve.triangles;
+                foreach (var height in new[] { 0.2f, 0.8f, 1.5f })
+                {
+                    var start = new Vector3(0, height, sleeve.bounds.min.z - 0.01f);
+                    var end = new Vector3(0, height, sleeve.bounds.max.z + 0.01f);
+                    for (var i = 0; i < triangles.Length; i += 3)
+                        if (SegmentHitsTriangle(start, end, vertices[triangles[i]], vertices[triangles[i + 1]], vertices[triangles[i + 2]]))
+                            throw new InvalidDataException($"AWACS beam: sleeve blocks the sliding ends at height {height} m.");
+                }
+                b.Report.Add("AWACS beam: both sleeve ends open at 0.2, 0.8 and 1.5 m.");
                 var aeroType = GameType("AeroPart");
                 // Every moving piece rides on the lower mast stage; the base's hulls stay in the well.
                 var mine = FindDeep(beam.transform, "awacs_mast_1").GetComponentsInChildren<Collider>(true);

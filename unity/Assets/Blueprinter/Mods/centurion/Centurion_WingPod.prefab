@@ -31,6 +31,37 @@ Transform:
   m_Children: []
   m_Father: {fileID: 3145138752837503171}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &3343886078494744852
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2135411313152206050}
+  m_Layer: 0
+  m_Name: transmitter(Clone)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2135411313152206050
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3343886078494744852}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: -1.05, z: 2.21}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3145138752837503171}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &5979694446861428219
 GameObject:
   m_ObjectHideFlags: 0
@@ -92,6 +123,7 @@ GameObject:
   - component: {fileID: 6763575954562392278}
   - component: {fileID: 8135141920230815177}
   - component: {fileID: 3869831626124977964}
+  - component: {fileID: 6221637578341075281}
   m_Layer: 0
   m_Name: pod
   m_TagString: Untagged
@@ -113,6 +145,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 7397265689201196813}
+  - {fileID: 2135411313152206050}
   m_Father: {fileID: 6517112989509456843}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &1652876347405831657
@@ -149,6 +182,7 @@ MeshRenderer:
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 938062ee9968a9e47982f5b28d7fb9c5, type: 2}
+  - {fileID: 2100000, guid: cce3b1ec43a875549b8c46eff61e3e80, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -240,3 +274,49 @@ MonoBehaviour:
     m_PostInfinity: 2
     m_RotationOrder: 4
   directionTransform: {fileID: 7397265689201196813}
+--- !u!114 &6221637578341075281
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9033085184723809974}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1480776685, guid: 06dd3d5416bf43ea368cc39ff96e6d5a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  attachedUnit: {fileID: 0}
+  info: {fileID: 11400000, guid: fccf07853dc972e45a003a7e2ea82078, type: 2}
+  ammo: 1
+  priority: 1
+  Rearmable: 1
+  RequestRearmLevel: 0.5
+  Safety: 0
+  power: 70
+  effectiveness: 1
+  rangeFalloff:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0.000000361821
+      outSlope: 0.000000361821
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0.023735987
+    - serializedVersion: 3
+      time: 112000
+      value: 0
+      inSlope: -0.000001266854
+      outSlope: -0.000001266854
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.03068672
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  directionTransform: {fileID: 2135411313152206050}

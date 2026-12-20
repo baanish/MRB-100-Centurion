@@ -88,10 +88,10 @@ BAY_K = (25, 39)  # hull columns moved onto the bay doors' hinge lines (141 deg)
 BAY_FRAMES = (9.8, 11.0, 12.2, 13.4, 14.6, 15.8)  # the bay doors' rib stations
 DOOR_SEAM = 0.35  # degrees between the two bay doors' inner edges where they meet on the keel line (1.7 cm)
 # The refuelling receptacle's open slipway, dorsal behind the flight deck (cosmetic, docs/SPEC.md): stations, the ring
-# columns its walls stand on, and its depth at its forward and aft ends, so the floor ramps down from the aft lip to
-# the receptacle in the forward wall, which faces up and aft toward a tanker's boom
+# columns its walls stand on, and its depth at its forward and aft ends, so the floor ramps down from the forward lip
+# to the receptacle in the aft wall, which faces up and forward toward a tanker's boom (the tanker flies ahead and above)
 RECEPTACLE_S, RECEPTACLE_K = (7.3, 8.5), (-1, 1)
-RECEPTACLE_DEPTH = (0.22, 0.04)
+RECEPTACLE_DEPTH = (0.04, 0.22)
 SLIPWAY_LINING_MARGIN = 0.3  # m round the slipway clear of lining: more than the pass's 0.18 m press toward the axis
 # The forward bay door (stations, angles), +X side: the blockout's, its free edge carried on to the keel line, where the
 # doors close against each other. A keel strip between them crossed the open bay as a beam (owner, 2026-10-15).
@@ -424,15 +424,15 @@ RECEPTACLE_PROFILE = ((0.0, -0.08), (0.1, -0.08), (0.1, 0.03), (0.125, 0.05), (0
 
 
 def receptacle(bl, surf, p, slots):
-    """The refuelling receptacle, one closed machined fitting (RECEPTACLE_PROFILE) seated at the forward end of the
-    slipway, its axis up and aft toward a tanker's boom, with the slipway floodlight behind. The body's lining and
+    """The refuelling receptacle, one closed machined fitting (RECEPTACLE_PROFILE) seated at the aft end of the
+    slipway, its axis up and forward toward a tanker's boom, with the slipway floodlight behind. The body's lining and
     structure, 20 mm under the skin, crossed the slipway as sheets seen edge on: what of them stands in the slipway's
     air goes."""
     SKIN, STRUCT, GLASS, MECH, LIGHT, WHITE, FORMATION = slots
-    s = RECEPTACLE_S[0] + 0.16
+    s = RECEPTACLE_S[1] - 0.16
     n = surf.normal(s, 0.0)
-    floor = surf.point(s, 0.0) - n * (RECEPTACLE_DEPTH[0] - 0.03)
-    axis = (n * 0.8 + Vector((0, 1, 0)) * 0.6).normalized()
+    floor = surf.point(s, 0.0) - n * (RECEPTACLE_DEPTH[1] - 0.03)
+    axis = (n * 0.8 + Vector((0, -1, 0)) * 0.6).normalized()
     sf.revolve_axis(p, RECEPTACLE_PROFILE, floor, axis, 24, STRUCT)  # the stock mechanical sheet: machined dark metal
     lift_light(p, surf, RECEPTACLE_S[1] + 0.25, 0.0, slots, WHITE, r=0.06)
 
@@ -759,7 +759,7 @@ def paint(cv, text_mask):
     dash = ((s - s0) % 0.32) < 0.2
     cv.paint(cv.colour_line(np.abs(ua - g), 0.025) * H * dash * (s > s0) * (s < s1), rgb=WALK)
     # receptacle: a crisp dark seal on the slipway's lip with a fastener row outside it, the slipway in dark metal that
-    # keeps its form in the AO, and white lead-in lines opening aft, toward the tanker's boom
+    # keeps its form in the AO, and white lead-in lines opening forward, toward the tanker's boom
     v = float(c.arc_at(RECEPTACLE_S[0], sf.ring_deg(RECEPTACLE_K[1])))
     lip = rrect_sdf(s, arc, RECEPTACLE_S[0], RECEPTACLE_S[1], -v, v, 0.0)
     cv.paint(cv.coverage(np.abs(lip), 0.02) * H, rgb=DARK, smooth=0.3)
@@ -768,7 +768,7 @@ def paint(cv, text_mask):
     cv.paint(cv.on(INTERIOR) * slip, rgb=(0.2, 0.205, 0.21), smooth=0.45, metal=0.6)
     v += 0.1
     for side in (1, -1):
-        d, _ = seg_dist(s, arc, (RECEPTACLE_S[1] + 0.15, side * (v - 0.04)), (RECEPTACLE_S[1] + 1.05, side * (v + 0.42)))
+        d, _ = seg_dist(s, arc, (RECEPTACLE_S[0] - 0.15, side * (v - 0.04)), (RECEPTACLE_S[0] - 1.05, side * (v + 0.42)))
         cv.paint(cv.coverage(d, 0.04) * H, rgb=STENCIL)
     # the centre line stops 0.1 m short of the dorsal UHF blade's root (its leading edge half a root chord ahead)
     uhf_s, _, _, uhf_chord = BLADES[0][:4]

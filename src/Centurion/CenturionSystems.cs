@@ -59,11 +59,13 @@ sealed class CenturionSystems : MonoBehaviour
         if (!__instance.TryGetComponent(out CenturionSystems systems))
         {
             systems = __instance.gameObject.AddComponent<CenturionSystems>();
+            __instance.weaponManager.OnWeaponsLoaded += systems.BindWingPodCapacitor;
         }
 
         // BayCookoff registers its damage marker in its Awake, so its place among the adds sets the marker's index, which
         // must be the same on every peer: keep it last, as every peer adds them here in this order.
         systems.Aircraft = __instance;
+        systems.BindWingPodCapacitor();
         systems.Telescope = __instance.GetComponent<TelescopeController>();
         systems.Owner = AddIfMissing<OwnerState>(__instance);
         systems.Radar = AddIfMissing<RadarSuite>(__instance);
@@ -82,9 +84,23 @@ sealed class CenturionSystems : MonoBehaviour
     static T AddIfMissing<T>(Aircraft aircraft) where T : MonoBehaviour =>
         aircraft.TryGetComponent(out T existing) ? existing : aircraft.gameObject.AddComponent<T>();
 
+    bool wingPodCapacitor;
+
+    void BindWingPodCapacitor()
+    {
+        var sets = Aircraft.weaponManager.hardpointSets;
+        bool fitted = sets.Length > BayLoadoutRule.WingPodSet
+            && sets[BayLoadoutRule.WingPodSet].mount.WeaponMount?.jsonKey == BayLoadoutRule.WingPodKey;
+        if (fitted == wingPodCapacitor) return;
+        Aircraft.GetPowerSupply().ModifyCapacitance(fitted ? 1000f : -1000f);
+        wingPodCapacitor = fitted;
+    }
+
     void OnDestroy()
     {
         Live.Remove(Aircraft);
         SurfaceRules.Forget(Aircraft);
+        if (Aircraft != null && Aircraft.weaponManager != null)
+            Aircraft.weaponManager.OnWeaponsLoaded -= BindWingPodCapacitor;
     }
 }
