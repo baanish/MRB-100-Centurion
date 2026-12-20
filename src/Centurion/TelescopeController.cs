@@ -23,6 +23,18 @@ namespace Centurion;
 sealed class TelescopeController : MonoBehaviour, IWingAngleGauge
 {
     const float TravelS = 8f;
+    // The flex hinge's spring, fully extended: the game's stock one (100 times the joint's solver iterations, CenturionAuthor's
+    // FlexSolverIterations) times this. On the stock spring the stage's washout and weight swung it stop to stop: on the
+    // down stop in level flight past 170 m/s, on the up stop past about 2 g, and from one to the other in 0.3 s in a pull or
+    // a full roll, with a g spike at each stop. Ten times stiffer, the bend grows with load and stays off both stops in
+    // level flight from 80 to 250 m/s, in pulls to 3.5 g and in full rolls at 150 and 210 m/s.
+    const float FlexStiffening = 10f;
+    // The flex hinge's spring stiffens as 1 / extension as the stage nests (NestedSpring), floored here: 10 times retracted.
+    const float MinFlexExtension = 0.1f;
+    // The flex hinge's travel from the straight wing, the wing's structural stops. Stage 1 carries the run-out's area at an
+    // incidence tuned for the rigid aircraft's trim, so with the flaps down on the takeoff roll and climb-out it pushes down
+    // hard: unstopped on the stock spring, the tips bent 59 deg down 90 m up (run 20261217-103335). 10 deg up is a 4 m tip rise.
+    const float FlexDownDeg = 3f, FlexUpDeg = 10f;
     // Step 6's ratio of game to geometric area on the 2x span (150 to 40 m2, so 266 to stage 1 and 2's 71 m2 of run-out a side):
     // the 199 t extended aircraft lifts off at 6.4 deg (docs/M2-DESIGN.md, step 6.1).
     const float StageAreaM2 = 266f;
@@ -158,7 +170,14 @@ sealed class TelescopeController : MonoBehaviour, IWingAngleGauge
         /// <summary>That side's wing root, whose loss takes the whole wing (<see cref="OneStage1Lost"/>); null if absent.</summary>
         public AeroPart? Root;
         public Vector3 Retracted, Extended;
-        public ConfigurableJoint? Slider;
+        /// <summary>The joint the stage slides on: the stock flex hinge on stage 1, a locked ConfigurableJoint on stage 2.</summary>
+        public Joint? Slider;
+        /// <summary>
+        /// The flex hinge's anchor in the stage's own frame, the point that sits at the outer wing's tip (CenturionAuthor's
+        /// "_hinge" marker) at full extension, and its stock spring; null for a locked slider.
+        /// </summary>
+        public Vector3? Hinge;
+        public JointSpring Spring;
         /// <summary>The position last written to the stage's pose and slider; NaN after a physics mode change, which rebuilt both.</summary>
         public Vector3 Placed = new(float.NaN, float.NaN, float.NaN);
 #if CENTURION_DEV
@@ -272,6 +291,25 @@ sealed class TelescopeController : MonoBehaviour, IWingAngleGauge
 
     /// <summary>The largest stage offset any physics step has measured on this aircraft.</summary>
     public float PeakOffset { get; private set; }
+
+    /// <summary>
+    /// How far a wingtip (stage 2's outboard end) sits above where the unbent wing would hold it, up the aircraft, m, + up:
+    /// the flex hinge's bend. NaN in merged physics or once that side's stages are off. Side 0 is the left.
+    /// </summary>
+    public float TipRise(int side)
+    {
+        Stage inner = stages[0][side], outer = stages[1][side];
+        if (aircraft.simplePhysics || inner.Part == null || outer.Part == null || inner.Part.IsDetached() || outer.Part.IsDetached()
+            || !outer.Part.TryGetComponent(out SkinnedMeshRenderer skin) || skin.sharedMesh == null)
+        {
+            return float.NaN;
+        }
+
+        Bounds bounds = skin.sharedMesh.bounds;
+        var tip = new Vector3(side == 0 ? bounds.min.x : bounds.max.x, bounds.center.y, bounds.center.z);
+        Vector3 rigid = inner.Parent.transform.TransformPoint(Commanded(inner) + Commanded(outer) + tip);
+        return Vector3.Dot(aircraft.transform.up, outer.Part.transform.TransformPoint(tip) - rigid);
+    }
 #endif
     /// <summary>
     /// The lost stages as <see cref="OwnerState"/> sends them: bit 0 stage 1 left, 1 stage 1 right, 2 stage 2 left, 3 stage 2
@@ -324,9 +362,6 @@ sealed class TelescopeController : MonoBehaviour, IWingAngleGauge
     static void AfterComplexPhysics(Aircraft __instance) => For(__instance)?.OnComplexPhysics();
 
     static void AfterSimplePhysics(Aircraft __instance) => For(__instance)?.OnSimplePhysics();
-
-    /// <summary>A stage's retracted position in the frame of the part it slides on, as authored; null for any other part.</summary>
-    public Vector3? RetractedPosition(UnitPart part) => allStages.Find(s => s.Part == part)?.Retracted;
 
     static System.Delegate FieldInPlace(FieldInfo structField, FieldInfo field, bool write)
     {
@@ -471,9 +506,10 @@ sealed class TelescopeController : MonoBehaviour, IWingAngleGauge
             Log.Warning("drag rudders off: an owner-state patch is missing (see the Harmony lines)");
         }
 
+        SeparateStageColliders();
         gameObject.AddComponent<DragRudderSplits>().Bind(aircraft, this, rollSurfaces.Where(s => s.YawSide != 0f).Select(s => (s.Part, s.YawSide)));
         WingDisplay.Attach(aircraft, this);
-        gameObject.AddComponent<WingFlex>().Bind(this);
+        WingBend.Attach(aircraft, this);
         foreach (Stage stage in stages[0]) stage.Parent.onJointBroken += ReleaseOuterWingBraces;
         foreach (Stage stage in stages[0]) stage.Part.onJointBroken += ReleaseBrokenStage;
 #if CENTURION_DEV
@@ -545,12 +581,15 @@ sealed class TelescopeController : MonoBehaviour, IWingAngleGauge
     }
 
     /// <summary>
-    /// AeroPart.CreateJoints has just given each part FixedJoints that lock the pose it was created in (AeroPart.cs:355-375).
-    /// Each stage's joint to the part it slides on becomes a ConfigurableJoint locked on all six axes whose connected anchor
-    /// is the commanded position, moved every step, so the stage is held as rigidly as a stock FixedJoint wherever it is.
-    /// It goes into the stock PartJoint, so merging destroys it (AeroPart.cs:523-529) and damage scales its break force
-    /// (AeroPart.cs:554-563). Stage 2's brace to the inner wing becomes a free ConfigurableJoint: it only keeps their nested
-    /// colliders from colliding, as a stock joint does (enableCollision false).
+    /// AeroPart.CreateJoints has just given each part FixedJoints that lock the pose it was created in, and stage 1 the game's
+    /// wing-flex HingeJoint, sprung about its forward axis at its PartJoint's anchor (AeroPart.cs:403-454). Stage 1 keeps that
+    /// hinge and slides on it: its anchor is the point on the stage that reaches the outer wing's tip at full extension, and
+    /// each slide moves the connected anchor, so the wing flexes at every extension (<see cref="NestedSpring"/>). Stage 2's joint to stage 1 becomes a
+    /// ConfigurableJoint locked on all six axes whose connected anchor is the commanded position, moved every step, so the
+    /// stage is held as rigidly as a stock FixedJoint wherever it is. Both stay in the stock PartJoint, so merging destroys
+    /// them (AeroPart.cs:523-529) and damage scales their break force (AeroPart.cs:621-628). Each brace to the inner wing
+    /// becomes a free ConfigurableJoint: it only keeps their nested colliders from colliding, as a stock joint does
+    /// (enableCollision false), and leaves the hinge free.
     /// </summary>
     void OnComplexPhysics()
     {
@@ -562,6 +601,24 @@ sealed class TelescopeController : MonoBehaviour, IWingAngleGauge
                 for (int i = 0; i < joints.Length; i++)
                 {
                     bool slider = i == 0;
+                    if (slider && joints[i].joint is HingeJoint hinge && joints[i].anchor != null)
+                    {
+                        Vector3 anchor = joints[i].anchor.localPosition - stage.Extended;
+                        hinge.autoConfigureConnectedAnchor = false;
+                        hinge.anchor = anchor;
+                        hinge.connectedAnchor = Commanded(stage) + anchor;
+                        stage.Hinge = anchor;
+                        stage.Spring = hinge.spring;
+                        hinge.spring = NestedSpring(stage.Spring);
+                        // A positive angle about the stage's forward axis lowers a left tip and raises a right one.
+                        bool left = stage.Extended.x < 0f;
+                        hinge.limits = new JointLimits { min = left ? -FlexUpDeg : -FlexDownDeg, max = left ? FlexDownDeg : FlexUpDeg };
+                        hinge.useLimits = true;
+                        stage.Slider = hinge;
+                        stage.Placed = Commanded(stage);
+                        continue;
+                    }
+
                     if (joints[i].joint != null)
                     {
                         Destroy(joints[i].joint);
@@ -598,6 +655,7 @@ sealed class TelescopeController : MonoBehaviour, IWingAngleGauge
         foreach (Stage stage in allStages)
         {
             stage.Slider = null;
+            stage.Hinge = null;
             stage.Placed = new Vector3(float.NaN, float.NaN, float.NaN);
         }
 
@@ -950,7 +1008,41 @@ sealed class TelescopeController : MonoBehaviour, IWingAngleGauge
         }
     }
 
+    /// <summary>
+    /// The stages flex on their hinge (OnComplexPhysics), which swings each one's nested end inside the wing through the
+    /// colliders of parts no joint pairs it with: the strut, the spoilers and ailerons, the flaps. Touching, they held the bend
+    /// near 1.8 deg whatever the hinge's spring, and scraped. So no stage collides with the rest of the aircraft, as a torn
+    /// one already doesn't (<see cref="ReleaseTornColliders"/>); the ground, other aircraft and weapons still hit them.
+    /// </summary>
+    void SeparateStageColliders()
+    {
+        var stageColliders = new HashSet<Collider>(allStages.SelectMany(s => s.Part.GetComponentsInChildren<Collider>(true)));
+        Collider[] airframe = aircraft.partLookup.Where(p => p != null).SelectMany(p => p.GetComponentsInChildren<Collider>(true))
+            .Where(c => !stageColliders.Contains(c)).Distinct().ToArray();
+        foreach (Collider a in stageColliders)
+        {
+            foreach (Collider b in airframe)
+            {
+                Physics.IgnoreCollision(a, b, true);
+            }
+        }
+    }
+
     Vector3 Commanded(Stage stage) => Vector3.Lerp(stage.Retracted, stage.Extended, Extension);
+
+    /// <summary>
+    /// The flex hinge's spring at this extension: FlexStiffening times the stock spring fully extended, stiffer as the stage runs into the wing,
+    /// whose slide holds the nested length. The hinge rides the stage, so its centre of mass, where the aero job reads the
+    /// stage's airflow, stays outboard of the hinge with the stage's lift: with the hinge held at the outer wing's tip,
+    /// a part-retracted stage's centre of mass sat inboard of it while its lift acted outboard, and the bend fed itself
+    /// below half span until both wings broke up (run 20261217-102910). Retracted, the stock spring alone let the nested
+    /// stage swing inside the wing under its own weight.
+    /// </summary>
+    JointSpring NestedSpring(JointSpring stock)
+    {
+        float stiffening = FlexStiffening / Mathf.Max(Extension, MinFlexExtension);
+        return new JointSpring { spring = stock.spring * stiffening, damper = stock.damper * stiffening, targetPosition = stock.targetPosition };
+    }
 
     /// <summary>
     /// Moves each stage to the commanded extension. After a snap, in complex physics, each stage's own rigidbody is put
@@ -991,7 +1083,15 @@ sealed class TelescopeController : MonoBehaviour, IWingAngleGauge
 
                 if (stage.Slider != null && moved)
                 {
-                    stage.Slider.connectedAnchor = commanded;
+                    if (stage.Hinge is Vector3 anchor)
+                    {
+                        stage.Slider.connectedAnchor = commanded + anchor;
+                        ((HingeJoint)stage.Slider).spring = NestedSpring(stage.Spring);
+                    }
+                    else
+                    {
+                        stage.Slider.connectedAnchor = commanded;
+                    }
                 }
             }
 

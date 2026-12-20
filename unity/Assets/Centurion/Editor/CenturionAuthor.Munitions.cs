@@ -202,6 +202,11 @@ namespace Centurion.Editor
             if (bounds.min.x < -1.6299f || bounds.max.x > 1.6299f || bounds.min.y < 1.3f - BombHardpointHeight ||
                 bounds.max.y > BombGridTop - BombHardpointHeight + 0.0001f || bounds.min.z < -4.3999f || bounds.max.z > 4.3999f) return false;
             bounds.Expand(0.2f);
+            return BoxClearOf(bounds, triangles);
+        }
+
+        private static bool BoxClearOf(Bounds bounds, Vector3[][] triangles)
+        {
             foreach (var triangle in triangles)
             {
                 var a = triangle[0] - bounds.center;

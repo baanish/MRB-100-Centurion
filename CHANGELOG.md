@@ -1,5 +1,49 @@
 # Changelog
 
+## 0.4.0 (pre-release), 2026-12-20
+
+### Compatibility
+
+- Updated for Nuclear Option 0.35.2. Tested in single player with Blueprinter 2.2.0.
+
+### Weapons
+
+- Fit the AWACS beam to carry two Wing Jamming Pods. Together they can jam up to four radars within 70 km, including ground radar stations. Each distinct target draws 70 kW, even if you designate fewer targets than the pods can handle. The pair adds 1,000 kJ to the capacitor.
+- Fixed the tail laser firing without damaging incoming missiles on 0.35.2.
+- Each bay can carry one Q-4D Hammerhead drone, A2A or A2G, folded on the C-75 Mercator's drone mount. Firing the station lowers it from the bay; it then flies on its own under the game's AI, clear of the Centurion. AI-flown Centurions don't carry drones. Tested in single player on 0.35 only.
+
+### Flight
+
+- The wing now flexes on the game's own wing hinge, as the C-75 Mercator's does, instead of a drawn-only bend, and still draws as one smooth curve from the hinge to the tip. The extended wing droops parked, bends up in a pull and swings after a gust or touchdown, with its colliders and lift moving along. Other players' Centurions show a straight wing on your screen, as other players' Mercators do. The hinge is stiff, so the extended wing rolls and pulls as the rigid one did and flies near straight, and the wing still draws its bow with g on top (2.5 m up at 1 g, 7.5 m at the 4 g tear limit). The `[WingFlex]` settings are gone.
+
+### Sound
+
+- The engines sound like the high-bypass turbofans they are, on every engine layer inside and outside, instead of the AB-4 Alkyon's.
+
+### Balance
+
+- The price drops to $450M, from $500M.
+- The AWACS radar reaches 125 km, between the EW-25 Medusa's and the C-75 Mercator's.
+- The laser is a missile defence: 20 damage, 30 km range and a 400 kW draw. It kills missiles, but an aircraft takes a very long burn.
+- The engines recharge the capacitor at 50 to 150 kW, from idle to full power.
+
+### Cockpit
+
+- The cockpit boots with its own Centurion sequence and boot video.
+- The 3D HUD span gauge draws the Centurion's own wing, not the AB-4 Alkyon's.
+
+### Exterior
+
+- The wing pods sit flush against their mounts, with recessed arrays behind tinted glass and a new loadout icon.
+- The ends of the AWACS beam are open so you can see the recessed tips.
+- The refuelling port and its guide lines now face the tanker. Aerial refuelling is still cosmetic.
+- The outer strut blends into the wing's lower skin instead of ending in a pod.
+
+### Liveries
+
+- Fixed a livery stopping partway through the airframe when it loads, which left the outer wing stages and later parts unpainted.
+- Livery kit: the kit names the aircraft in a livery's `meta.json` `Aircraft` field, which Nuclear Option 0.35.1 and later need to list it. For a livery you already built, set `"Aircraft": "MRB-100 Centurion"` in its `meta.json`; no rebuild needed.
+
 ## 0.3.1 (pre-release), 2026-12-18
 
 ### Compatibility

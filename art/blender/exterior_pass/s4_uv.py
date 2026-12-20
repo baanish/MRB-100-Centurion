@@ -32,7 +32,25 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pass_common as P  # noqa: E402
 from export_parts import _degenerate  # noqa: E402
 
+REPACK = set(filter(None, os.environ.get("PASS_UV_REPACK", "").split(",")))
+if REPACK and ("--force" not in sys.argv or not os.environ.get("PASS_UV_PIN")):
+    raise SystemExit("PASS_UV_REPACK requires -Force and PASS_UV_PIN from the accepted pass")
 ctx = P.begin("s4_uv", __file__)
+if REPACK:
+    # The shared seam weld can change unrelated parts. Pack against their accepted geometry, not the recut.
+    meshes = [bpy.data.objects[name].data for name in sorted(REPACK)]
+    slots = [[m.name for m in mesh.materials] for mesh in meshes]
+    names = [mesh.name for mesh in meshes]
+    pin = Path(os.environ["PASS_UV_PIN"])
+    reference = pin.with_name("s3_twins.blend")
+    ctx["input"] = [ctx["input"], P.sha(reference), P.sha(pin), sorted(REPACK)]
+    bpy.ops.wm.open_mainfile(filepath=str(reference))
+    with bpy.data.libraries.load(str(P.input_of("s4_uv"))) as (_, data):
+        data.meshes = names
+    for name, mesh, materials in zip(sorted(REPACK), data.meshes, slots):
+        for i, material in enumerate(materials):
+            mesh.materials[i] = bpy.data.materials[material]
+        bpy.data.objects[name].data = mesh
 ATLAS = 4096
 MARGIN = 3 / 2048
 SPLIT = ("wing_root_R", "wing_outer_R", "wing_tele1_R", "wing_tele2_R", "nacelle_2", "flap_R2_visible")
@@ -583,6 +601,8 @@ def apply_pin(path):
         for faces in free.get(o.name, []):
             fit_density(o, faces)
     moved = {p: r for p, r in report.items() if r["repacked"]}
+    if REPACK and moved.keys() - REPACK:
+        raise SystemExit(f"s4_uv: unexpected repack of {sorted(moved.keys() - REPACK)}")
     print("S4 pinned layout", path, "islands", sum(r["islands"] for r in report.values()), "repacked",
           sum(r["repacked"] for r in report.values()), moved, flush=True)
     return report

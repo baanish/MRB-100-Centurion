@@ -13,11 +13,20 @@ namespace Centurion.Editor
     {
         // The mount's WeaponMount.jsonKey, the encyclopedia key the loadout SyncVar carries: never changes after release.
         private const string CramKey = "baanish_centurion_cram";
+        private const string CramName = "400 kW Laser C-RAM";
 
         // The fairing stays on the airframe; only the emitter leaves with the weapon.
         private static readonly string[] CramOwnedParts = { "laser_barrel" };
         private const float CramMass = 300f;
         private const float CramConeAngle = 80f;
+        // The owner's numbers (2026-12-18: "20 dmg , 350 kw 25km range", then "increase laser to 400(30km)"), for a defensive laser that kills missiles quickly
+        // and aircraft only after a very long burn. Beam damage is per second at point blank. Missiles ignore a 0.2 s tick
+        // under their fire armour of 1 and take the rest at 1/0.15 (AAM2), so past 22.5 km a missile takes nothing; aircraft
+        // parts take every tick at 1 (Missile.cs:1175-1182, UnitPart.cs:318). Power is the capacitor draw (and the supply's
+        // maxPower), which sets how long it can fire, not how hard. Range is both the targeting range and where the damage
+        // falls to zero, as the Medusa's. 0.35 stock: Medusa 20, 120 kW, 15 km; MSV LADS and HLT-HEL 15, 80 kW, 20 km;
+        // Mercator 40, 1,100 kW, 150 km.
+        private const float CramBeamDamage = 20f, CramPowerKw = 400f, CramRangeM = 30000f;
         // The part the turret's dome, its hardpoint and its eye sit on: the tail's end (the part tree's cut at 38.3),
         // whose blockout mass includes the removable hardware's.
         private const string CramHost = "tail_end";
@@ -51,8 +60,8 @@ namespace Centurion.Editor
             info.name = "Centurion_Cram_Info";
             var so = new SerializedObject(info);
             Prop(so, "weaponPrefab").objectReferenceValue = null;
-            Prop(so, "weaponName").stringValue = "120 kW Laser C-RAM";
-            Prop(so, "shortName").stringValue = "C-RAM 120KW";
+            Prop(so, "weaponName").stringValue = CramName;
+            Prop(so, "shortName").stringValue = "C-RAM 400KW";
             foreach (var field in new[] { "antiSurface", "antiAir", "antiRadar" }) Num(so, "effectiveness." + field, 0);
             Num(so, "effectiveness.antiMissile", 1);
             Prop(so, "targetRequirements.lineOfSight").boolValue = true;
@@ -60,7 +69,7 @@ namespace Centurion.Editor
                 Num(so, "targetRequirements." + field, 0);
             Num(so, "targetRequirements.maxAltitude", 100000);
             Num(so, "targetRequirements.maxSpeed", 100000);
-            Num(so, "targetRequirements.maxRange", 8000);
+            Num(so, "targetRequirements.maxRange", CramRangeM);
             Num(so, "pK", 0.01);
             Num(so, "armorTierEffectiveness", 1);
             Num(so, "fireInterval", 0);
@@ -108,15 +117,16 @@ namespace Centurion.Editor
                 Set(laser, "info", info);
                 Set(laser, "attachedUnit", (Object)null);
                 var laserSo = new SerializedObject(laser);
-                Num(laserSo, "power", 120); // the Medusa's Laser_EW1 (owner, 2026-10-16: "the same as the Medusa")
+                Num(laserSo, "power", CramPowerKw);
+                Num(laserSo, "minCharge", 1f);
                 Num(laserSo, "maxAngle", 60);
-                Num(laserSo, "fireDamage", 40); // the Medusa's too: less power, less damage
+                Num(laserSo, "fireDamage", CramBeamDamage);
                 Num(laserSo, "blastDamage", 0);
                 Prop(laserSo, "vehicularPowerSupply").boolValue = false;
                 Prop(laserSo, "modifyPitch").boolValue = true;
                 Num(laserSo, "startPitchMultiplier", 3);
                 Num(laserSo, "pitchFallRate", 10);
-                Prop(laserSo, "damageAtRange").animationCurveValue = AnimationCurve.Linear(0, 1, 16000, 0);
+                Prop(laserSo, "damageAtRange").animationCurveValue = AnimationCurve.Linear(0, 1, CramRangeM, 0);
                 ((Transform)Prop(laserSo, "directionTransform").objectReferenceValue).name = "aim";
                 laserSo.ApplyModifiedPropertiesWithoutUndo();
 
@@ -162,7 +172,7 @@ namespace Centurion.Editor
                 mount.name = "Centurion_Cram";
                 var mountSo = new SerializedObject(mount);
                 Prop(mountSo, "jsonKey").stringValue = CramKey;
-                Prop(mountSo, "mountName").stringValue = "120 kW Laser C-RAM";
+                Prop(mountSo, "mountName").stringValue = CramName;
                 Prop(mountSo, "prefab").objectReferenceValue = SavePrefab(root, CramPrefabPath);
                 Prop(mountSo, "info").objectReferenceValue = info;
                 Prop(mountSo, "turret").boolValue = true;

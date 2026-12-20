@@ -141,8 +141,8 @@ sealed class CenturionAwacsState : PilotBaseState
     /// (RadarParams.GetSignalStrength, RadarParams.cs:26-43); a target below the radar's horizon line adds the look-down
     /// clutter 1000 x (radar height - target height) / (d x target radar altitude) for d over 1 km (DetectorManager.cs:52-62).
     /// Both go as 1/d, so the slant reach is closed-form. The beam is stock Radome1's radar (minSignal 0.5, clutterFactor
-    /// 0.05, all-round: Radome1.prefab:161-169) at 150 km once deployed: 51.9 km slant, 50.0 km level, and a whole-track
-    /// standoff of 24.7 km (<see cref="AwacsOrbit.CoverageStandoff"/>). The nose radar (60 km, clutterFactor 0.3, a 60 deg cone
+    /// 0.05, all-round: Radome1.prefab:161-169) at 125 km once deployed: 43.1 km slant, 40.7 km level, and a whole-track
+    /// standoff of 13.3 km (<see cref="AwacsOrbit.CoverageStandoff"/>), held at the 20 km floor. The nose radar (60 km, clutterFactor 0.3, a 60 deg cone
     /// along the legs) sees that Vortex only to 13 km and adds nothing.
     /// </summary>
     float DetectionStandoff()

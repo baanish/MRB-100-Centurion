@@ -57,6 +57,7 @@ public static class AircraftReadout
             ["mass_kg"] = NotRead,
             ["fuel_kg"] = NotRead,
             ["workshop_tag"] = NoText,
+            ["unit_value"] = NotRead,
             ["ejected_crew_count"] = NotRead,
             ["ejected_chute_count"] = NotRead,
             ["fans_found"] = NotRead,
@@ -132,15 +133,8 @@ public static class AircraftReadout
             ["remote_drag_rudder_R"] = NotRead,
             ["remote_bomb_ammo"] = NotRead,
             ["torn_stage_dist_m"] = NotRead,
-            ["wingflex_lift_g"] = NotRead,
-            ["wingflex_target_m"] = NotRead,
-            ["wingflex_offset_m"] = NotRead,
             ["wingflex_tip_L_m"] = NotRead,
             ["wingflex_tip_R_m"] = NotRead,
-            ["wingflex_navlight_L_m"] = NotRead,
-            ["wingflex_navlight_R_m"] = NotRead,
-            ["wingflex_vertices"] = NotRead,
-            ["wingflex_cost_ms"] = NotRead,
         };
 
         RadarSuite.AddDefaults(state);
@@ -148,6 +142,7 @@ public static class AircraftReadout
         AwacsBeam.AddDefaults(state);
         CramGuard.AddDefaults(state);
         PowerReadout.AddDefaults(state);
+        WingPodReadout.AddDefaults(state);
         MissileJamming.AddDefaults(state);
         CenturionAi.AddDefaults(state);
         OwnerState.AddDefaults(state);
@@ -204,6 +199,7 @@ public static class AircraftReadout
 
         state["mass_kg"] = Round(aircraft.GetMass());
         state["workshop_tag"] = aircraft.definition.WorkshopTag;
+        state["unit_value"] = aircraft.definition.value;
         state["fuel_kg"] = Round(aircraft.GetFuelQuantity());
         TankDiagnostics.Read(aircraft, state);
         if (aircraft.TryGetComponent(out FanSpin fanSpin)) fanSpin.Read(state);
@@ -273,25 +269,14 @@ public static class AircraftReadout
             state["nz"] = Round(telescope.Nz);
             state["tear"] = telescope.TearState;
             state["physics"] = telescope.PhysicsMode;
+            float tipL = telescope.TipRise(0), tipR = telescope.TipRise(1);
+            state["wingflex_tip_L_m"] = float.IsNaN(tipL) ? NotRead : Round(tipL);
+            state["wingflex_tip_R_m"] = float.IsNaN(tipR) ? NotRead : Round(tipR);
             float torn = telescope.TornStageDistance;
             if (!float.IsNaN(torn))
             {
                 state["torn_stage_dist_m"] = Round(torn);
             }
-        }
-
-        if (aircraft.TryGetComponent(out WingFlex flex))
-        {
-            // The spring's state at WingFlex.ReferenceSpanM, and each side's rendered tip vertex and nav light offset up the aircraft.
-            state["wingflex_lift_g"] = Round(flex.LiftG);
-            state["wingflex_target_m"] = Round(flex.Target);
-            state["wingflex_offset_m"] = Round(flex.Offset);
-            state["wingflex_tip_L_m"] = float.IsNaN(flex.TipOffset(0)) ? NotRead : Round(flex.TipOffset(0));
-            state["wingflex_tip_R_m"] = float.IsNaN(flex.TipOffset(1)) ? NotRead : Round(flex.TipOffset(1));
-            state["wingflex_navlight_L_m"] = float.IsNaN(flex.RiderOffset(0)) ? NotRead : Round(flex.RiderOffset(0));
-            state["wingflex_navlight_R_m"] = float.IsNaN(flex.RiderOffset(1)) ? NotRead : Round(flex.RiderOffset(1));
-            state["wingflex_vertices"] = flex.Vertices;
-            state["wingflex_cost_ms"] = Round(flex.CostMs);
         }
 
         ReadRollSurfaces(aircraft, state);
@@ -300,6 +285,7 @@ public static class AircraftReadout
         AwacsBeam.Read(state, aircraft);
         CramGuard.Read(state, aircraft);
         PowerReadout.Read(state, aircraft);
+        WingPodReadout.Read(state, aircraft);
         MissileJamming.Read(state, aircraft);
 
         UnitPart cockpit = aircraft.cockpit;

@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using UnityEditor;
 using UnityEngine;
 
@@ -12,9 +11,18 @@ namespace Centurion.Editor
         private const string EngineAudioFolder = ModFolder + "/Audio";
 
         // The engine's own spool source takes its clip from exteriorSpoolSound or interiorSpoolSound as the camera enters or leaves
-        // the cockpit (Turbofan.cs:427-458), so both carry the fan loop. The thrust roar is the aircraft's exhaust sources
-        // (Aircraft.cs:528-534), no longer one per nozzle.
+        // the cockpit (Turbofan.cs:427-458), so both carry the fan loop, as does its intake source. The spool layer fades out
+        // toward full RPM (Turbofan.Animate), so the steady high-bypass sound is the aircraft's directional layers
+        // (Aircraft.UpdateAudio): outside, the turbine air layer swells with RPM and pitches 0.4 to 1.08 over the thrust range,
+        // and the intake layers fill the forward arc, all on the fan air loop (fan whine and buzz-saw); the exhaust layers fill
+        // the aft arc with the soft core roar. In the cockpit only the turbine air layer plays (Aircraft.SetCockpitSounds),
+        // on the cockpit loop (the cabin bed with the fan filtered under it), so the flight deck hears one engine bed swell with RPM.
         private static readonly string[] ExhaustAudioFields = { "exhaustAirMaxAudio", "exhaustAirMinAudio", "exhaustAirDistantAudio" };
+        private static readonly string[] IntakeAudioFields = { "intakeAirAudio", "intakeAirDistantAudio" };
+        private const float TurbineAirBasePitch = 0.4f;
+        private const float TurbineAirPitchRange = 0.68f;
+        // The spool layer peaks near idle (Turbofan.Animate); at the template's 0.7 two fan loops drowned the idle-to-full swell.
+        private const float SpoolVolume = 0.25f;
 
         private static void SwapEngineAudio(Build b)
         {
@@ -22,9 +30,19 @@ namespace Centurion.Editor
             foreach (var engine in b.Root.GetComponentsInChildren(GameType("Turbofan"), true))
             {
                 EngineAudioSource(engine, "turbineSpoolAudio").clip = fanLoop;
+                EngineAudioSource(engine, "turbineIntakeAudio").clip = fanLoop;
                 Set(engine, "exteriorSpoolSound", fanLoop);
                 Set(engine, "interiorSpoolSound", fanLoop);
+                Set(engine, "turbineAudioVolume", SpoolVolume);
             }
+            var fanAir = Load<AudioClip>(EngineAudioFolder + "/centurion_fan_air_loop.wav");
+            EngineAudioSource(b.Aircraft, "turbineAirAudio").clip = fanAir;
+            Set(b.Aircraft, "turbineAirExteriorSound", fanAir);
+            Set(b.Aircraft, "turbineAirInteriorSound", Load<AudioClip>(EngineAudioFolder + "/centurion_cockpit_loop.wav"));
+            Set(b.Aircraft, "turbineAirBasePitch", TurbineAirBasePitch);
+            Set(b.Aircraft, "turbineAirPitchRange", TurbineAirPitchRange);
+            foreach (var field in IntakeAudioFields)
+                EngineAudioSource(b.Aircraft, field).clip = fanAir;
             foreach (var field in ExhaustAudioFields)
                 EngineAudioSource(b.Aircraft, field).clip = Load<AudioClip>(EngineAudioFolder + "/centurion_thrust_loop.wav");
         }
@@ -36,18 +54,6 @@ namespace Centurion.Editor
             return source;
         }
 
-        private static void AddCabinEngineSource(Build b, GameObject interior)
-        {
-            var source = interior.AddComponent<AudioSource>();
-            source.clip = Load<AudioClip>(EngineAudioFolder + "/centurion_cabin_loop.wav");
-            source.outputAudioMixerGroup = EngineAudioSource(b.Root.GetComponentsInChildren(GameType("Turbofan"), true).First(), "turbineSpoolAudio").outputAudioMixerGroup;
-            source.loop = true;
-            source.playOnAwake = false;
-            source.spatialBlend = 0f;
-            source.dopplerLevel = 0f;
-            source.volume = 0f; // CabinEngineSound gates playback to this aircraft's cockpit.
-        }
-
         private static void CheckEngineAudio(Build b)
         {
             var engines = b.Root.GetComponentsInChildren(GameType("Turbofan"), true);
@@ -56,18 +62,23 @@ namespace Centurion.Editor
             foreach (var engine in engines)
             {
                 CheckEngineClip(EngineAudioSource(engine, "turbineSpoolAudio"), "centurion_fan_loop");
-                EngineAudioSource(engine, "turbineIntakeAudio");
+                CheckEngineClip(EngineAudioSource(engine, "turbineIntakeAudio"), "centurion_fan_loop");
                 var so = new SerializedObject(engine);
-                if (Prop(so, "exteriorSpoolSound").objectReferenceValue != fanLoop || Prop(so, "interiorSpoolSound").objectReferenceValue != fanLoop)
-                    throw new InvalidDataException(engine.name + " must spool on the mod-owned fan loop inside and outside");
+                if (Prop(so, "exteriorSpoolSound").objectReferenceValue != fanLoop || Prop(so, "interiorSpoolSound").objectReferenceValue != fanLoop
+                    || Prop(so, "turbineAudioVolume").floatValue != SpoolVolume)
+                    throw new InvalidDataException(engine.name + " must spool on the mod-owned fan loop inside and outside at the spool volume");
             }
+            CheckEngineClip(EngineAudioSource(b.Aircraft, "turbineAirAudio"), "centurion_fan_air_loop");
+            var air = new SerializedObject(b.Aircraft);
+            if (Prop(air, "turbineAirExteriorSound").objectReferenceValue != Load<AudioClip>(EngineAudioFolder + "/centurion_fan_air_loop.wav")
+                || Prop(air, "turbineAirInteriorSound").objectReferenceValue != Load<AudioClip>(EngineAudioFolder + "/centurion_cockpit_loop.wav")
+                || Prop(air, "turbineAirBasePitch").floatValue != TurbineAirBasePitch || Prop(air, "turbineAirPitchRange").floatValue != TurbineAirPitchRange)
+                throw new InvalidDataException("The turbine air layer must play the mod-owned fan air loop outside and the cockpit loop inside at its pitch range");
+            foreach (var field in IntakeAudioFields)
+                CheckEngineClip(EngineAudioSource(b.Aircraft, field), "centurion_fan_air_loop");
             foreach (var field in ExhaustAudioFields)
                 CheckEngineClip(EngineAudioSource(b.Aircraft, field), "centurion_thrust_loop");
-            var cabin = b.Parts["cockpit"].transform.Find(CockpitRoot).GetComponent<AudioSource>();
-            CheckEngineClip(cabin, "centurion_cabin_loop");
-            if (cabin.playOnAwake || cabin.volume != 0f || cabin.spatialBlend != 0f || cabin.outputAudioMixerGroup == null)
-                throw new InvalidDataException("Cabin engine source must start silent, 2D and routed to Effects_General");
-            b.Report.Add("Engine audio: 2 centurion_fan_loop, 3 centurion_thrust_loop, 1 centurion_cabin_loop; cabin gated by CabinEngineSound");
+            b.Report.Add("Engine audio: 4 centurion_fan_loop, 3 centurion_fan_air_loop, 3 centurion_thrust_loop, cockpit turbine air on centurion_cockpit_loop");
         }
 
         private static void CheckEngineClip(AudioSource source, string name)
@@ -75,6 +86,8 @@ namespace Centurion.Editor
             var expected = Load<AudioClip>(EngineAudioFolder + "/" + name + ".wav");
             if (source == null || source.clip != expected || !source.loop || expected.channels != 1)
                 throw new InvalidDataException("Engine audio must use the mono mod-owned loop " + name + ", never the stock clip");
+            if (source.outputAudioMixerGroup == null)
+                throw new InvalidDataException(source.name + " must stay routed to the game's effects mixer group");
         }
 
         // The detailed fan turns at run time: FanSpin (src/Centurion) turns fan_K_mesh about its local Z at engine K's

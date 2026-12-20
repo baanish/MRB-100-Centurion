@@ -70,13 +70,13 @@ Once you clear the hangar with radar master on, the beam rises on its mast and e
 |---|---|---|
 | Nose | 60 km | Forward 60-degree half-cone |
 | Tail | 40 km | Aft 60-degree half-cone |
-| AWACS beam | 150 km | All directions |
+| AWACS beam | 125 km | All directions |
 
 All three radars share the stock radar toggle and run simultaneously when fitted and deployed. Actual detection distances depend on target radar cross-section, terrain clutter and jamming. Deployed, the beam draws 15 kW, adds noticeable drag and broadcasts your position to enemy RWRs and anti-radiation missiles.
 
 ## Laser C-RAM and capacitor
 
-The tail cone carries a removable 120 kW laser effective out to 8 km within 80 degrees of straight aft. It shares a 2,000 kJ capacitor with the radars and built-in ECM. Both healthy engines recharge the capacitor from 20 kW at idle up to 60 kW at full RPM, so continuous firing drains it faster than the engines can refill it.
+The tail cone carries a removable 400 kW laser effective out to 30 km within 80 degrees of straight aft. It shares a 2,000 kJ capacitor (3,000 kJ with Wing Jamming Pods) with the radars and built-in ECM. Both healthy engines recharge the capacitor from 50 kW at idle up to 150 kW at full RPM, so continuous firing drains it faster than the engines can refill it.
 
 - **Automatic defence.** Leave any other weapon selected and the laser defends automatically, engaging tracked hostile missiles aimed at you, aimed at friendlies, or flying without a target. It never shoots at aircraft or ground units on its own. Setting `Cram.CoverEscorts = false` limits it to missiles aimed at you and untargeted missiles (keep this setting identical across a multiplayer lobby).
 - **Manual aim.** Select the laser station to aim with your view or lock a designated target of any kind within the aft cone, then hold the trigger. Automatic defence pauses while the station is selected. Pick another weapon to hand it back. If both bays are empty, the laser stays automatic until you hold the trigger to aim it manually, and returns to automatic defence when you release. Watch your line of fire, because the beam hits friendlies too.
@@ -130,7 +130,13 @@ Smaller racks are also available in the loadout menu:
 
 Each rack fits only its intended bay. In missions that allow event content, the larger 0.1.3 counts appear under `LEGACY` labels. Normal maximum payload is 50 t, but the 412-round LEGACY PAB-80LR pair weighs 51.5 t and pushes takeoff mass to 200.5 t with full fuel and the laser fitted. Cut fuel to 93% or less to stay under 199 t.
 
-With the AWACS beam mounted, aft bay counts are always zero, and ARAD-116s mount in the forward bay only. There are no air-to-air missiles or external pods.
+With the AWACS beam mounted, aft bay counts are always zero, and ARAD-116s mount in the forward bay only. There are no air-to-air missiles.
+
+### Wing jamming pods
+
+Fit the AWACS beam to unlock the Wing Jamming Pods. Select their station, designate up to four radars within 70 km and hold fire. Each pod can jam two radars.
+
+The pair raises capacitor capacity from 2,000 to 3,000 kJ. Each distinct target draws 70 kW. With all radars on at full RPM, one target runs indefinitely. Two, three or four targets get about 43, 16 or 10 seconds at full strength before jamming weakens.
 
 ## Weapon pack racks
 

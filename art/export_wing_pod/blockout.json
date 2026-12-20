@@ -1,0 +1,140 @@
+{
+ "source_blend": ".cache/art/wing_pod/wing_pod.blend",
+ "axes": "Unity = (-x, z, -y) of Blender; pivots are world positions, bounds are part-local (in axes_unity)",
+ "parts": {
+  "wing_pod": {
+   "fbx": "wing_pod.fbx",
+   "blender_parent": null,
+   "pivot_blender": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pivot_unity": [
+    -0.0,
+    0.0,
+    -0.0
+   ],
+   "axes_unity": {
+    "right": [
+     1.0,
+     0.0,
+     -0.0
+    ],
+    "up": [
+     -0.0,
+     1.0,
+     -0.0
+    ],
+    "forward": [
+     -0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "props": {
+    "mass_kg": 650,
+    "hardpoint_unity": [
+     -19.2864,
+     5.0679,
+     -0.0762
+    ]
+   },
+   "sha256": "370a364be793efbe55be4671218ddd398161fbcf72da3a4010feb814f52c44f9",
+   "bounds_blender": [
+    [
+     -0.63,
+     -3.11,
+     -1.89304
+    ],
+    [
+     0.63,
+     5.55,
+     0.32135
+    ]
+   ],
+   "bounds_unity": [
+    [
+     -0.63,
+     -1.89304,
+     -5.55
+    ],
+    [
+     0.63,
+     0.32135,
+     3.11
+    ]
+   ],
+   "tris": 3588,
+   "materials": [
+    [
+     "Centurion_skin",
+     3300
+    ],
+    [
+     "pod_glass",
+     288
+    ]
+   ],
+   "colliders": [
+    {
+     "name": "wing_pod_colmesh0",
+     "verts": 102,
+     "tris": 200,
+     "bounds_unity": [
+      [
+       -0.57514,
+       -1.64905,
+       -5.52157
+      ],
+      [
+       0.59814,
+       -0.48113,
+       3.02852
+      ]
+     ]
+    }
+   ],
+   "lod1": null
+  },
+  "wing_pod_emitter": {
+   "fbx": null,
+   "blender_parent": "wing_pod",
+   "pivot_blender": [
+    0.0,
+    -2.21,
+    -1.05
+   ],
+   "pivot_unity": [
+    -0.0,
+    -1.05,
+    2.21
+   ],
+   "axes_unity": {
+    "right": [
+     1.0,
+     0.0,
+     -0.0
+    ],
+    "up": [
+     -0.0,
+     1.0,
+     -0.0
+    ],
+    "forward": [
+     -0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "props": {}
+  }
+ },
+ "textures": {
+  "wing_pod_b.png": "6b109ac3f4fd9de288f63e89eb702823bd7a0764ae897213da90bd0093684c35",
+  "wing_pod_paint.png": "a33bc385123ae198ef41aded9661bd4f842b119f440f35a84fc9f4e34d0d864c",
+  "wing_pod_m.png": "da6ee8a45c3c0c23f0d26f478efa1eaa57ef11f7951f484f983a89ca18c449e6",
+  "wing_pod_ao.png": "81860d01f765e81aa9dab6a626f6a49c1d5c7e6271c8b918c7b9cee55092fe5d",
+  "wing_pod_n.png": "af1eb0ed5b82b4de2d3c79928fe7bbb4d84d1b5cd26cf12225d7f7e4496efda5"
+ }
+}
