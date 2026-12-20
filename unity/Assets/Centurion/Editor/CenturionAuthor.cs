@@ -41,9 +41,8 @@ namespace Centurion.Editor
         private const float EmptyMass = 125000f - CramMass;
         private const int HardpointSetCount = 5;
         private const string HangarUnitKey = "hangar_med";
-        // The blockout origin is station 22.475, the middle of the 44.95 m length, so the aircraft sits centred on the hangar
-        // spawn. The prefab root (the root part's pivot, station 21.0) sits SpawnForward ahead of it; checked against the
-        // export in AuthorPrefab.
+        // The blockout origin is station 22.475, the middle of the 44.95 m length. The prefab root (station 21.0)
+        // sits SpawnForward ahead of it, checked against the export in AuthorPrefab.
         private const float OriginStation = 22.475f;
         private const float SpawnForward = 1.475f;
 
@@ -3336,7 +3335,7 @@ namespace Centurion.Editor
         // against 4.145) and its restRotation the pitch it rests at. The empty mass sits at the CG; the nose leg and the
         // main legs share it by lever arm, and each leg shortens by its load over springRate (LandingGear casts
         // suspensionTravel down from castPoint, or the bump stop). The ground line through the shortened contacts gives
-        // the height under the root and the pitch. spawnOffset.z puts the blockout origin on the hangar spawn point.
+        // the height under the root and the pitch. Centred on the medium hangar spawn, the tail crosses the back wall by 0.415 m.
         private static void SetRestPose(Build b, Object definition)
         {
             var legs = b.Root.GetComponentsInChildren(GameType("LandingGear"), true).Select(g =>
@@ -3373,7 +3372,7 @@ namespace Centurion.Editor
             var noseUp = Mathf.Atan(-slope) * Mathf.Rad2Deg;
 
             var def = new SerializedObject(definition);
-            Prop(def, "spawnOffset").vector3Value = new Vector3(0, height, b.Blockout.Origin.z);
+            Prop(def, "spawnOffset").vector3Value = new Vector3(0, height, b.Blockout.Origin.z + 0.5f);
             Prop(def, "restRotation").vector3Value = new Vector3(-noseUp, 0, 0);
             def.ApplyModifiedPropertiesWithoutUndo();
             b.Report.Add($"rest pose: spawnOffset.y {height:F3} m, restRotation.x {-noseUp:F3} deg ({noseUp:F2} deg nose up); free wheels {-mains.Average(l => l.Contact.y):F3} m " +

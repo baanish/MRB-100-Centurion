@@ -178,7 +178,7 @@ static class PackBayMounts
         }
 
         HardpointSet[] sets = centurion.weaponManager.hardpointSets;
-        var built = new List<(PackBayRecipe Recipe, WeaponMount Mount)>();
+        var built = new List<(int Bay, WeaponMount Mount, string Donor)>();
         foreach (IGrouping<string, PackBayRecipe> pack in PackBayRecipes.All.OrderBy(r => r.Key, StringComparer.Ordinal).GroupBy(r => r.Pack))
         {
             bool installed = Chainloader.PluginInfos.ContainsKey(PackGuids[pack.Key]);
@@ -199,21 +199,55 @@ static class PackBayMounts
                 }
                 else if (Build(recipe, donor) is { } mount)
                 {
-                    built.Add((recipe, mount));
+                    built.Add((recipe.Bay, mount, recipe.DonorKey));
                 }
             }
         }
 
-        foreach ((PackBayRecipe recipe, WeaponMount mount) in built)
+        var length = AccessTools.Field(typeof(MountedUnit), "railLength");
+        var delay = AccessTools.Field(typeof(MountedUnit), "railDelay");
+        foreach (string key in new[] { "Aryx_UCAV1_internal_EWAR", "Aryx_UCAV1_internal_Fighter", "Aryx_UCAV1_internal_Strike", "baanish_ucav1_karambit6" })
+        {
+            if (length == null || delay == null || !Encyclopedia.WeaponLookup.TryGetValue(key, out WeaponMount donor) || !donor.IsAllowed(includeEventContent: true)
+                || donor.prefab == null || !donor.prefab.TryGetComponent(out MountedUnit drone)) continue;
+
+            foreach (var (bay, end) in new[] { (0, "forward"), (1, "aft") })
+            {
+                if (!Encyclopedia.WeaponLookup.TryGetValue("baanish_centurion_q4d_a2a_" + end, out WeaponMount template)
+                    || !template.prefab.TryGetComponent(out MountedUnit rail) || drone.definition != rail.definition) continue;
+
+                WeaponMount mount = Object.Instantiate(donor);
+                mount.name = mount.jsonKey = $"baanish_centurion_{key}_{end}";
+                MountedUnit copy = Object.Instantiate(drone, RackHolder(), false);
+                copy.transform.localPosition = rail.transform.localPosition;
+                length.SetValue(copy, length.GetValue(rail));
+                delay.SetValue(copy, delay.GetValue(rail));
+                mount.prefab = copy.gameObject;
+                built.Add((bay, mount, key));
+            }
+        }
+
+        foreach ((int bay, WeaponMount mount, string donor) in built)
         {
             encyclopedia.weaponMounts.Add(mount);
             Encyclopedia.WeaponLookup.Add(mount.jsonKey, mount);
             ((INetworkDefinition)mount).LookupIndex = encyclopedia.IndexLookup.Count;
             encyclopedia.IndexLookup.Add(mount);
-            sets[recipe.Bay].weaponOptions.Add(mount);
+            sets[bay].weaponOptions.Add(mount);
             Published.Add(mount);
-            CenturionPlugin.Log.Info(Invariant($"pack racks: {mount.jsonKey} offered on {sets[recipe.Bay].name}: {mount.mountName}, {mount.mass:0} kg, from {recipe.DonorKey}, index {((INetworkDefinition)mount).LookupIndex}"));
+            CenturionPlugin.Log.Info(Invariant($"pack racks: {mount.jsonKey} offered on {sets[bay].name}: {mount.mountName}, {mount.mass:0} kg, from {donor}, index {((INetworkDefinition)mount).LookupIndex}"));
         }
+    }
+
+    static Transform RackHolder()
+    {
+        if (holder == null)
+        {
+            holder = new GameObject("Centurion pack racks");
+            holder.SetActive(false);
+            Object.DontDestroyOnLoad(holder);
+        }
+        return holder.transform;
     }
 
     /// <summary>The rack, or null (with a warning) when the pack's mount is not the one the recipe was measured from.</summary>
@@ -256,15 +290,8 @@ static class PackBayMounts
             flight.fireInterval = MinBombInterval;
         }
 
-        if (holder == null)
-        {
-            holder = new GameObject("Centurion pack racks");
-            holder.SetActive(false);
-            Object.DontDestroyOnLoad(holder);
-        }
-
         var root = new GameObject(recipe.Key);
-        root.transform.SetParent(holder.transform, false);
+        root.transform.SetParent(RackHolder(), false);
         Vector3 centre = (lo + hi) * 0.5f;
         foreach (PackBaySlot slot in PackBayRecipes.Slots(recipe))
         {

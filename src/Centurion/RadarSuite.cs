@@ -8,8 +8,8 @@ using static Centurion.AircraftReadout;
 namespace Centurion;
 
 /// <summary>
-/// Keeps the nose, tail and AWACS radars on the stock toggle's master state on every peer. The primary is the deployed
-/// beam, then the nose, then the tail. Each slot reports distinct targets from its last completed scan.
+/// The stock toggle powers the deployed AWACS beam or, without it, the nose and tail radars on every peer.
+/// Each slot reports distinct targets from its last completed scan.
 /// </summary>
 sealed class RadarSuite : MonoBehaviour
 {
@@ -170,9 +170,10 @@ sealed class RadarSuite : MonoBehaviour
             ownerMaster = owner.RadarMaster;
             SetMaster(owner.RadarMaster, "owner state");
         }
-        if (front.Alive && front.Radar!.activated != Master) front.Radar.activated = Master;
-        if (rear.Alive && rear.Radar!.activated != Master) rear.Radar.activated = Master;
-        if (awacs.Alive && awacs.Radar!.activated != Master) awacs.Radar.activated = Master;
+        bool smallRadars = Master && primary != awacs;
+        front.SetActive(smallRadars);
+        rear.SetActive(smallRadars);
+        awacs.SetActive(Master && primary == awacs);
 
 #if CENTURION_DEV
         if (diagnostics.Value && IsLocalPlayer && aircraft.radar != null && DebugRadar.Value != "pilot"
@@ -252,6 +253,13 @@ sealed class RadarSuite : MonoBehaviour
 #endif
                 log.Info($"radar bound: {Radar.name}");
             }
+        }
+
+        internal void SetActive(bool active)
+        {
+            if (!Alive || Radar!.activated == active) return;
+            Radar.activated = active;
+            ClearLatch();
         }
 
         internal void ClearLatch()
