@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.3 (pre-release), 2026-12-22
+
+Tested in single player on Nuclear Option 0.35.3 with Blueprinter 2.2.1.
+
+- AI Centurions flying far from you with the wing extended no longer flood the game's log with "wing_tele2_L trying to apply force to Centurion at too great a distance".
+
 ## 0.4.2 (pre-release), 2026-12-22
 
 Tested in single player on Nuclear Option 0.35.3 with Blueprinter 2.2.1. The hangar door fix was tested as a joined client, with two games on one PC.
