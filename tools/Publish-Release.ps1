@@ -8,8 +8,8 @@ if ($Tag -notmatch '^v\d+\.\d+\.\d+$') { throw 'Expected release tag v<major>.<m
 $Directory = (Resolve-Path -LiteralPath $Directory).Path
 $repository = 'baanish/MRB-100-Centurion'
 # GitHub returns assets in case-insensitive name order; NOMNOM imports the first asset.
-$assets = @("Centurion-$Tag-nomm.zip", "Centurion-$Tag-nomnom.json",
-    "Centurion-$Tag-plugin-only.zip", "centurion_livery_kit_$($Tag.Substring(1)).zip", 'RELEASE-NOTES.md', 'SHA256SUMS.txt')
+$assets = @("Centurion-$Tag-nomm.zip", "Centurion-$Tag-plugin-only.zip",
+    "centurion_livery_kit_$($Tag.Substring(1)).zip", 'SHA256SUMS.txt')
 foreach ($name in $assets) {
     if (-not (Test-Path -LiteralPath (Join-Path $Directory $name) -PathType Leaf)) { throw "Missing release asset: $name" }
 }

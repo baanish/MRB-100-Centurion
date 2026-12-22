@@ -47,7 +47,7 @@ telescopes: its part under the wing stays on the wing as a lined shroud, and a s
 | Openings | where an outer skin edge ends, rays from outside aimed just past it that see structure, honeycomb or the inside of the hull, per object by edge length (records, does not stop) | `check_openings.py` |
 | Roundels | placed on the bake's export and checked there (whole, upright, mirror-symmetric, seen from above and below both wing positions, on fixed skin no other surface shares), painted, verified, no roundel in a roundel-free map | `art/textures/faction_marks.py` |
 | Luma | six views' dark share at most the shipped maps' + 1 point | `check_luma.py`, `baselines/luma_shipped.json` |
-| Livery kit layers | each livery split into base, markings and panel lines (`.cache/art/exterior_pass/livery_layers/`, from the bake's `textures/livery_layer_sources/`) that stack back to it within one step a channel; `layers.json` records the errors | `livery_layers.py`, after the bake |
+| Livery kit layers | each livery split into base, markings and panel lines (`art/livery_layers/`, tracked, from the bake's `textures/livery_layer_sources/`) that stack back to it within one step a channel; `layers.json` records the errors | `livery_layers.py`, after the bake |
 
 ## Baselines
 

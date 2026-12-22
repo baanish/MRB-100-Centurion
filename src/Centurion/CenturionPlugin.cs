@@ -20,7 +20,7 @@ namespace Centurion;
 public sealed class CenturionPlugin : BaseUnityPlugin
 {
     public const string Guid = "baanish.centurion";
-    public const string Version = "0.4.1";
+    public const string Version = "0.4.2";
 
     /// <summary>
     /// Seconds between a mission starting and the geometry log, so airbases a client or a carrier registers after the
@@ -35,7 +35,7 @@ public sealed class CenturionPlugin : BaseUnityPlugin
     /// Every Harmony patch the mod installs. A game method carries at most one of them: where two rules hook the same
     /// per-frame method, one patch tests for a Centurion once and runs both.
     /// </summary>
-    static readonly PatchTarget[] PatchTargets = TelescopeController.PatchTargets.Concat(SurfaceRules.PatchTargets).Concat(SpanGauge.PatchTargets)
+    static readonly PatchTarget[] PatchTargets = TelescopeController.PatchTargets.Concat(SurfaceRules.PatchTargets).Concat(SpanGauge.PatchTargets).Concat(GReadoutWarning.PatchTargets)
         .Concat(CenturionSystems.PatchTargets).Concat(RadarSuite.PatchTargets).Concat(CramPatches.PatchTargets).Concat(MissileJamming.PatchTargets)
         .Concat(CenturionAwacsState.PatchTargets).Concat(AiAirfieldRules.PatchTargets).Concat(BayLoadoutRule.PatchTargets).Concat(WingPodSight.PatchTargets)
         .Concat(OwnerState.PatchTargets).Concat(StartupHold.PatchTargets).Concat(BombRelease.PatchTargets)

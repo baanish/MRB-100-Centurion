@@ -13,9 +13,8 @@ $modId = 'baanish.centurion'
 $repository = 'baanish/MRB-100-Centurion'
 $nommName = "Centurion-$Tag-nomm.zip"
 $manualName = "Centurion-$Tag-plugin-only.zip"
-$manifestName = "Centurion-$Tag-nomnom.json"
 $kitName = "centurion_livery_kit_$version.zip"
-$assetNames = @($nommName, $manualName, $manifestName, $kitName, 'RELEASE-NOTES.md')
+$assetNames = @($nommName, $manualName, $kitName)
 # GitHub returns assets in case-insensitive name order; NOMNOM imports the first asset.
 $releaseAssetNames = [string[]]($assetNames + 'SHA256SUMS.txt')
 [Array]::Sort($releaseAssetNames, [StringComparer]::OrdinalIgnoreCase)
@@ -43,29 +42,7 @@ foreach ($line in Get-Content -LiteralPath (Join-Path $Directory 'SHA256SUMS.txt
     $sums[$name] = $Matches[1]
     if ((Get-Sha256 (Join-Path $Directory $name)) -cne $sums[$name]) { throw "Checksum mismatch: $name" }
 }
-if ($sums.Count -ne $assetNames.Count) { throw 'SHA256SUMS.txt must cover both archives, the livery kit, the manifest and release notes' }
-
-$manifest = Get-Content -LiteralPath (Join-Path $Directory $manifestName) -Raw | ConvertFrom-Json
-if ($manifest.id -cne $modId -or $manifest.githubOwner -cne 'baanish' -or
-    $manifest.githubRepoName -cne 'MRB-100-Centurion' -or $manifest.autoUpdateArtifacts -cne 'True') {
-    throw 'Manifest must identify the public Centurion repository with automatic updates enabled'
-}
-if (@($manifest.urls | Where-Object { $_.name -ceq 'info' -and $_.url -ceq "https://github.com/$repository#readme" }).Count -ne 1) {
-    throw 'Manifest info URL must point at the public README'
-}
-if (@($manifest.artifacts).Count -ne 1) { throw 'Expected one artifact in the release manifest' }
-$artifact = $manifest.artifacts[0]
-if ($artifact.fileName -cne $nommName -or $artifact.version -cne $version -or
-    $artifact.type -cne 'plugin' -or $artifact.gameVersion -cnotmatch '^\d+\.\d+(\.\d+)?$' -or
-    $artifact.category -cnotin @('preRelease', 'release') -or
-    $artifact.downloadUrl -cne "https://github.com/$repository/releases/download/$Tag/$nommName" -or
-    $artifact.hash -cne "sha256:$($sums[$nommName])") {
-    throw 'Manifest artifact does not match the release tag, NOMM archive, checksum or supported game version'
-}
-if ((Get-Content -LiteralPath (Join-Path $Directory 'RELEASE-NOTES.md') -Raw) -cnotmatch "(?m)^For Nuclear Option $([regex]::Escape($artifact.gameVersion))\. ") {
-    throw 'Release notes must name the manifest game version'
-}
-Assert-BlueprinterDependency $artifact
+if ($sums.Count -ne $assetNames.Count) { throw 'SHA256SUMS.txt must list exactly both archives and the livery kit' }
 
 $payloadHashes = @{}
 foreach ($name in @($nommName, $manualName)) {
@@ -98,11 +75,36 @@ foreach ($name in @($nommName, $manualName)) {
             if ($meta.id -cne $modId -or $meta.artifact.fileName -cne 'Centurion.dll' -or
                 $meta.artifact.version -cne $version -or $meta.artifact.downloadUrl -cne '' -or
                 $meta.artifact.hash -cne "sha256:$($payloadHashes['Centurion.dll'])" -or
-                $meta.artifact.type -cne $artifact.type -or $meta.artifact.category -cne $artifact.category -or
-                $meta.artifact.gameVersion -cne $artifact.gameVersion) { throw 'Packaged meta.json does not match the payload and manifest' }
+                $meta.artifact.type -cne 'plugin' -or $meta.artifact.category -cnotin @('preRelease', 'release') -or
+                $meta.artifact.gameVersion -cnotmatch '^\d+\.\d+(\.\d+)?$') { throw 'Packaged meta.json does not match the release tag, payload or supported game version' }
             Assert-BlueprinterDependency $meta.artifact
         }
     } finally { $archive.Dispose() }
+}
+
+if (-not $ReleaseJson) {
+    # Packaging writes these two beside the uploads: the listing for NOMNOM and the release body. Neither is an asset.
+    $manifest = Get-Content -LiteralPath (Join-Path $Directory "Centurion-$Tag-nomnom.json") -Raw | ConvertFrom-Json
+    if ($manifest.id -cne $modId -or $manifest.githubOwner -cne 'baanish' -or
+        $manifest.githubRepoName -cne 'MRB-100-Centurion' -or $manifest.autoUpdateArtifacts -cne 'True') {
+        throw 'Manifest must identify the public Centurion repository with automatic updates enabled'
+    }
+    if (@($manifest.urls | Where-Object { $_.name -ceq 'info' -and $_.url -ceq "https://github.com/$repository#readme" }).Count -ne 1) {
+        throw 'Manifest info URL must point at the public README'
+    }
+    if (@($manifest.artifacts).Count -ne 1) { throw 'Expected one artifact in the release manifest' }
+    $artifact = $manifest.artifacts[0]
+    if ($artifact.fileName -cne $nommName -or $artifact.version -cne $version -or
+        $artifact.type -cne $meta.artifact.type -or $artifact.gameVersion -cne $meta.artifact.gameVersion -or
+        $artifact.category -cne $meta.artifact.category -or
+        $artifact.downloadUrl -cne "https://github.com/$repository/releases/download/$Tag/$nommName" -or
+        $artifact.hash -cne "sha256:$($sums[$nommName])") {
+        throw 'Manifest artifact does not match the release tag, NOMM archive, checksum or packaged meta.json'
+    }
+    if ((Get-Content -LiteralPath (Join-Path $Directory 'RELEASE-NOTES.md') -Raw) -cnotmatch "(?m)^For Nuclear Option $([regex]::Escape($artifact.gameVersion))\. ") {
+        throw 'Release notes must name the manifest game version'
+    }
+    Assert-BlueprinterDependency $artifact
 }
 
 # The livery kit must fit the packaged aircraft: atlas.json pins the export manifest the bundle was built from, and
@@ -167,7 +169,7 @@ if ($ReleaseJson) {
         throw 'Expected a published release in the public repository at the requested tag'
     }
     $category = if ($release.prerelease) { 'preRelease' } else { 'release' }
-    if ($artifact.category -cne $category) { throw 'Manifest category disagrees with the GitHub prerelease flag' }
+    if ($meta.artifact.category -cne $category) { throw 'Packaged meta.json category disagrees with the GitHub prerelease flag' }
     $uploaded = @($release.assets)
     if ($uploaded.Count -ne $releaseAssetNames.Count -or
         (@($uploaded.name) -join "`n") -cne ($releaseAssetNames -join "`n")) {
@@ -184,4 +186,4 @@ if ($ReleaseJson) {
         if ($asset.digest -and $asset.digest -cne "sha256:$(Get-Sha256 $path)") { throw "GitHub digest mismatch: $($asset.name)" }
     }
 }
-Write-Output "RELEASE VERIFY PASS: $Tag checksums, manifest, dependencies, paired archives, livery kit and sorted asset names$(if ($ReleaseJson) { ', including published asset order and metadata' })"
+Write-Output "RELEASE VERIFY PASS: $Tag checksums, dependencies, paired archives, livery kit and $(if ($ReleaseJson) { 'the exact published assets' } else { 'the local manifest and notes' })"

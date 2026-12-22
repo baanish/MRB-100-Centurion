@@ -1,0 +1,38 @@
+{
+ "format": {
+  "base": "RGB 8-bit sRGB",
+  "markings": "RGBA 8-bit sRGB, straight alpha",
+  "panel_lines": "RGBA 8-bit, black, straight alpha",
+  "stack": "base, markings, panel_lines, normal blend"
+ },
+ "liveries": {
+  "bdf_forest_green": {
+   "map": "centurion_livery_bdf_forest_green.png",
+   "max_error_steps": 0.68,
+   "texels_over_one_step": 0,
+   "base_vs_clean_p99_steps": 0.72,
+   "marking_texels": 62924
+  },
+  "bdf_matte_gray": {
+   "map": "centurion_livery_bdf_matte_gray.png",
+   "max_error_steps": 0.67,
+   "texels_over_one_step": 0,
+   "base_vs_clean_p99_steps": 0.71,
+   "marking_texels": 62924
+  },
+  "pala_desert_camo": {
+   "map": "centurion_livery_pala_desert_camo.png",
+   "max_error_steps": 0.72,
+   "texels_over_one_step": 0,
+   "base_vs_clean_p99_steps": 0.73,
+   "marking_texels": 62924
+  },
+  "pala_matte_black": {
+   "map": "centurion_livery_pala_matte_black.png",
+   "max_error_steps": 0.62,
+   "texels_over_one_step": 0,
+   "base_vs_clean_p99_steps": 0.77,
+   "marking_texels": 62924
+  }
+ }
+}

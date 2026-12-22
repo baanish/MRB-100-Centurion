@@ -113,7 +113,9 @@ namespace Centurion.Editor
         private const float StructureSmoothness = 0.3f;
         private const int SkinMapSize = 4096; // G4.1's one skin atlas; Unity's importer default would halve it
 
-        // Bomber stores only; ARADs register on the forward bay. Neither configuration carries air-to-air missiles.
+        // The stock racks the bay racks are cut from. None is offered in a bay itself: each weapon has a rack sized to the
+        // bay, so a stock-sized one only lengthens the list. Saved missions and StandardLoadouts naming one still load it
+        // (SavedLoadout.cs:37-41).
         private static readonly string[] BayWeapons = { "bomb_500_internalx8", "bomb_500_internalx12", "bomb_250_internalx18", "bomb_250_glide_internalx8", "ARM1_internalx4" };
 
         // Airfoil indices into AircraftParameters.airfoils. The game's lift curves are odd functions of an
@@ -343,8 +345,8 @@ namespace Centurion.Editor
             // The mod's own mounts: null while a system's authoring is a stub, which leaves its loadout slot and op out.
             var modMounts = new List<(string Key, int Set)>();
             AuthorBombMounts(weapons, modMounts);
-            weapons[AradKey] = AuthorAradMount(weapons["ARM1_internalx4"]);
-            modMounts.Add((AradKey, 0));
+            // Built but not offered: a saved mission naming the x8 rack finds it in the encyclopedia (SavedWeaponMount.cs:38-42).
+            AuthorAradMount(weapons["ARM1_internalx4"]);
             var awacsMount = AuthorAwacsMount();
             if (awacsMount != null)
             {
@@ -372,7 +374,7 @@ namespace Centurion.Editor
             var prefab = AuthorPrefab(blockout, meshes, definition, awacsMount);
             AuthorDarkreachMounts(prefab, weapons, modMounts);
             AuthorDroneMounts(prefab, weapons, modMounts);
-            CheckStowedMainWheels(prefab, weapons, modMounts.Where(m => m.Set == 1).Select(m => m.Key).Concat(BayWeapons));
+            CheckStowedMainWheels(prefab, weapons, modMounts.Where(m => m.Set == 1).Select(m => m.Key));
             AuthorStandardLoadouts(parameters, weapons);
             Set(definition, "unitPrefab", prefab);
             foreach (var guid in AssetDatabase.FindAssets("t:Mesh", new[] { MeshFolder }))
@@ -1178,7 +1180,7 @@ namespace Centurion.Editor
 
         private static void AuthorOps(List<(string Key, int Set)> modMounts)
         {
-            var offered = new HashSet<string>(BayWeapons.Concat(modMounts.Select(m => m.Key)), StringComparer.Ordinal);
+            var offered = new HashSet<string>(modMounts.Select(m => m.Key), StringComparer.Ordinal);
             foreach (var path in Directory.GetFiles(ModFolder, "OpAddWeaponToHardpoint_*.asset"))
                 if (!offered.Contains(Path.GetFileNameWithoutExtension(path).Substring("OpAddWeaponToHardpoint_".Length)))
                     if (!AssetDatabase.DeleteAsset(path.Replace('\\', '/')))
@@ -1206,16 +1208,9 @@ namespace Centurion.Editor
                 op.aircraft.Add(new OpAddWeaponToHardpoint.AircraftTarget { aircraftJsonKey = JsonKey, hardpointIndices = new List<int>(hardpointIndices) });
                 SaveAsset(op, ModFolder + "/" + op.name + ".asset");
             }
-            foreach (var weapon in BayWeapons)
-            {
-                if (!index.Weapons.Contains(weapon))
-                    throw new InvalidDataException("OpReferenceIndex has no weapon " + weapon + ".");
-                AddWeaponOp(weapon, weapon == "ARM1_internalx4" ? new[] { 0 } : new[] { 0, 1 });
-            }
-            // The index lists stock weapons only, so the mod's own mounts skip that check.
             foreach (var mount in modMounts.GroupBy(m => m.Key))
                 AddWeaponOp(mount.Key, mount.Select(m => m.Set).Distinct().ToArray());
-            Debug.Log($"[Centurion] Ops: hangar {hangar.jsonKey} [{string.Join(", ", hangar.hangarNames)}]; {BayWeapons.Length} bay weapons on sets 0 and 1 and {modMounts.Count} mod mounts of [{string.Join(", ", sets)}]");
+            Debug.Log($"[Centurion] Ops: hangar {hangar.jsonKey} [{string.Join(", ", hangar.hangarNames)}]; {modMounts.Count} mod mounts of [{string.Join(", ", sets)}]");
         }
 
         // ---------- prefab ----------

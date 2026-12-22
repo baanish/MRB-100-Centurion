@@ -15,10 +15,10 @@ namespace Centurion.Editor
         // which here would put it through the bay roof, so each bay's mount lowers it into the middle of the bay and slides
         // it along the bay to where it stands clearest of the structure: the folded drone is 9.02 m long in bays about 9 m
         // long, and the two bays end differently, so each bay has its own pair of mounts.
-        private static readonly (string Stock, string Key, string Name)[] DroneMounts =
+        private static readonly (string Stock, string Key, string Name, string MountName)[] DroneMounts =
         {
-            ("UCAV1_internal_A2A", "baanish_centurion_q4d_a2a", "Centurion_Q4D_A2A"),
-            ("UCAV1_internal_A2G", "baanish_centurion_q4d_a2g", "Centurion_Q4D_A2G"),
+            ("UCAV1_internal_A2A", "baanish_centurion_q4d_a2a", "Centurion_Q4D_A2A", "Q-4D (A2A)"),
+            ("UCAV1_internal_A2G", "baanish_centurion_q4d_a2g", "Centurion_Q4D_A2G", "Q-4D (A2G)"),
         };
         // Long enough that the folded drone spawns with its wing tips well below the open doors, which hang about 1.6 m
         // under the closed ones; the rail delay is the bay stores' own, by when the doors are open.
@@ -35,7 +35,7 @@ namespace Centurion.Editor
             {
                 var (bay, point) = bays[set];
                 var triangles = BayTriangles(aircraft, point);
-                foreach (var (stockKey, key, name) in DroneMounts)
+                foreach (var (stockKey, key, name, mountName) in DroneMounts)
                 {
                     var stockMount = stock[stockKey];
                     var root = Object.Instantiate((GameObject)Prop(new SerializedObject(stockMount), "prefab").objectReferenceValue);
@@ -60,6 +60,7 @@ namespace Centurion.Editor
                         mount.name = bayName;
                         var so = new SerializedObject(mount);
                         Prop(so, "jsonKey").stringValue = bayKey;
+                        Prop(so, "mountName").stringValue = mountName;
                         Prop(so, "prefab").objectReferenceValue = SavePrefab(root, ModFolder + "/" + bayName + ".prefab");
                         so.ApplyModifiedPropertiesWithoutUndo();
                         weapons[bayKey] = SaveAsset(mount, ModFolder + "/" + bayName + ".asset");

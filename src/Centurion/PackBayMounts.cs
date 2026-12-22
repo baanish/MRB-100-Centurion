@@ -237,6 +237,8 @@ static class PackBayMounts
             Published.Add(mount);
             CenturionPlugin.Log.Info(Invariant($"pack racks: {mount.jsonKey} offered on {sets[bay].name}: {mount.mountName}, {mount.mass:0} kg, from {donor}, index {((INetworkDefinition)mount).LookupIndex}"));
         }
+
+        BayRackLod.Apply(sets.Take(2).ToArray());
     }
 
     static Transform RackHolder()

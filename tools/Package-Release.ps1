@@ -8,9 +8,9 @@
 #   Centurion-v<version>-nomm.zip          flat; NOMM supplies the install folder. The first release asset.
 #   Centurion-v<version>-plugin-only.zip   BepInEx/plugins/baanish.centurion/, extracted beside NuclearOption.exe
 #   centurion_livery_kit_<version>.zip     the player paint kit (tools/Build-LiveryKit.ps1), never inside the mod archives
-#   SHA256SUMS.txt
-#   Centurion-v<version>-nomnom.json       the NOMNOM listing, from packaging/NOMNOM-MANIFEST.template.json
-#   RELEASE-NOTES.md                      the release body, with public links at the tag
+#   SHA256SUMS.txt                         the three zips; these four files are the release assets
+#   Centurion-v<version>-nomnom.json       the NOMNOM listing, from packaging/NOMNOM-MANIFEST.template.json; not uploaded
+#   RELEASE-NOTES.md                      the release body, with public links at the tag; not uploaded
 #
 # Both archives hold the same allowlisted files, in sorted order with fixed timestamps: Centurion.dll, the .nobp,
 # meta.json, README.md, LICENSE, and audio/CREDITS.md once the mod folder carries sounds.
@@ -72,8 +72,8 @@ $changes = if ($NotesFile) { Get-Content -LiteralPath $NotesFile -Raw } else { '
 
 & python (Join-Path $repo 'tools/export_manifest.py')
 if ($LASTEXITCODE -ne 0) { Fail 'exports do not match art/export-manifest.json' }
-# Ignored exports are pinned by the committed manifest, including their JSON and textures.
-$inputs = @('src', 'unity', 'tools', 'packaging', 'README.md', 'docs/player/KNOWN-ISSUES.md', 'LICENSE', 'audio', 'art/export-manifest.json', 'art/textures', 'docs/livery-kit')
+# The exports are pinned by the committed manifest, including their JSON and textures.
+$inputs = @('src', 'unity', 'tools', 'packaging', 'README.md', 'docs/player/KNOWN-ISSUES.md', 'LICENSE', 'audio', 'art/export-manifest.json', 'art/textures', 'art/livery_layers', 'docs/livery-kit')
 $statusBefore = @(Invoke-Git status --porcelain -- @inputs) -join "`n"
 if ($statusBefore) { Refuse "the build inputs are dirty ($(@($statusBefore -split "`n").Count) paths)" }
 # Unity assigns fresh prefab fileIDs. Every other tracked input must retain its bytes,
@@ -264,7 +264,7 @@ $notes = @(
 if ($Caveat) { $notes += @($Caveat.Trim(), '') }
 $notes += @(
     "For Nuclear Option $game. Requires BepInEx 5 and Blueprinter 2.0.1 or later.", '',
-    'Every player in a lobby needs the mod and the same weapon packs as the host. This is a pre-release.', ''
+    'Every player in a lobby needs the same Centurion version and the same weapon packs as the host. This is a pre-release.', ''
 )
 if ($changes) { $notes += @('## Changes', '', $changes.Trim(), '') }
 $notes += @(
@@ -276,14 +276,12 @@ $notes += @(
     "- [NOMM archive]($releaseUrl/Centurion-v$tag-nomm.zip), for the catalog. Its payload is flat.",
     "- [Manual archive]($releaseUrl/Centurion-v$tag-plugin-only.zip), with BepInEx/plugins/baanish.centurion/ included.",
     "- [Livery kit]($releaseUrl/centurion_livery_kit_$tag.zip), the paint model, templates and builder for player liveries. See the [livery kit guide]($sourceUrl/docs/livery-kit/README.md).",
-    "- [SHA256SUMS.txt]($releaseUrl/SHA256SUMS.txt), covering both archives, the livery kit, the catalog manifest and these notes.",
-    "- [Catalog manifest]($releaseUrl/Centurion-v$tag-nomnom.json), for initial NOMNOM registration.", '',
+    "- [SHA256SUMS.txt]($releaseUrl/SHA256SUMS.txt), covering both archives and the livery kit.", '',
     "Source: [v$tag]($sourceUrl)."
 )
 if ($local) { $notes = @('LOCAL REHEARSAL. NEVER PUBLISH.', '') + $notes }
 $notes | Set-Content -LiteralPath (Join-Path $out 'RELEASE-NOTES.md') -Encoding utf8NoBOM
-$assets = @($zips) + @((Join-Path $out "Centurion-v$tag-nomnom.json"), (Join-Path $out 'RELEASE-NOTES.md'))
-[IO.File]::WriteAllLines((Join-Path $out 'SHA256SUMS.txt'), [string[]]@($assets | ForEach-Object { (Get-Sha256 $_) + '  ' + (Split-Path -Leaf $_) }))
+[IO.File]::WriteAllLines((Join-Path $out 'SHA256SUMS.txt'), [string[]]@($zips | ForEach-Object { (Get-Sha256 $_) + '  ' + (Split-Path -Leaf $_) }))
 if (-not $local) {
     & pwsh -NoProfile -File (Join-Path $repo 'tools/Verify-Release.ps1') -Directory $out -Tag "v$version"
     if ($LASTEXITCODE -ne 0) { Fail 'the packaged release failed verification' }

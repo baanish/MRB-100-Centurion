@@ -3,7 +3,7 @@ base colour, a markings layer and a panel line layer that stack back to it, from
 texels are what (detail_centurion.texture_atlas writes textures/livery_layer_sources/: every livery repainted without
 panel lines, and without lines or markings, and the markings' coverage).
 
-Per livery <key>, in <out>:
+Per livery <key>, in <out dir> (art/livery_layers, which tools/livery_kit.py reads):
 - <key>_base.png: RGB, the livery with no panel lines, fasteners or markings. Shading baked into the albedo (AO grime,
   mottling, edge wear, soot) stays in it.
 - <key>_markings.png: RGBA, the stencils, serials, placards and keep-clear lines (Canvas.paint's markings), alpha their
@@ -13,7 +13,7 @@ Base, then markings, then panel lines, composited normally (8-bit, sRGB as store
 per channel; layers.json records each livery's largest error, the texels over one step, and how far the base strays
 from the clean paint where no marking covers it (what of the lines the base still carries).
 
-python -I livery_layers.py <pass textures dir> <s4_uv.json> <out dir>"""
+python -I art/blender/exterior_pass/livery_layers.py <pass textures dir> <s4_uv.json> art/livery_layers"""
 import json
 import sys
 from pathlib import Path

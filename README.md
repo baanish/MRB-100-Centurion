@@ -10,7 +10,7 @@ Every player in a multiplayer lobby needs the mod installed, as new aircraft are
 
 ## Install
 
-Requires BepInEx 5 and [Blueprinter 2.0.1 or later](https://github.com/nikkorap/NOBlueprinter-Releases/releases). Version 0.4.1 was tested in single player on Nuclear Option 0.35.2 with Blueprinter 2.2.1. On game 0.34.6, stay on version 0.2.1. Keep Blueprinter enabled.
+Requires BepInEx 5 and [Blueprinter 2.0.1 or later](https://github.com/nikkorap/NOBlueprinter-Releases/releases). Version 0.4.2 was tested in single player on Nuclear Option 0.35.3 with Blueprinter 2.2.1, and its hangar door fix as a joined client, with two games on one PC. On game 0.34.6, stay on version 0.2.1. Keep Blueprinter enabled.
 
 ### With NOMM
 
@@ -83,7 +83,7 @@ As on the Mercator, the flex runs where your game simulates the aircraft in full
 
 Two internal bays, forward and aft, carry up to 50 t of ground-attack ordnance between them. Identical munitions in both bays pool into a single weapon selection. Single bomb drops alternate bays. Holding the trigger, or designating two or more targets, releases from both bays at once at that bomb's normal interval. Bay doors stay open for four seconds and lower layers drop first.
 
-Standard totals across both bays (see the [pilot's guide](docs/player/FLYING.md) for per-bay counts, smaller racks, event-content LEGACY racks and optional weapon pack racks):
+Standard totals across both bays (see the [pilot's guide](docs/player/FLYING.md) for per-bay counts, event-content LEGACY racks and optional weapon pack racks):
 
 | Munition | Rounds |
 |---|---|
@@ -101,11 +101,11 @@ Standard totals across both bays (see the [pilot's guide](docs/player/FLYING.md)
 | GPO-2P Auger | 18 |
 | Piledriver TBM, Piledriver TBM (20 kt) | 12 each |
 | Demolition Bomb | 4 |
-| ARAD-116 | Forward bay only (4, 8 or 16) |
+| ARAD-116 | 16 (forward bay only) |
 
 In missions that allow event content, the older 0.1.3 rack sizes are still available under `LEGACY` labels. The 412-round LEGACY PAB-80LR pair weighs 51.5 t and reaches 200.5 t with full fuel and the laser fitted, so drop fuel to 93% or less to stay under 199 t.
 
-If you also have the Aryx Weaponry Pack, Meridian Works or the Baanish Armory installed, the bays offer Centurion-sized racks for their weapons automatically. The Armory adds its Eyeball-XL (4, 8 or 16 in the forward bay, as the ARAD-116) and its three LRMC carriers (4 a bay). Nothing from any pack ships with this mod, and everyone in a multiplayer lobby needs the same packs.
+If you also have the Aryx Weaponry Pack, Meridian Works or the Baanish Armory installed, the bays offer Centurion-sized racks for their weapons automatically. The Armory adds its Eyeball-XL (4, 8 or 16 in the forward bay only) and its three LRMC carriers (4 a bay). Nothing from any pack ships with this mod, and everyone in a multiplayer lobby needs the same packs.
 
 The Centurion carries no air-to-air missiles. Fit the AWACS beam to carry a pair of Wing Jamming Pods. Each pod can jam two radars within 70 km, including ground radar stations. Each distinct target draws 70 kW. Built-in ECM is strictly defensive.
 
@@ -123,7 +123,7 @@ Fit the 6 t dorsal radar beam to turn the Centurion into an airborne radar platf
 
 - Clear of the hangar with radar master on, the beam rises and extends its ends over 12 seconds. It does not detect targets until fully up.
 - Nominal range is 125 km in every direction, running alongside the 60 km nose radar and 40 km tail radar (both 60-degree half-cones). All three radars share the stock radar toggle, and switching radars off stows the beam to shed its drag.
-- The beam takes the aft bay's volume, so the aft bay stays empty. The forward bay keeps its options, including ARAD-116 racks (16 rounds on the AWACS preset).
+- The beam takes the aft bay's volume, so the aft bay stays empty. The forward bay keeps its options, including the 16-round ARAD-116 rack the AWACS preset carries.
 - Deployed, the beam draws 15 kW from the capacitor, adds real drag and lights you up to enemy RWRs and anti-radiation missiles. Typical AWACS loiter is around 49,000 ft at about 390 kt with the wing extended.
 
 ## Laser C-RAM
@@ -178,10 +178,10 @@ Download `centurion_livery_kit_<version>.zip` from the [Releases page](https://g
 Pre-release builds on the [Releases page](https://github.com/baanish/MRB-100-Centurion/releases) are work in progress.
 
 - **Battle damage art is not final.** Damage openings, internal structure and broken-up sections are still being finished.
-- **Multiplayer requirements.** Every player in a lobby needs the mod, Blueprinter enabled, and the same weapon packs if any are installed.
+- **Multiplayer requirements.** Every player in a lobby needs the same Centurion version, Blueprinter enabled, and the same weapon packs if any are installed.
 - **Dedicated server manual laser aim.** Select a target before firing the laser manually on a dedicated server. Free aim with no target selected may not match where the server applies damage.
 - **Avoid 4x time acceleration while manoeuvring.** High time compression can cause load spikes that tear off the outer wing stages.
-- **Game version.** Built for Nuclear Option 0.35.2. Tested in single player; multiplayer, AI-flown Centurions, mission resupply and bay cook-off are not yet tested on this game version.
+- **Game version.** Built for Nuclear Option 0.35.3. Tested in single player, and the hangar door fix as a joined client, with two games on one PC. The rest of multiplayer, AI-flown Centurions, mission resupply and bay cook-off are not yet tested on this game version.
 
 See [known issues](docs/player/KNOWN-ISSUES.md) for the full list and bug-reporting instructions, or open a report on [GitHub issues](https://github.com/baanish/MRB-100-Centurion/issues) with your game version, mod version, other mods, reproduction steps and `BepInEx/LogOutput.log`.
 

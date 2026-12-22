@@ -1,12 +1,12 @@
 # Building the MRB-100 Centurion
 
-The mod is two files that work only as a pair: `Centurion.dll`, the BepInEx plugin built from `src/Centurion`, and `centurion_<version>.nobp`, the Blueprinter bundle built by the Unity project in `unity/`. The build needs the mesh and texture exports in `art/export`, `art/export_awacs`, `art/export_cockpit` and `art/export_wing_pod` pinned by `art/export-manifest.json`. The public source checkout includes those exports. With the pinned files in place, Blender is needed only for model changes.
+The mod is two files that work only as a pair: `Centurion.dll`, the BepInEx plugin built from `src/Centurion`, and `centurion_<version>.nobp`, the Blueprinter bundle built by the Unity project in `unity/`. The build needs the mesh and texture exports in `art/export`, `art/export_awacs`, `art/export_cockpit` and `art/export_wing_pod` pinned by `art/export-manifest.json`. The repository includes those exports. Blender is needed only for model changes.
 
 If a step fails, open an issue with the step and the error.
 
 ## What you need
 
-- Windows, PowerShell 7, and Git with Git LFS (the skin textures are LFS files: run `git lfs pull` if a PNG opens as a short text file).
+- Windows, PowerShell 7, and Git with Git LFS (the exported meshes and textures are LFS files: run `git lfs pull` if an FBX or PNG opens as a short text file).
 - The .NET SDK (8 or later).
 - Python 3.9 or later with NumPy and Pillow (`python -m pip install numpy pillow`), available as `python`. The build uses it for the export hash check and the faction roundels (`art/textures/faction_marks.py` imports both packages).
 - Unity Editor **6000.3.28f1**, the version the game runs on.

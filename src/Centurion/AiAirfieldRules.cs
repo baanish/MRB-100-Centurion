@@ -20,7 +20,12 @@ static class AiAirfieldRules
             postfix: AccessTools.Method(typeof(AiAirfieldRules), nameof(AfterTaxiStep))),
         new("hangar-clearance", typeof(Hangar), "SpawnAircraft",
             prefix: AccessTools.Method(typeof(AiAirfieldRules), nameof(ClearRadome))),
+        new("hangar-clearance", typeof(Aircraft), nameof(Aircraft.SetLocalSim), new[] { typeof(bool) },
+            postfix: AccessTools.Method(typeof(AiAirfieldRules), nameof(ClearRadomeOnClient))),
     };
+
+    static readonly AccessTools.FieldRef<Hangar, HangarDoor[]>? HangarDoors =
+        AccessTools.Field(typeof(Hangar), "doors") != null ? AccessTools.FieldRefAccess<Hangar, HangarDoor[]>("doors") : null;
 
     // The hangar_med door plane stands 22.5 to 23.1 m out from its spawn point (.cache/refresh/jointbreak/RCA.md, geometry).
     const float HangarHoldM = 30f;
@@ -63,6 +68,16 @@ static class AiAirfieldRules
         const float radomeClearance = 0.08f;
         if (__instance.NetworkdoorState.openAmount < radomeClearance)
             __instance.NetworkdoorState = new Hangar.DoorState { opening = true, openAmount = radomeClearance };
+    }
+
+    // A client gets doorState only when it joins, so it opens its own doors as its Centurion spawns, before the first physics step.
+    static void ClearRadomeOnClient(Aircraft __instance, bool localSim)
+    {
+        if (__instance.IsServer || !localSim || !CenturionSystems.IsCenturion(__instance.definition)) return;
+        Hangar? hangar = __instance.NetworkspawningHangar;
+        if (hangar == null || HangarDoors == null) return;
+        ClearRadome(hangar, __instance.definition);
+        foreach (HangarDoor door in HangarDoors(hangar)) door.Move(hangar.NetworkdoorState.openAmount);
     }
 
     static bool BeforeTrySpawnAircraft(Airbase __instance, Player player, AircraftDefinition definition,

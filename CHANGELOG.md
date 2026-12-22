@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.2 (pre-release), 2026-12-22
+
+Tested in single player on Nuclear Option 0.35.3 with Blueprinter 2.2.1. The hangar door fix was tested as a joined client, with two games on one PC.
+
+- The Q-4Ds from the C-75 Mercator's drone mount are listed as Q-4D (A2A) and Q-4D (A2G) in the bay loadouts, beside the other Q-4Ds.
+- The bay loadout lists no longer offer the stock-sized racks (PAB-80LR x4 and the like) for weapons that have a rack sized to the bay. Saved missions that use one still load it.
+- The forward bay no longer offers ARAD-116 x8. ARAD-116 x16 stays, and saved missions that use the x8 rack still load it.
+- Bombs stowed in the bays stop being drawn about 300 m from the camera at the default graphics settings, as on stock bombers, which helps the frame rate near loaded Centurions. A higher level-of-detail setting keeps them drawn further out.
+- The HUD's G and SPAN readouts turn amber when the load gets within 10% of tearing the extended wing.
+- The pilot's guide gives the laser's range as 15 km, not 30 km, and notes that on game 0.35.3 its damage against aircraft reaches zero at 15 km.
+- The Centurion's nose no longer breaks off on the hangar doors when you spawn on another player's server.
+
 ## 0.4.1 (pre-release), 2026-12-20
 
 Tested in single player on Nuclear Option 0.35.2 with Blueprinter 2.2.1.
