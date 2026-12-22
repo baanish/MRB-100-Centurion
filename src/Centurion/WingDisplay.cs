@@ -27,7 +27,8 @@ sealed class WingDisplay : MonoBehaviour
     const float PercentUp = 12f, PercentSize = 16f, WordUp = 28f, WordSize = 9f;
     // The tac screen's MFD green at three quarters, as the authored wing outline is (full green bloomed under night
     // vision), and the stock caution amber.
-    static readonly Color Green = new(0f, 0.75f, 0f, 1f), Amber = new(1f, 0.69f, 0f, 1f);
+    static readonly Color Green = new(0f, 0.75f, 0f, 1f);
+    internal static readonly Color Amber = new(1f, 0.69f, 0f, 1f);
 
     TelescopeController telescope = null!;
     Canvas canvas = null!;

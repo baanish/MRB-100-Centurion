@@ -45,15 +45,6 @@ namespace Centurion.Editor
                 ("agm99", "AShM2_internalx8", 6, 450f, 32, 50, 60),
                 ("pab80lr", "bomb_glide1_quad_inernal", 4, 125f, 0, 196, 216),
             };
-            var stockKeys = new[]
-            {
-                "AShM3_internalx4_stack", "bomb_penetrator1_internalx4", "ARM1_internalx4", "AShM1_internalx4_stack",
-                "bomb_500_glide_internalx6", "nuclearBomb1_internalx2", "nuclearBomb1_internalx4_stack",
-                "nuclearBomb1_strategic_internalx2", "nuclearBomb1_strategic_internalx4_stack",
-                "bomb_250_rotaryx10", "bomb_250_glide_rotaryx10", "bomb_500_rotaryx6", "BallisticMissile1_internalx2",
-                "BallisticMissile1_tacNuke_internalx2", "bomb_demolition_internal", "bomb_250_rotaryx30", "bomb_250_glide_rotaryx30",
-                "bomb_glide1_quad_inernal", "CruiseMissile1_internalx4", "CruiseMissile20kt_internalx2", "AShM2_internalx8",
-            };
             foreach (var key in new[] { "baanish_centurion_irms2_192", "baanish_centurion_irms2_189" })
             {
                 AssetDatabase.DeleteAsset(ModFolder + "/OpAddWeaponToHardpoint_" + key + ".asset");
@@ -65,20 +56,9 @@ namespace Centurion.Editor
                 if (!AssetDatabase.DeleteAsset(path.Replace('\\', '/')))
                     throw new IOException("Could not remove retired AAM rack " + path);
             AssetDatabase.DeleteAsset(ModFolder + "/OpAddWeaponToHardpoint_AAM3_single_internal.asset");
-            foreach (var pair in FindWeaponMounts(stockKeys)) weapons[pair.Key] = pair.Value;
+            foreach (var pair in FindWeaponMounts(racks.Select(r => r.Item2).Distinct())) weapons[pair.Key] = pair.Value;
             var bays = new[] { FindDeep(aircraft.transform, "hardpoint_bay_forward"), FindDeep(aircraft.transform, "hardpoint_bay_aft") };
             var triangles = bays.Select(bay => BayTriangles(aircraft, bay)).ToArray();
-            foreach (var key in stockKeys.Except(BayWeapons))
-            {
-                var stock = new SerializedObject(weapons[key]);
-                var prefab = (GameObject)Prop(stock, "prefab").objectReferenceValue;
-                var bounds = BombStoreBounds(prefab.transform, prefab.transform);
-                bounds.center += prefab.transform.localPosition;
-                for (var set = 0; set < 2; set++)
-                    if (RackFits(bounds, triangles[set])) modMounts.Add((key, set));
-                if (!modMounts.Any(m => m.Key == key))
-                    AssetDatabase.DeleteAsset(ModFolder + "/OpAddWeaponToHardpoint_" + key + ".asset");
-            }
             // forward_bin and aft_bin: the most rounds each bay takes before the payload and balance limits.
             CheckBombRackClearance(triangles);
             // forward_key and aft_key hold the balanced racks (or the only rack); legacy_*_key the 0.1.3 grid where it differs.

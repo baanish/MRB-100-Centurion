@@ -226,6 +226,8 @@ sealed class TelescopeController : MonoBehaviour, IWingAngleGauge
     public float EasMps { get; private set; }
     public float Nz { get; private set; } = 1f;
     public bool Locked => locked;
+    /// <summary>The load is past 90% of a tear limit with the stage 1 panels still on: the HUD's G and span readouts turn amber.</summary>
+    public bool NearTear => tear.NearLimit(Extension, Nz) && (LostMask & 3) == 0;
     public bool IsLocalPlayer => GameManager.GetLocalAircraft(out Aircraft local) && local == aircraft;
 #if CENTURION_DEV
     public float TornRootDragArea { get; private set; }

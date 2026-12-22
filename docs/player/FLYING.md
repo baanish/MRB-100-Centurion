@@ -50,7 +50,7 @@ Hard touchdowns can snap a main gear leg above about 3,000 ft/min at maximum wei
 
 ### Wing tear and symmetric jettison
 
-Past 25% extension, holding more than +4 g or less than -1 g for half a second tears both outer wing stages off. If enemy fire knocks off one outer panel, the aircraft automatically jettisons the healthy opposite outer panel so you are not rolled upside down by asymmetric lift. Losing an entire wing at the root does not trigger jettison on the intact side.
+Past 25% extension, holding more than +4 g or less than -1 g for half a second tears both outer wing stages off. The HUD's G and SPAN readouts turn amber from +3.6 g and -0.9 g, before the wing tears. If enemy fire knocks off one outer panel, the aircraft automatically jettisons the healthy opposite outer panel so you are not rolled upside down by asymmetric lift. Losing an entire wing at the root does not trigger jettison on the intact side.
 
 After any outer stage loss, wing extension locks for the rest of the sortie and the damaged wing adds permanent drag. Slow down, make shallow turns and fly home on the inner span.
 
@@ -62,7 +62,7 @@ Each weapon bay sits under a fuselage fuel tank. If the tank over a loaded bay c
 
 ## AWACS beam and radars
 
-Mounting the 6 t AWACS beam on the dorsal station turns the Centurion into an AWACS. The beam uses the aft bay's space, so the aft bay stays empty regardless of saved loadouts. The forward bay keeps normal bomber stores and ARAD-116 racks (the AWACS preset loads 16 ARAD-116s).
+Mounting the 6 t AWACS beam on the dorsal station turns the Centurion into an AWACS. The beam uses the aft bay's space, so the aft bay stays empty regardless of saved loadouts. The forward bay keeps normal bomber stores and the 16-round ARAD-116 rack, which the AWACS preset carries.
 
 Once you clear the hangar with radar master on, the beam rises on its mast and extends its end sections over 12 seconds. It produces no detections until fully deployed. Toggling radar master off stows the beam back into the spine and drops its deployed drag.
 
@@ -76,7 +76,7 @@ All three radars share the stock radar toggle and run simultaneously when fitted
 
 ## Laser C-RAM and capacitor
 
-The tail cone carries a removable 400 kW laser effective out to 30 km within 80 degrees of straight aft. It shares a 2,000 kJ capacitor (3,000 kJ with Wing Jamming Pods) with the radars and built-in ECM. Both healthy engines recharge the capacitor from 50 kW at idle up to 150 kW at full RPM, so continuous firing drains it faster than the engines can refill it.
+The tail cone carries a removable 400 kW laser effective out to 15 km within 80 degrees of straight aft. On game 0.35.3 its damage against aircraft fades over half the distance it does against missiles: it falls to zero at 15 km, where a missile still takes half damage. It shares a 2,000 kJ capacitor (3,000 kJ with Wing Jamming Pods) with the radars and built-in ECM. Both healthy engines recharge the capacitor from 50 kW at idle up to 150 kW at full RPM, so continuous firing drains it faster than the engines can refill it.
 
 - **Automatic defence.** Leave any other weapon selected and the laser defends automatically, engaging tracked hostile missiles aimed at you, aimed at friendlies, or flying without a target. It never shoots at aircraft or ground units on its own. Setting `Cram.CoverEscorts = false` limits it to missiles aimed at you and untargeted missiles (keep this setting identical across a multiplayer lobby).
 - **Manual aim.** Select the laser station to aim with your view or lock a designated target of any kind within the aft cone, then hold the trigger. Automatic defence pauses while the station is selected. Pick another weapon to hand it back. If both bays are empty, the laser stays automatic until you hold the trigger to aim it manually, and returns to automatic defence when you release. Watch your line of fire, because the beam hits friendlies too.
@@ -89,7 +89,7 @@ Check [known issues](KNOWN-ISSUES.md) before using manual laser aim on a dedicat
 
 Matching munitions in the forward and aft bays combine into one weapon selection. Single bomb presses alternate between bays. Holding the trigger, or selecting two or more targets, drops from both bays together at that bomb's normal interval. Bay doors stay open for four seconds and lower layers drop first, so hold the aircraft steady while stores clear.
 
-Standard 0.2.0 racks and forward-only ARAD-116 options (counts in rounds):
+Standard 0.2.0 racks and the forward-only ARAD-116 rack (counts in rounds):
 
 | Munition | Forward | Aft | Total |
 |---|---:|---:|---:|
@@ -109,24 +109,7 @@ Standard 0.2.0 racks and forward-only ARAD-116 options (counts in rounds):
 | Piledriver TBM | 6 | 6 | 12 |
 | Piledriver TBM (20 kt) | 6 | 6 | 12 |
 | Demolition Bomb | 2 | 2 | 4 |
-| ARAD-116, small rack | 4 | 0 | 4 |
-| ARAD-116, medium rack | 8 | 0 | 8 |
-| ARAD-116, packed rack (AWACS preset) | 16 | 0 | 16 |
-
-Smaller racks are also available in the loadout menu:
-
-| Munition, smaller rack | Forward | Aft | Total with both bays |
-|---|---:|---:|---:|
-| GPO-500 | 8 | 8 | 16 |
-| GPO-500 | 12 | 12 | 24 |
-| PAB-250 | 18 | 18 | 36 |
-| PAB-250LR | 8 | 8 | 16 |
-| PAB-80LR | 4 | 4 | 8 |
-| GBM-500LR | 6 | 6 | 12 |
-| GPO-2P Auger | 4 | 4 | 8 |
-| GPO-N (1.5 kt) | 2 | 2 | 4 |
-| GPO-N (250 kt) | 2 | 2 | 4 |
-| ALND-4 (20 kt) | 2 | 2 | 4 |
+| ARAD-116 (AWACS preset) | 16 | 0 | 16 |
 
 Each rack fits only its intended bay. In missions that allow event content, the larger 0.1.3 counts appear under `LEGACY` labels. Normal maximum payload is 50 t, but the 412-round LEGACY PAB-80LR pair weighs 51.5 t and pushes takeoff mass to 200.5 t with full fuel and the laser fitted. Cut fuel to 93% or less to stay under 199 t.
 
@@ -144,7 +127,7 @@ If you have the Aryx Weaponry Pack, Meridian Works or the Baanish Armory install
 
 | Pack | Weapon | Forward | Aft |
 |---|---|---:|---:|
-| Baanish Armory | Eyeball-XL (racks of 4, 8 or 16, as the ARAD-116) | 16 | 0 |
+| Baanish Armory | Eyeball-XL (racks of 4, 8 or 16) | 16 | 0 |
 | Baanish Armory | LRMC-2 Interloper, LRMC-2B Assassin, LRMC-4G Trojan | 4 | 4 |
 | Aryx | AGM-111 Nemesis | 8 | 8 |
 | Aryx | AGM-76 Atlatl | 60 | 60 |

@@ -42,6 +42,25 @@ static class SpanGauge
         ___inputPivot.localRotation = Quaternion.identity;
         ___inputPivot.localPosition = Vector3.Lerp(retracted, extended, telescope.Command);
         ___label.text = Invariant($"SPAN {telescope.Extension * 100f:0}%");
+        ColorLabel(___label, telescope.NearTear, ref labelColor);
+    }
+
+    // The HUD theme sets the span label's own colour, the same on both HUDs.
+    static Color? labelColor;
+
+    /// <summary>Amber near the tear, else the label's own colour, which <paramref name="labelColor"/> holds while it is amber.</summary>
+    internal static void ColorLabel(TMP_Text label, bool nearTear, ref Color? labelColor)
+    {
+        bool amber = label.color == WingDisplay.Amber;
+        if (nearTear && !amber)
+        {
+            labelColor = label.color;
+            label.color = WingDisplay.Amber;
+        }
+        else if (!nearTear && amber && labelColor is { } own)
+        {
+            label.color = own;
+        }
     }
 
     /// <summary>
@@ -69,6 +88,7 @@ static class SpanGauge
         }
 
         ___label.text = Invariant($"SPAN {telescope.Extension * 100f:0}%");
+        ColorLabel(___label, telescope.NearTear, ref labelColor);
     }
 
     static readonly Vector3[] QuadCorners = new Vector3[4];

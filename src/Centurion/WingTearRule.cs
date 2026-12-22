@@ -33,6 +33,13 @@ sealed class WingTearRule
 
     public bool Fired { get; private set; }
 
+    /// <summary>Past 90% of a load limit, over it included, while the span can still tear.</summary>
+    public bool NearLimit(float extension, float nz) => !Fired && extension > MinExtension && Near(nz) != Limit.None;
+
+    static Limit Near(float nz) => nz > WarnFraction * MaxNz ? Limit.LoadHigh
+        : nz < WarnFraction * MinNz ? Limit.LoadLow
+        : Limit.None;
+
     /// <summary>One physics step; true on the step the tear fires.</summary>
     public bool Step(float extension, float nz, float dt)
     {
@@ -82,9 +89,7 @@ sealed class WingTearRule
 
     void Warn(float nz)
     {
-        Limit near = nz > WarnFraction * MaxNz ? Limit.LoadHigh
-            : nz < WarnFraction * MinNz ? Limit.LoadLow
-            : Limit.None;
+        Limit near = Near(nz);
         if (near != Limit.None && log.StageDue("tear-warn"))
         {
             log.StageLine("tear-warn", "past 90% of a tear limit: " + Describe(near, nz, near: true));
