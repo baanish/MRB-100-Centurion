@@ -20,7 +20,7 @@ namespace Centurion;
 public sealed class CenturionPlugin : BaseUnityPlugin
 {
     public const string Guid = "baanish.centurion";
-    public const string Version = "0.4.2";
+    public const string Version = "0.4.3";
 
     /// <summary>
     /// Seconds between a mission starting and the geometry log, so airbases a client or a carrier registers after the
@@ -42,6 +42,7 @@ public sealed class CenturionPlugin : BaseUnityPlugin
         .Concat(AiCramHold.PatchTargets).Concat(AiBombExtend.PatchTargets)
         .Concat(AiHighStrike.PatchTargets).Concat(StockMissionSupply.PatchTargets)
         .Concat(AiSamLoadout.PatchTargets).Concat(TensorRelease.PatchTargets).Concat(DroneRelease.PatchTargets)
+        .Concat(LiftDistanceLimit.PatchTargets)
 #if CENTURION_DEV
         .Concat(PlayerInputHold.PatchTargets).Concat(PowerReadout.PatchTargets).Concat(WingPodReadout.PatchTargets)
 #endif

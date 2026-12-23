@@ -10,7 +10,7 @@ Every player in a multiplayer lobby needs the mod installed, as new aircraft are
 
 ## Install
 
-Requires BepInEx 5 and [Blueprinter 2.0.1 or later](https://github.com/nikkorap/NOBlueprinter-Releases/releases). Version 0.4.2 was tested in single player on Nuclear Option 0.35.3 with Blueprinter 2.2.1, and its hangar door fix as a joined client, with two games on one PC. On game 0.34.6, stay on version 0.2.1. Keep Blueprinter enabled.
+Requires BepInEx 5 and [Blueprinter 2.0.1 or later](https://github.com/nikkorap/NOBlueprinter-Releases/releases). Version 0.4.3 was tested in single player on Nuclear Option 0.35.3 with Blueprinter 2.2.1. The hangar door fix in 0.4.2 was tested as a joined client, with two games on one PC. On game 0.34.6, stay on version 0.2.1. Keep Blueprinter enabled.
 
 ### With NOMM
 
