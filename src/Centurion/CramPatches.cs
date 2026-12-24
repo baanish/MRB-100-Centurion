@@ -48,6 +48,7 @@ static class CramPatches
     {
         var guard = CramGuard.ForLaser(__instance);
         if (guard == null) return true;
+        if (guard.Defence != null) return guard.Defence.Allows(__instance);
         // Fire stamps the station before emission (Laser.cs:217-219); rejected trigger holds must not count as shots.
         // Use the same part or last-known aim point and slew as FixedUpdate (Laser.cs:243-252).
         var part = TargetTransform(__instance);
@@ -87,6 +88,7 @@ static class CramPatches
 
     static bool LaserPathAllowed(Laser weapon, CramGuard guard, Vector3 direction, ref Vector3 endpoint)
     {
+        if (guard.Defence != null) return guard.Defence.Allows(weapon);
         Vector3 origin = DirectionTransform(weapon).position;
         Vector3 offset = endpoint - origin;
         if (!guard.WithinLaserCone(direction) || !guard.WithinLaserCone(offset)) return false;
@@ -103,6 +105,11 @@ static class CramPatches
     {
         var guard = CramGuard.ForLaser(__instance);
         if (guard == null || !___beamRenderer.enabled) return;
+        if (guard.Defence != null)
+        {
+            if (!guard.Defence.Allows(__instance)) ___beamRenderer.enabled = false;
+            return;
+        }
         // LateUpdate follows a moving hit part after emission (Laser.cs:234-238); bound the rendered beam too.
         var beam = ___beamRenderer.transform;
         if (!guard.WithinLaserCone(beam.forward)) ___beamRenderer.enabled = false;
@@ -144,7 +151,9 @@ static class CramPatches
     /// <summary>The pilot's trigger calls Fire every frame it is down (PilotPlayerState.cs:182-185).</summary>
     static void BeforeWeaponManagerFire(Aircraft ___aircraft)
     {
-        if (CenturionSystems.Of(___aircraft) is { } systems) systems.Cram.TriggerFrame = Time.frameCount;
+        if (CenturionSystems.Of(___aircraft) is not { } systems) return;
+        systems.Cram.TriggerFrame = Time.frameCount;
+        systems.Cram.Defence?.Aim();
     }
 
 #if CENTURION_DEV
@@ -152,7 +161,7 @@ static class CramPatches
     {
         if (SortieLog.Enabled.Value) SortieLog.Kill(killerID, killedID, killedType);
         if (killedType == KillType.Missile && UnitRegistry.TryGetUnit(killerID, out Unit killer)
-            && CramGuard.Carriers.Contains(killer) && killer.TryGetComponent<CramGuard>(out var guard))
+            && CramGuard.Carriers.Contains(killer) && killer.TryGetComponent<CramGuard>(out var guard) && guard.Defence == null)
             guard.CountKill(killedID);
     }
 #endif

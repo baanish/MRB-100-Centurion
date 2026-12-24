@@ -272,6 +272,11 @@ public static class AircraftReadout
             float tipL = telescope.TipRise(0), tipR = telescope.TipRise(1);
             state["wingflex_tip_L_m"] = float.IsNaN(tipL) ? NotRead : Round(tipL);
             state["wingflex_tip_R_m"] = float.IsNaN(tipR) ? NotRead : Round(tipR);
+            if (aircraft.TryGetComponent(out WingBend bend))
+            {
+                state["wingflex_drawn_L_m"] = Round(bend.DrawnTipRise(0));
+                state["wingflex_drawn_R_m"] = Round(bend.DrawnTipRise(1));
+            }
             float torn = telescope.TornStageDistance;
             if (!float.IsNaN(torn))
             {

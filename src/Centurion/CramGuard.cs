@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using BepInEx.Configuration;
 using HarmonyLib;
@@ -26,6 +27,9 @@ sealed class CramGuard : MonoBehaviour
     /// <summary>Each Centurion's C-RAM laser and its guard: the laser hooks run for every laser in the game, so one lookup
     /// tells a C-RAM from a Medusa's.</summary>
     static readonly Dictionary<Laser, CramGuard> Lasers = new();
+
+    /// <summary>A variant's own lasers, in place of the tail turret; null on a Centurion.</summary>
+    internal ILaserDefence? Defence { get; private set; }
 
     internal static ConfigEntry<bool> CoverEscorts = null!;
 #if CENTURION_DEV
@@ -168,6 +172,7 @@ sealed class CramGuard : MonoBehaviour
     void Awake()
     {
         aircraft = GetComponent<Aircraft>();
+        Defence = CenturionVariant.Of(aircraft.definition)?.CreateLasers?.Invoke(aircraft);
 #if CENTURION_DEV
         All.Add(this);
 #endif
@@ -176,8 +181,7 @@ sealed class CramGuard : MonoBehaviour
 
     void Bind()
     {
-        Carriers.Remove(aircraft);
-        if (laser is not null) Lasers.Remove(laser);
+        Forget();
         station = null;
         turret = null;
         laser = null;
@@ -189,6 +193,11 @@ sealed class CramGuard : MonoBehaviour
         bothSince = float.PositiveInfinity;
         lastObservedFire = float.NegativeInfinity;
 #endif
+        if (Defence != null)
+        {
+            BindDefence(Defence);
+            return;
+        }
         var sets = aircraft.weaponManager.hardpointSets;
         if (sets.Length <= 3 || sets[3].mount.WeaponMount == null || sets[3].mount.WeaponMount.jsonKey != "baanish_centurion_cram") return;
         foreach (var candidate in aircraft.weaponStations)
@@ -215,8 +224,35 @@ sealed class CramGuard : MonoBehaviour
         CenturionPlugin.Log.Info($"C-RAM bound: {aircraft.persistentID}, station {station!.Number}");
     }
 
+    void BindDefence(ILaserDefence defence)
+    {
+        foreach (Laser fitted in defence.Bind())
+        {
+            // Without the emission patches nothing asks the defence before a shot.
+            if (CenturionPlugin.FeaturesOff.Contains("cram-emission")) fitted.enabled = false;
+            Lasers[fitted] = this;
+        }
+        if (defence.Station == null) return;
+        AiStations.Remove(defence.Station);
+        Carriers.Add(aircraft);
+    }
+
+    void Forget()
+    {
+        Carriers.Remove(aircraft);
+        if (laser is not null) Lasers.Remove(laser);
+        if (Defence == null) return;
+        foreach (Laser fitted in Lasers.Where(entry => entry.Value == this).Select(entry => entry.Key).ToArray()) Lasers.Remove(fitted);
+    }
+
     void FixedUpdate()
     {
+        if (Defence != null)
+        {
+            if (aircraft.disabled) Carriers.Remove(aircraft);
+            else Defence.Step(TriggerFrame);
+            return;
+        }
         if (turret == null || laser == null || station == null || aircraft.disabled)
         {
             Carriers.Remove(aircraft);
@@ -325,9 +361,10 @@ sealed class CramGuard : MonoBehaviour
     /// </summary>
     internal bool CanEngage(Missile missile) =>
         !CenturionPlugin.FeaturesOff.Contains("cram-emission")
-        && turret != null && laser != null && station != null && !aircraft.disabled && FiringCones != null
+        && !aircraft.disabled
         && aircraft.GetPowerSupply() is { } power && power.GetCharge() >= CapacitorEmpty
-        && FiringConeChecker.VectorWithinFiringCones(FiringCones(turret), missile.transform.position - turret.transform.position, out _)
+        && (Defence != null ? Defence.CanEngage(missile) : turret != null && laser != null && station != null && FiringCones != null
+            && FiringConeChecker.VectorWithinFiringCones(FiringCones(turret), missile.transform.position - turret.transform.position, out _))
         && aircraft.NetworkHQ != null && aircraft.NetworkHQ.GetTrackingData(missile.persistentID) != null;
 
 #if CENTURION_DEV
@@ -412,8 +449,7 @@ sealed class CramGuard : MonoBehaviour
 
     void OnDestroy()
     {
-        Carriers.Remove(aircraft);
-        if (laser is not null) Lasers.Remove(laser);
+        Forget();
         aircraft.weaponManager.OnWeaponsLoaded -= Bind;
 #if CENTURION_DEV
         All.Remove(this);

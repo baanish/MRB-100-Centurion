@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0 (pre-release), 2026-12-24
+
+Built for Nuclear Option 0.35.4.
+
+- Q-4Ds released over rising ground no longer climb back into the Centurion, which destroyed them. They drop away nose down, stay below it and turn aside.
+- AI pilots no longer miss the turn onto final and circle wide and low before landing.
+- In level flight the extended wing bends up by the same 8 ft (2.5 m) at every speed and weight. It flattened as you flew faster.
+- Other mods can build their own aircraft on the Centurion's wing, bays, lasers and AI.
+
 ## 0.4.3 (pre-release), 2026-12-22
 
 Tested in single player on Nuclear Option 0.35.3 with Blueprinter 2.2.1.

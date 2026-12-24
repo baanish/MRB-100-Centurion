@@ -234,12 +234,20 @@ static class PackBayMounts
             ((INetworkDefinition)mount).LookupIndex = encyclopedia.IndexLookup.Count;
             encyclopedia.IndexLookup.Add(mount);
             sets[bay].weaponOptions.Add(mount);
+            foreach (HardpointSet variantBay in CenturionVariant.Registered.SelectMany(v => BaysOf(v).Skip(bay * v.BayCount / 2).Take(v.BayCount / 2)))
+                if (mount.mass <= variantBay.massLimit) variantBay.weaponOptions.Add(mount);
             Published.Add(mount);
             CenturionPlugin.Log.Info(Invariant($"pack racks: {mount.jsonKey} offered on {sets[bay].name}: {mount.mountName}, {mount.mass:0} kg, from {donor}, index {((INetworkDefinition)mount).LookupIndex}"));
         }
 
-        BayRackLod.Apply(sets.Take(2).ToArray());
+        BayRackLod.Apply(sets.Take(2).ToArray(), CenturionPlugin.JsonKey + "_");
+        foreach (CenturionVariant variant in CenturionVariant.Registered) BayRackLod.Apply(BaysOf(variant), variant.JsonKey + "_");
     }
+
+    static HardpointSet[] BaysOf(CenturionVariant variant) =>
+        Encyclopedia.Lookup.TryGetValue(variant.JsonKey, out UnitDefinition definition) && definition.unitPrefab != null
+            ? definition.unitPrefab.GetComponent<Aircraft>().weaponManager.hardpointSets.Take(variant.BayCount).ToArray()
+            : Array.Empty<HardpointSet>();
 
     static Transform RackHolder()
     {

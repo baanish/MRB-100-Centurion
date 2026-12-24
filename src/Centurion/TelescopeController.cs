@@ -206,7 +206,8 @@ sealed class TelescopeController : MonoBehaviour, IWingAngleGauge
 
     Aircraft aircraft = null!;
     WingTearRule tear = null!;
-    readonly List<Stage>[] stages = { new(), new() }; // [0] stage 1 L and R, [1] stage 2 L and R
+    CenturionVariant variant = CenturionVariant.Centurion;
+    readonly List<Stage>[] stages = { new(), new(), new() }; // [0] stage 1 L and R, [1] stage 2 L and R, [2] stage 3 L and R on a variant that has one
     readonly List<Stage> allStages = new();
     readonly List<Scheduled> panels = new(), rollSurfaces = new(), bodyParts = new();
     HangarGuard hangarGuard = null!;
@@ -432,6 +433,7 @@ sealed class TelescopeController : MonoBehaviour, IWingAngleGauge
     void Bind(Aircraft owner)
     {
         aircraft = owner;
+        variant = CenturionVariant.Of(owner.definition) ?? variant;
         motionSound = SurfaceMotionSound.For(aircraft);
         hangarGuard = new HangarGuard(aircraft);
         tear = new WingTearRule(Log);
@@ -452,10 +454,11 @@ sealed class TelescopeController : MonoBehaviour, IWingAngleGauge
         var parts = aircraft.partLookup.OfType<AeroPart>().ToDictionary(p => p.name);
         foreach (string side in Sides)
         {
-            for (int i = 0; i < 2; i++)
+            int count = parts.ContainsKey("wing_tele3_" + side) ? 3 : 2;
+            for (int i = 0; i < count; i++)
             {
                 string name = "wing_tele" + (i + 1) + "_" + side;
-                string parentName = i == 0 ? "wing_outer_" + side : "wing_tele1_" + side; // stage 1 slides in the outer wing
+                string parentName = i == 0 ? "wing_outer_" + side : "wing_tele" + i + "_" + side; // stage 1 slides in the outer wing, each next one in the stage before
                 if (!parts.TryGetValue(name, out AeroPart part) || !parts.TryGetValue(parentName, out AeroPart parent))
                 {
                     Stop($"no {name} on {parentName}");
@@ -475,9 +478,9 @@ sealed class TelescopeController : MonoBehaviour, IWingAngleGauge
                 allStages.Add(stage);
             }
 
-            panels.Add(new Scheduled { Part = parts["wing_tele1_" + side], AreaPerExtension = StageAreaM2 });
-            rollSurfaces.Add(new Scheduled { Part = parts["aileron_" + side], AreaPerExtension = AileronAreaM2, YawSide = side == "R" ? 1f : -1f });
-            rollSurfaces.Add(new Scheduled { Part = parts["spoiler_" + side], AreaPerExtension = SpoilerAreaM2 });
+            panels.Add(new Scheduled { Part = parts["wing_tele1_" + side], AreaPerExtension = StageAreaM2 * variant.AreaScale });
+            rollSurfaces.Add(new Scheduled { Part = parts["aileron_" + side], AreaPerExtension = AileronAreaM2 * variant.AreaScale, YawSide = side == "R" ? 1f : -1f });
+            rollSurfaces.Add(new Scheduled { Part = parts["spoiler_" + side], AreaPerExtension = SpoilerAreaM2 * variant.AreaScale });
         }
 
         // The root part (the centre fuselage) and the named body and inner wing parts.
@@ -739,7 +742,7 @@ sealed class TelescopeController : MonoBehaviour, IWingAngleGauge
     {
         ControlInputs inputs = aircraft.GetInputs();
         float command;
-        HangarGuardAction guard = locked ? HangarGuardAction.Clear : hangarGuard.Approach(HangarReachM, HangarMarginM, Extension, TravelS);
+        HangarGuardAction guard = locked ? HangarGuardAction.Clear : hangarGuard.Approach(HangarReachM * variant.WingReachScale, HangarMarginM, Extension, TravelS);
         if (locked || guard != HangarGuardAction.Clear)
         {
             command = 0f;
@@ -769,7 +772,8 @@ sealed class TelescopeController : MonoBehaviour, IWingAngleGauge
         aiCommand = state switch
         {
             PilotParkedState or AIPilotTaxiState => 0f,
-            AIPilotTakeoffState or AIPilotLandingState or AIPilotShortLandingState => 1f,
+            AIPilotTakeoffState => 1f,
+            AIPilotLandingState or AIPilotShortLandingState => variant.LandingExtension,
             _ when EasMps < ExtendBelowEas => 1f,
             _ when EasMps > RetractAboveEas => 0f,
             _ => aiCommand,
@@ -830,7 +834,7 @@ sealed class TelescopeController : MonoBehaviour, IWingAngleGauge
 #endif
         foreach (Scheduled body in bodyParts)
         {
-            float tornDrag = locked && body.Root && body.Part != null && !body.Part.IsDetached() ? TornRootDragM2 : 0f;
+            float tornDrag = locked && body.Root && body.Part != null && !body.Part.IsDetached() ? TornRootDragM2 * variant.AreaScale : 0f;
             Apply(body, 0f, bodyRise * body.RiseArea + tornDrag);
 #if CENTURION_DEV
             TornRootDragArea += tornDrag;
@@ -843,7 +847,7 @@ sealed class TelescopeController : MonoBehaviour, IWingAngleGauge
         dragRudderR = Mathf.MoveTowards(dragRudderR, DragRudderOpening(1f, yaw), dt / DragRudderTravelS);
         foreach (Scheduled surface in rollSurfaces)
         {
-            Apply(surface, surface.AreaPerExtension * Extension, surface.YawSide == 0f ? 0f : DragRudderM2 * DragRudderOpen(surface.YawSide));
+            Apply(surface, surface.AreaPerExtension * Extension, surface.YawSide == 0f ? 0f : DragRudderM2 * variant.AreaScale * DragRudderOpen(surface.YawSide));
         }
     }
 

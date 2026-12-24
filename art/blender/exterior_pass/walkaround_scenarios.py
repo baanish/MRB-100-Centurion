@@ -190,7 +190,7 @@ def scenario(run, blocks, build, mission):
         "mods": "clean",
         "measure": True,
         "plugins": ["installed:com.nikkorap.blueprinter", str((build / "build" / "dotnet").as_posix()),
-                    f"content:{(build / 'build' / 'centurion_0.4.3.nobp').as_posix()} host=com.nikkorap.blueprinter keys=baanish_centurion"],
+                    f"content:{(build / 'build' / 'centurion_0.5.0.nobp').as_posix()} host=com.nikkorap.blueprinter keys=baanish_centurion"],
         "config": {"baanish.centurion": {"Diagnostics": {"Enabled": True},
                                          "Debug": {"SpanCommand": 0} if up else {"SpanCommand": 0, "Ignition": "off"}}},
         "timeout": 900 if up else 600,

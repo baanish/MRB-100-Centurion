@@ -27,8 +27,8 @@ function Get-Sha256([string]$Path) {
 function Assert-BlueprinterDependency($Artifact) {
     $dependencies = @($Artifact.dependencies)
     if ($dependencies.Count -ne 1 -or $dependencies[0].id -cne 'com.nikkorap.blueprinter' -or
-        $dependencies[0].version -cne '2.0.1') {
-        throw 'Expected the Blueprinter catalog dependency com.nikkorap.blueprinter, minimum 2.0.1'
+        $dependencies[0].version -cne '2.2.1') {
+        throw 'Expected the Blueprinter catalog dependency com.nikkorap.blueprinter, minimum 2.2.1'
     }
     # BepInEx is installed by NOMM itself. extends would move this plugin under another mod's addons folder.
     if ($Artifact.PSObject.Properties['extends']) { throw 'Centurion must be a standalone plugin with dependencies, without extends' }

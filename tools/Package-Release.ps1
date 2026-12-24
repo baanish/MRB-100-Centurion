@@ -87,6 +87,7 @@ function Get-InputState {
 }
 $stateBefore = @(Get-InputState) -join "`n"
 $commit = Invoke-Git rev-parse --short HEAD
+$commitTime = [DateTimeOffset]::FromUnixTimeSeconds([long](Invoke-Git show -s --format=%ct HEAD))
 
 # The DLL compiles from HEAD's src/Centurion; Unity reads the working tree's modinfo.json.
 $pluginVersion = [regex]::Match((Invoke-Git show HEAD:src/Centurion/CenturionPlugin.cs) -join "`n", 'const string Version = "([^"]+)"').Groups[1].Value
@@ -211,7 +212,8 @@ if (@(Invoke-Git ls-files -- 'unity/Assets/Blueprinter/Mods/centurion/*.wav' 'un
     $files['audio/CREDITS.md'] = Join-Path $repo 'audio/CREDITS.md'
 }
 
-# Sorted entries and fixed timestamps: the same inputs give the same archive bytes. Read back against the allowlist.
+# Sorted entries, dated by the commit: the same inputs give the same archive bytes. Read back against the allowlist.
+# BepInEx reuses a plugin's cached version and dependencies while its DLL's path and date match, so releases can't share a date.
 function Write-ReleaseArchive([string]$name, [string]$prefix) {
     $path = Join-Path $out $name
     $expected = @{}
@@ -219,7 +221,7 @@ function Write-ReleaseArchive([string]$name, [string]$prefix) {
     try {
         foreach ($file in @($files.Keys | Sort-Object)) {
             $entry = $archive.CreateEntry($prefix + $file, [IO.Compression.CompressionLevel]::Optimal)
-            $entry.LastWriteTime = [DateTimeOffset]::new(2026, 1, 1, 0, 0, 0, [TimeSpan]::Zero)
+            $entry.LastWriteTime = $commitTime
             $expected[$entry.FullName] = Get-Sha256 $files[$file]
             $source = [IO.File]::OpenRead($files[$file])
             try {
@@ -263,14 +265,14 @@ $notes = @(
 )
 if ($Caveat) { $notes += @($Caveat.Trim(), '') }
 $notes += @(
-    "For Nuclear Option $game. Requires BepInEx 5 and Blueprinter 2.0.1 or later.", '',
+    "For Nuclear Option $game. Requires BepInEx 5 and Blueprinter 2.2.1 or later.", '',
     'Every player in a lobby needs the same Centurion version and the same weapon packs as the host. This is a pre-release.', ''
 )
 if ($changes) { $notes += @('## Changes', '', $changes.Trim(), '') }
 $notes += @(
     '## Install', '',
-    'With NOMM, install MRB-100 Centurion from the catalog after its listing is accepted. NOMM installs BepInEx and catalog dependencies. Confirm Blueprinter is enabled and at least 2.0.1.', '',
-    "For manual installation, extract [Centurion-v$tag-plugin-only.zip]($releaseUrl/Centurion-v$tag-plugin-only.zip) beside NuclearOption.exe after installing BepInEx 5 and Blueprinter 2.0.1+.", '',
+    'With NOMM, install MRB-100 Centurion from the catalog after its listing is accepted. NOMM installs BepInEx and catalog dependencies. Confirm Blueprinter is enabled and at least 2.2.1.', '',
+    "For manual installation, extract [Centurion-v$tag-plugin-only.zip]($releaseUrl/Centurion-v$tag-plugin-only.zip) beside NuclearOption.exe after installing BepInEx 5 and Blueprinter 2.2.1 or later.", '',
     "[Install instructions]($sourceUrl/README.md#install) | [Known limitations]($sourceUrl/README.md#known-limitations)", '',
     '## Assets', '',
     "- [NOMM archive]($releaseUrl/Centurion-v$tag-nomm.zip), for the catalog. Its payload is flat.",

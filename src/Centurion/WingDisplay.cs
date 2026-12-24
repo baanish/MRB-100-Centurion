@@ -34,6 +34,7 @@ sealed class WingDisplay : MonoBehaviour
     Canvas canvas = null!;
     Renderer interior = null!;
     Transform plan = null!, stage1 = null!, stage2 = null!;
+    Transform? stage3;
     UnitPart[] roots = null!;
     TextMeshProUGUI percent = null!, word = null!;
     (int Extension, int Lost, bool RootLost) shown = (-1, -1, false);
@@ -67,6 +68,7 @@ sealed class WingDisplay : MonoBehaviour
         display.plan = plan;
         display.stage1 = plan.Find("stage1");
         display.stage2 = plan.Find("stage2");
+        display.stage3 = plan.Find("stage3");
         display.roots = aircraft.partLookup.Where(p => p != null && (p.name == "wing_root_L" || p.name == "wing_root_R")).ToArray();
         plan.parent.gameObject.AddComponent<RectMask2D>(); // the page: the body the root sprite draws is cut off at its top
         var foot = -((RectTransform)canvas.transform).sizeDelta.y / 2f;
@@ -132,6 +134,7 @@ sealed class WingDisplay : MonoBehaviour
         bool inner = (now.Item2 & 3) != 0, outer = (now.Item2 & 12) != 0;
         stage1.gameObject.SetActive(!inner);
         stage2.gameObject.SetActive(!inner && !outer);
+        if (stage3 != null) stage3.gameObject.SetActive(!inner && !outer);
         percent.text = Invariant($"{extension * 100f:0}%");
         percent.color = inner || outer ? Amber : Green;
         word.text = rootLost ? "WING LOST" : inner ? "JETTISONED" : outer ? "OUTER LOST" : "";
