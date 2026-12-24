@@ -8,7 +8,8 @@ namespace Centurion;
 enum HangarGuardAction { Clear, Retract, Snap }
 
 /// <summary>
-/// Where an aircraft stands against the medium hangars (hangar_med, the only one the Centurion fits): the telescoping span
+/// Where an aircraft stands against the hangars its span must keep out of (<see cref="CenturionVariant.HangarKeys"/>; for the
+/// Centurion the medium hangar, hangar_med, the only one it fits): the telescoping span
 /// keeps out of them (<see cref="Approach"/>) and the AWACS beam stays stowed near them (<see cref="Holds"/>). Spawn
 /// transforms are read each step, since a hangar on a moving unit carries it along (Hangar.cs:505-507, 627-631); the hangar
 /// list is looked up again every <see cref="ScanS"/>, since a client's or a carrier's hangars register after the mission start,
@@ -16,20 +17,27 @@ enum HangarGuardAction { Clear, Retract, Snap }
 /// </summary>
 sealed class HangarGuard
 {
-    const string MediumHangarKey = "hangar_med";
     const float ScanS = 5f;
     // Radar altitude above 1 m for less than this is still the ground: a bounce or a bump on the taxiway.
     const float GroundHopS = 0.5f;
 
     static Hangar[] hangars = System.Array.Empty<Hangar>();
     static Transform[] spawns = System.Array.Empty<Transform>();
+    static string[] keys = System.Array.Empty<string>();
     static float scannedAt = float.NegativeInfinity;
     static object? scannedMission;
 
     readonly Aircraft aircraft;
+    readonly string[] ownKeys;
     float onGroundAt = float.NegativeInfinity;
 
-    public HangarGuard(Aircraft aircraft) => this.aircraft = aircraft;
+    public HangarGuard(Aircraft aircraft)
+    {
+        this.aircraft = aircraft;
+        ownKeys = (CenturionVariant.Of(aircraft.definition) ?? CenturionVariant.Centurion).HangarKeys;
+    }
+
+    bool Minds(int hangar) => spawns[hangar] != null && System.Array.IndexOf(ownKeys, keys[hangar]) >= 0;
 
 #if CENTURION_DEV
     /// <summary>The spawn point (floor centre) of the medium hangar nearest the aircraft on the ground plane; null when the map has none.</summary>
@@ -41,9 +49,10 @@ sealed class HangarGuard
             Vector3 position = aircraft.transform.position;
             Transform? nearest = null;
             float nearestM = float.PositiveInfinity;
-            foreach (Transform spawn in spawns)
+            for (int i = 0; i < spawns.Length; i++)
             {
-                if (spawn != null)
+                Transform spawn = spawns[i];
+                if (Minds(i))
                 {
                     float distance = Vector3.ProjectOnPlane(spawn.position - position, Vector3.up).magnitude;
                     if (distance < nearestM)
@@ -69,9 +78,9 @@ sealed class HangarGuard
 
         Scan();
         Vector3 position = aircraft.transform.position;
-        foreach (Transform spawn in spawns)
+        for (int i = 0; i < spawns.Length; i++)
         {
-            if (spawn != null && Vector3.ProjectOnPlane(spawn.position - position, Vector3.up).magnitude < radiusM)
+            if (Minds(i) && Vector3.ProjectOnPlane(spawns[i].position - position, Vector3.up).magnitude < radiusM)
             {
                 return true;
             }
@@ -99,14 +108,14 @@ sealed class HangarGuard
         float speed = velocity.magnitude;
         float slewM = speed * extension * travelS;
         HangarGuardAction worst = HangarGuardAction.Clear;
-        foreach (Transform spawn in spawns)
+        for (int i = 0; i < spawns.Length; i++)
         {
-            if (spawn == null)
+            if (!Minds(i))
             {
                 continue;
             }
 
-            Vector3 toHangar = Vector3.ProjectOnPlane(spawn.position - position, Vector3.up);
+            Vector3 toHangar = Vector3.ProjectOnPlane(spawns[i].position - position, Vector3.up);
             float distance = toHangar.magnitude;
             if (distance < reachM + marginM)
             {
@@ -153,7 +162,7 @@ sealed class HangarGuard
         for (int i = 0; i < hangars.Length; i++)
         {
             Hangar.DoorState doors = hangars[i] != null ? hangars[i].NetworkdoorState : default;
-            if (doors.opening && doors.openAmount < 1f && spawns[i] != null
+            if (doors.opening && doors.openAmount < 1f && Minds(i)
                 && Vector3.ProjectOnPlane(spawns[i].position - position, Vector3.up).magnitude < radiusM)
             {
                 return hangars[i];
@@ -182,9 +191,11 @@ sealed class HangarGuard
 
         scannedAt = Time.fixedTime;
         scannedMission = MissionManager.CurrentMission;
+        string[] minded = CenturionVariant.All.SelectMany(v => v.HangarKeys).ToArray();
         hangars = Object.FindObjectsByType<Hangar>(FindObjectsSortMode.InstanceID)
-            .Where(h => h.TryGetComponent(out Unit unit) && unit.definition != null && unit.definition.jsonKey == MediumHangarKey && h.GetSpawnTransform() != null)
+            .Where(h => h.TryGetComponent(out Unit unit) && unit.definition != null && minded.Contains(unit.definition.jsonKey) && h.GetSpawnTransform() != null)
             .ToArray();
         spawns = hangars.Select(h => h.GetSpawnTransform()).ToArray();
+        keys = hangars.Select(h => h.GetComponent<Unit>().definition.jsonKey).ToArray();
     }
 }

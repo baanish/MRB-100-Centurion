@@ -33,7 +33,7 @@ Releases come from [baanish/MRB-100-Centurion](https://github.com/baanish/MRB-10
 
 ## Validate the install before publication
 
-On a clean game profile with BepInEx 5 and Blueprinter 2.0.1+, extract the manual archive beside `NuclearOption.exe`. Check the installed DLL against the hash in its `meta.json`. Read `BepInEx/LogOutput.log` for the correct mod version and errors, spawn from a medium hangar and fly a circuit. Static packaging and CI verification do not establish gameplay or multiplayer compatibility. Keep releases as prereleases until two-PC multiplayer validation passes.
+On a clean game profile with BepInEx 5 and Blueprinter 2.2.1 or later, extract the manual archive beside `NuclearOption.exe`. Check the installed DLL against the hash in its `meta.json`. Read `BepInEx/LogOutput.log` for the correct mod version and errors, spawn from a medium hangar and fly a circuit. Static packaging and CI verification do not establish gameplay or multiplayer compatibility. Keep releases as prereleases until two-PC multiplayer validation passes.
 
 ## Publish on GitHub
 
@@ -63,13 +63,13 @@ The release manifest and packaged `meta.json` both declare:
 
 ```json
 "dependencies": [
-  { "id": "com.nikkorap.blueprinter", "version": "2.0.1" }
+  { "id": "com.nikkorap.blueprinter", "version": "2.2.1" }
 ]
 ```
 
 - [NOMNOM's schema](https://github.com/KopterBuzz/NOMNOM/blob/main/SCHEMA.md#dependencies) defines dependency versions as minimum compatible versions. [ValidationSchema.json](https://github.com/KopterBuzz/NOMNOM/blob/main/ValidationSchema.json) requires an `id` and `version` for each dependency. A description or tag alone creates no dependency relationship.
 - [Blueprinter's catalog entry](https://github.com/KopterBuzz/NOMNOM/blob/main/modManifests/com.nikkorap.blueprinter.json) uses exactly `com.nikkorap.blueprinter` and provides 2.0.1 for game 0.34.2. Existing plugin entries [AGR31Tenpin](https://github.com/KopterBuzz/NOMNOM/blob/main/modManifests/AGR31Tenpin.json) and [Apex-6](https://github.com/KopterBuzz/NOMNOM/blob/main/modManifests/Apex-6.json) also declare Blueprinter 2.0.1 in `dependencies`. Centurion remains `type: plugin`, without `extends`, because its DLL and bundle belong together in their own folder.
 - NOMM's [RepoMods.kt](https://github.com/Combat787/NOMM/blob/a251c6f55591659e5f0a77770006d2fe9dbfc445/composeApp/src/jvmMain/kotlin/com/combat/nomm/RepoMods.kt#L141-L178) recursively installs each dependency's latest catalog version during installation. It does not pass the declared minimum version to that resolver or wait for dependencies to succeed before installing Centurion.
-- Its [LocalMods.kt](https://github.com/Combat787/NOMM/blob/a251c6f55591659e5f0a77770006d2fe9dbfc445/composeApp/src/jvmMain/kotlin/com/combat/nomm/LocalMods.kt#L539-L585) reports missing or disabled dependencies. The resolve action installs missing dependencies and enables disabled ones. These checks do not compare versions, and ordinary `dependencies` do not block enabling Centurion. Users must confirm Blueprinter is enabled and at least 2.0.1. This is a manager limitation, not a guarantee of strict version enforcement.
+- Its [LocalMods.kt](https://github.com/Combat787/NOMM/blob/a251c6f55591659e5f0a77770006d2fe9dbfc445/composeApp/src/jvmMain/kotlin/com/combat/nomm/LocalMods.kt#L539-L585) reports missing or disabled dependencies. The resolve action installs missing dependencies and enables disabled ones. These checks do not compare versions, and ordinary `dependencies` do not block enabling Centurion. Users must confirm Blueprinter is enabled and at least 2.2.1. This is a manager limitation, not a guarantee of strict version enforcement.
 - BepInEx 5 is a loader prerequisite managed separately by NOMM's [downloadBepInEx and installation path](https://github.com/Combat787/NOMM/blob/a251c6f55591659e5f0a77770006d2fe9dbfc445/composeApp/src/jvmMain/kotlin/com/combat/nomm/RepoMods.kt#L95-L138). When absent, NOMM starts installation of BepInEx 5.4.23.4 and returns from the mod install attempt. Retry the mod installation after the loader finishes if necessary. There is no BepInEx loader catalog entry to reference. `BepInEx.ConfigurationManager` is a different, optional mod.
 - [NOMNOM's acceptance policy](https://github.com/KopterBuzz/NOMNOM#mod-submission-acceptance-policy) requires matching public source, BepInEx 5 compatibility, parseable version tags and the intended package first. [Update-ModArtifact.ps1](https://github.com/KopterBuzz/NOMNOM/blob/main/Update-ModArtifact.ps1) reads the first GitHub asset and carries forward dependency metadata. [hourly_update.yml](https://github.com/KopterBuzz/NOMNOM/blob/main/.github/workflows/hourly_update.yml) schedules discovery. The manifest is submitted by pull request; the updater never reads it from a release.

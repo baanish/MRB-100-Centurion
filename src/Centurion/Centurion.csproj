@@ -4,7 +4,7 @@
     <!-- The Unity authoring project references prefab components by assembly name, so this must stay "Centurion". -->
     <AssemblyName>Centurion</AssemblyName>
     <RootNamespace>Centurion</RootNamespace>
-    <Version>0.4.3</Version>
+    <Version>0.5.0</Version>
     <Authors>baanish</Authors>
     <LangVersion>latest</LangVersion>
     <!-- A dev build (tools/Build-Centurion.ps1 -Dev) adds the diagnostics, AgenticState() and the Debug.* and Capture.* test hooks. -->
@@ -13,6 +13,7 @@
     <!-- TelescopeController reads AeroPart's job fields through their native pointer (diagnostics). -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <Deterministic>true</Deterministic>
+    <PathMap>$(MSBuildProjectDirectory)=/src/Centurion</PathMap>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>

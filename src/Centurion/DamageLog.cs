@@ -16,9 +16,6 @@ namespace Centurion;
 /// </summary>
 sealed class DamageLog
 {
-    /// <summary>AircraftDefinition.jsonKey of the Centurion (CenturionAuthor.JsonKey).</summary>
-    const string CenturionKey = CenturionPlugin.JsonKey;
-
     sealed class Watched
     {
         public string Parent = "";
@@ -35,7 +32,7 @@ sealed class DamageLog
     /// <summary>Every frame: follows the local Centurion, and its part list, which fills as the parts wake.</summary>
     public void Update(bool enabled)
     {
-        Aircraft? aircraft = enabled && GameManager.GetLocalAircraft(out Aircraft local) && local.definition != null && local.definition.jsonKey == CenturionKey ? local : null;
+        Aircraft? aircraft = enabled && GameManager.GetLocalAircraft(out Aircraft local) && CenturionSystems.IsCenturion(local.definition) ? local : null;
         if (aircraft != bound)
         {
             Unbind();

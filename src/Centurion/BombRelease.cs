@@ -3,13 +3,15 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using HarmonyLib;
+using NuclearOption.Networking;
 using UnityEngine;
 using static System.FormattableString;
 
 namespace Centurion;
 
 /// <summary>
-/// Both bays release together when they hold the same bomb, each bay keeping the bomb's own fireInterval as its cooldown.
+/// The bays release together when they hold the same bomb, each bay keeping the bomb's own fireInterval as its cooldown.
+/// The Centurion has two; a variant can have more, and can take a second row in the same step (<see cref="StepSize"/>).
 /// Stock pools the two racks into one WeaponStation (one per WeaponInfo, WeaponManager.cs:404-439) and releases one store
 /// per WeaponManager.Fire, gated by that station's single interval (WeaponStation.Ready, WeaponStation.cs:114-121; Fire,
 /// WeaponManager.cs:560-588): a held trigger ripples PAB-250s at 0.15 s, the next frame after it (0.17 s at 60 fps).
@@ -23,7 +25,8 @@ namespace Centurion;
 /// (SortWeapons runs there on each, WeaponManager.cs:454-463), each bay keeping its stock lower-layers-first order.
 /// A client sends one CmdLaunchMissile per store, rate-limited to 15 a second with a 45 burst and an error penalty
 /// (Aircraft.cs:2835). Two PAB-250s per 0.17 s step is 12 a second, so each bay keeps the bomb's own interval: a shorter
-/// one with both bays releasing would outrun the limit and lose releases on the server.
+/// one with both bays releasing would outrun the limit and lose releases on the server. A client's step of more than two
+/// waits for that many calls to refill before the next.
 /// </summary>
 static class BombRelease
 {
@@ -49,6 +52,8 @@ static class BombRelease
         public int LastFrame = int.MinValue;
         public float PressedAt;
         public WeaponStation? Station;
+        /// <summary>Unscaled time before which a client's larger step may not be followed by another.</summary>
+        public float NextClientStep;
     }
 
 #if CENTURION_DEV
@@ -100,10 +105,15 @@ static class BombRelease
             return true;
         }
 
+        if (Time.unscaledTime < systems.Trigger.NextClientStep)
+        {
+            return false;
+        }
+
         if (___targetList.Count > 1)
         {
             station.SalvoInProgress = true;
-            __instance.StartCoroutine(PairedSalvo(___aircraft, station, ___targetList.ToList()));
+            __instance.StartCoroutine(SteppedSalvo(systems, station, ___targetList.ToList()));
             return false;
         }
 
@@ -114,13 +124,13 @@ static class BombRelease
 
         Unit? target = ___targetList.Count == 0 ? null : ___targetList[0];
         GlobalPosition aimpoint = ___aircraft.GlobalPosition() + ___aircraft.transform.forward * 50000f;
-        station.LaunchMount(___aircraft, target, aimpoint);
-        bool pair = NextStoreInOtherBay(station);
-        if (pair)
+        int count = StepSize(systems.Variant, station);
+        for (int i = 0; i < count; i++)
         {
             station.LaunchMount(___aircraft, target, aimpoint);
         }
 
+        HoldClient(systems.Trigger, count);
         return false;
     }
 
@@ -141,25 +151,57 @@ static class BombRelease
         return now - trigger.PressedAt >= station.WeaponInfo.fireInterval;
     }
 
-    /// <summary>Whether the station's next store is in another bay than the one it just released.</summary>
-    static bool NextStoreInOtherBay(WeaponStation station)
+    /// <summary>
+    /// How many of the station's next stores leave in one step: one from each bay until a bay comes up twice, or two from
+    /// every bay where the variant allows it and each bay's pair lies on one rack layer.
+    /// </summary>
+    static int StepSize(CenturionVariant variant, WeaponStation station)
     {
-        int next = WeaponIndex!(station);
-        return next > 0 && next < station.Weapons.Count && HardpointOf!(station.Weapons[next]) != HardpointOf(station.Weapons[next - 1]);
+        int start = WeaponIndex!(station);
+        List<Weapon> stores = station.Weapons;
+        int bays = variant.BayCount;
+        int row = 1;
+        while (row < bays && start + row < stores.Count && !BayRepeats(stores, start, row)) row++;
+        if (!variant.ReleasesDoubleRows || row < bays || start + 2 * bays > stores.Count) return row;
+
+        for (int i = start; i < start + bays; i++)
+        {
+            Weapon first = stores[i], second = stores[i + bays];
+            if (HardpointOf!(first) != HardpointOf(second) || first.priority != second.priority
+                || first.transform.parent != second.transform.parent
+                || !Mathf.Approximately(first.transform.localPosition.y, second.transform.localPosition.y)) return row;
+        }
+
+        return 2 * bays;
+    }
+
+    static bool BayRepeats(List<Weapon> stores, int start, int row)
+    {
+        Hardpoint bay = HardpointOf!(stores[start + row]);
+        for (int i = 0; i < row; i++)
+            if (HardpointOf(stores[start + i]) == bay) return true;
+        return false;
+    }
+
+    static void HoldClient(Trigger trigger, int released)
+    {
+        if (released > 2 && !NetworkManagerNuclearOption.i.Server.Active) trigger.NextClientStep = Time.unscaledTime + released / 15f;
     }
 
     /// <summary>
-    /// Stock SalvoFire (WeaponManager.cs:590-610) with up to two targets a step, one store each from different bays: a target
-    /// gone or disabled is skipped as stock skips it, and a step whose next store is in the same bay releases one.
+    /// Stock SalvoFire (WeaponManager.cs:590-610) with a target for each store of a step (<see cref="StepSize"/>): a target
+    /// gone or disabled is skipped as stock skips it.
     /// </summary>
-    static IEnumerator PairedSalvo(Aircraft aircraft, WeaponStation station, List<Unit> targets)
+    static IEnumerator SteppedSalvo(CenturionSystems systems, WeaponStation station, List<Unit> targets)
     {
+        Aircraft aircraft = systems.Aircraft;
         var interval = new WaitForSeconds(station.WeaponInfo.fireInterval * SalvoSpacing);
         int i = 0;
         while (i < targets.Count)
         {
+            int count = StepSize(systems.Variant, station);
             int released = 0;
-            while (i < targets.Count && (released == 0 || released == 1 && NextStoreInOtherBay(station)))
+            while (i < targets.Count && released < count)
             {
                 Unit unit = targets[i++];
                 if (unit != null && !unit.disabled)
@@ -169,7 +211,12 @@ static class BombRelease
                 }
             }
 
+            HoldClient(systems.Trigger, released);
             yield return interval;
+            while (Time.unscaledTime < systems.Trigger.NextClientStep)
+            {
+                yield return null;
+            }
         }
 
         station.SalvoInProgress = false;

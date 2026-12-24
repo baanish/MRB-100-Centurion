@@ -10,10 +10,10 @@ namespace Centurion;
 /// stage 1's hinge (<see cref="TelescopeController"/>), so the stages outboard of it swing as one straight plank, and drawn that
 /// way the wing kinks at the hinge. Instead each stage's mesh and LOD1 hull are skinned to a row of bones along its span
 /// (CenturionAuthor.SkinWingStages), and every frame each bone is set on a uniformly loaded cantilever clamped at the hinge
-/// (zero offset and slope there), sized so the drawn tip sits where the physics holds it plus a drawn rise with the load
-/// (<see cref="StepDrawnRise"/>). Only bones move: Unity skins the meshes, and the colliders, joints and lift stay the
-/// physics' own. Without the hinge (merged physics, as every other player's aircraft runs) the wing is drawn straight, as it
-/// flies.
+/// (zero offset and slope there). On the ground the drawn tip sits where the physics holds it. In flight it rises with the
+/// load (<see cref="StepDrawnRise"/>), and of the physics' bend only the difference between the wings is drawn
+/// (<see cref="SharedBend"/>). Only bones move: Unity skins the meshes, and the colliders, joints and lift stay the physics'
+/// own. Without the hinge (merged physics, as every other player's aircraft runs) the wing is drawn straight, as it flies.
 /// <para>
 /// Complex physics unparents every part (AeroPart.CreateRB, AeroPart.cs:334), so the unbent wing is read from world poses:
 /// stage 1 turned back about its hinge onto the outer wing, each further stage where it sits on the one inside it. The
@@ -24,13 +24,13 @@ sealed class WingBend : MonoBehaviour
 {
     // Below this length outboard of the hinge the tip is nested in the outer wing: drawn straight, m.
     const float MinLengthM = 0.5f;
-    // The drawn rise on top of the physics' bend, at full span: the cosmetic flex the wing had before it flexed on the hinge.
-    // The stiffened hinge (TelescopeController.FlexStiffening) bends with the stage's angle of attack rather than with g, by
-    // under a metre, so drawn as it is the wing reads straight. The rise is DrawnRise1gM per g to 1 g, stiffening past it to
-    // DrawnRiseAtTearM at the tear's load limit (WingTearRule), through a spring at DrawnHz damped at DrawnDampingRatio.
+    // The drawn rise at full span: the cosmetic flex the wing had before it flexed on the hinge. It is DrawnRise1gM per g to
+    // 1 g, stiffening past it to DrawnRiseAtTearM at the tear's load limit (WingTearRule), through a spring at DrawnHz damped
+    // at DrawnDampingRatio.
     const float DrawnRise1gM = 2.5f, DrawnRiseAtTearM = 7.5f, TearNz = 4f;
     const float DrawnHz = 0.6f, DrawnDampingRatio = 0.15f, MaxStepS = 1f / 60f;
-    // Below this height the drawn rise fades out, so on the ground the drawn wing is the physics' own, m.
+    // Below this height the drawn rise fades out and the shared bend fades in, so on the ground the drawn wing is the
+    // physics' own, m.
     const float GroundFadeM = 15f;
 
     static readonly string[] Sides = { "L", "R" };
@@ -53,6 +53,9 @@ sealed class WingBend : MonoBehaviour
         public Vector3[] Offsets = null!;
         public HingeJoint? Hinge;
         public bool Bent;
+#if CENTURION_DEV
+        public float DrawnTip;
+#endif
     }
 
     Aircraft aircraft = null!;
@@ -106,16 +109,41 @@ sealed class WingBend : MonoBehaviour
         TelescopeController.Log.Info(Invariant($"wing bend on {aircraft.name}: {string.Join(", ", sides[0].Stages.Select(s => $"{s.Part.name} {s.Bones.Length} bones"))} a side"));
     }
 
+    float InFlight => Mathf.Clamp01(aircraft.radarAlt / GroundFadeM);
+
     void LateUpdate()
     {
         StepDrawnRise(Time.deltaTime);
+        float leftOut = SharedBend() * InFlight;
         foreach (Side side in sides)
         {
-            Pose(side);
+            Pose(side, leftOut);
         }
     }
 
-    void Pose(Side side)
+    /// <summary>
+    /// The sine of the hinges' bend that both wings share, + up: the mean of the two, or the one still carried. It is left out
+    /// of the drawn wing in flight: the stiffened hinge (TelescopeController.FlexStiffening) bends with stage 1's angle of
+    /// attack, not with g, so the tips would sink as level flight gets faster or lighter.
+    /// </summary>
+    float SharedBend()
+    {
+        float sum = 0f;
+        int carried = 0;
+        foreach (Side side in sides)
+        {
+            UnitPart stage1 = side.Stages[0].Part;
+            if (side.Outer != null && stage1 != null && !stage1.IsDetached())
+            {
+                sum += Vector3.Dot(side.Outer.TransformDirection(side.Up), stage1.transform.TransformDirection(side.Span));
+                carried++;
+            }
+        }
+
+        return carried == 0 ? 0f : sum / carried;
+    }
+
+    void Pose(Side side, float leftOut)
     {
         Stage first = side.Stages[0];
         if (side.Hinge == null && !aircraft.simplePhysics && first.Part != null)
@@ -158,7 +186,7 @@ sealed class WingBend : MonoBehaviour
 
         // The drawn rise scales with the run-out cubed, as a fixed total lift bends a cantilever of that length.
         float tip = Vector3.Dot(outer.TransformDirection(side.Up), last.Part.transform.TransformPoint(tipRest) - outer.TransformPoint(rigidTip))
-            + drawnRise * Mathf.Pow(telescope.Extension, 3f);
+            - leftOut * length + drawnRise * Mathf.Pow(telescope.Extension, 3f);
         Quaternion outerRotation = outer.rotation;
         for (int i = 0; i < attached; i++)
         {
@@ -175,14 +203,22 @@ sealed class WingBend : MonoBehaviour
         }
 
         side.Bent = true;
+#if CENTURION_DEV
+        side.DrawnTip = Vector3.Dot(outer.TransformDirection(side.Up), last.Bones[last.Bones.Length - 1].position - outer.TransformPoint(rigidTip));
+#endif
     }
+
+#if CENTURION_DEV
+    /// <summary>How far a wingtip is drawn above where the unbent wing would hold it, m, + up; 0 while it is drawn straight. Side 0 is the left.</summary>
+    internal float DrawnTipRise(int side) => sides[side].Bent ? sides[side].DrawnTip : 0f;
+#endif
 
     /// <summary>The drawn rise at full span: a spring toward the rise the load factor asks for, faded out near the ground.</summary>
     void StepDrawnRise(float dt)
     {
         float nz = Mathf.Clamp(telescope.Nz, -3f, 6f);
         float flying = nz <= 1f ? DrawnRise1gM * nz : DrawnRise1gM + (nz - 1f) * (DrawnRiseAtTearM - DrawnRise1gM) / (TearNz - 1f);
-        float target = flying * Mathf.Clamp01(aircraft.radarAlt / GroundFadeM);
+        float target = flying * InFlight;
         float omega = 2f * Mathf.PI * DrawnHz;
         for (float left = Mathf.Min(dt, 0.25f); left > 0f; left -= MaxStepS)
         {

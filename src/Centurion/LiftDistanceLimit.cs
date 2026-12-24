@@ -43,5 +43,6 @@ static class LiftDistanceLimit
 
     static bool TooFar(Vector3 lift, Vector3 body, float limit, AeroPart part) =>
         FastMath.OutOfRange(lift, body, limit)
-        && (CenturionSystems.Of(part.parentUnit as Aircraft) == null || FastMath.OutOfRange(lift, body, 1.4f * ExtendedHalfSpanM));
+        && (CenturionSystems.Of(part.parentUnit as Aircraft) is not { } systems
+            || FastMath.OutOfRange(lift, body, 1.4f * ExtendedHalfSpanM * systems.Variant.WingReachScale));
 }

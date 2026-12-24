@@ -27,7 +27,8 @@ static class SpanGauge
             postfix: AccessTools.Method(typeof(SpanGauge), nameof(AfterPhysicalRefresh))),
     };
 
-    static readonly string[] Stages = { "stage1", "stage2" };
+    /// <summary>A plan draws as many of these as its wing has.</summary>
+    static readonly string[] Stages = { "stage1", "stage2", "stage3" };
 
     static void AfterRefresh(IWingAngleGauge ___wingAngleInterface, Transform ___wingIcon, Transform ___inputPivot, TextMeshProUGUI ___label)
     {
@@ -80,6 +81,7 @@ static class SpanGauge
         foreach (var name in Stages)
         {
             var stage = plan.Find(name);
+            if (stage == null) break;
             stage.localPosition = Vector3.Lerp(plan.Find(name + "_retracted").localPosition, plan.Find(name + "_extended").localPosition, telescope.Extension);
             var quad = stage.GetChild(0);
             var width = quad.localScale.x;
@@ -127,6 +129,7 @@ static class SpanGauge
         foreach (var name in Stages)
         {
             var stage = (RectTransform)plan.Find(name);
+            if (stage == null) break;
             retracted = plan.Find(name + "_retracted").localPosition;
             extended = plan.Find(name + "_extended").localPosition;
             stage.localPosition = Vector3.Lerp(retracted, extended, extension);

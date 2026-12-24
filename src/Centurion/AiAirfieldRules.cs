@@ -22,6 +22,8 @@ static class AiAirfieldRules
             prefix: AccessTools.Method(typeof(AiAirfieldRules), nameof(ClearRadome))),
         new("hangar-clearance", typeof(Aircraft), nameof(Aircraft.SetLocalSim), new[] { typeof(bool) },
             postfix: AccessTools.Method(typeof(AiAirfieldRules), nameof(ClearRadomeOnClient))),
+        new("ai-final-turn", typeof(AIPilotLandingState), nameof(AIPilotLandingState.EnterState), new[] { typeof(Pilot) },
+            postfix: AccessTools.Method(typeof(AiAirfieldRules), nameof(AfterEnterLanding))),
     };
 
     static readonly AccessTools.FieldRef<Hangar, HangarDoor[]>? HangarDoors =
@@ -165,6 +167,16 @@ static class AiAirfieldRules
         float minimum = aircraft.definition.aircraftParameters.takeoffDistance;
         // Keep the stock attempt when no qualifying runway exists, including a player's taxi at a short base.
         if (takeoffDist < minimum && HasTakeoffRunway(__instance, minimum)) takeoffDist = minimum;
+    }
+
+    /// <summary>
+    /// The stock final turn checks every 2 s whether the nose is within 10 deg of the touchdown point and starts the approach
+    /// on the second pass (AIPilotLandingState.cs:156-165). A Centurion's nose crosses that window in 2.5 to 3 s, so the second
+    /// check often misses it and the turn goes wide with terrain following off. A Centurion starts with one pass counted.
+    /// </summary>
+    static void AfterEnterLanding(Pilot pilot, ref float ___alignedTime)
+    {
+        if (CenturionVariant.Of(pilot.aircraft.definition) == CenturionVariant.Centurion) ___alignedTime = 2f;
     }
 
     static bool HasTakeoffRunway(Airbase airbase, float minimum)

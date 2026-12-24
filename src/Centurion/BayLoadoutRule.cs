@@ -52,16 +52,30 @@ static class BayLoadoutRule
     // the encyclopedia (SavedLoadout.cs:37-41). Every peer runs this on the same loadout and options, so all agree.
     static void BeforeSpawnWeapons(Aircraft ___aircraft)
     {
-        if (!CenturionSystems.IsCenturion(___aircraft.definition)) return;
+        if (CenturionVariant.Of(___aircraft.definition) is not { } variant) return;
         var mounts = ___aircraft.loadout?.mounts;
         if (mounts == null) return;
-        if (HasRadome(mounts)) mounts[1] = Loadout.Mount.Empty;
-        DropPodsWithoutRadome(mounts);
+        if (variant.FitLoadout != null) variant.FitLoadout(___aircraft, mounts);
+        else
+        {
+            if (HasRadome(mounts)) mounts[1] = Loadout.Mount.Empty;
+            DropPodsWithoutRadome(mounts);
+        }
         HardpointSet[] sets = ___aircraft.weaponManager.hardpointSets;
         for (int i = 0; i < mounts.Count && i < sets.Length; i++)
         {
-            if (PackBayMounts.IsPackRack(mounts[i].WeaponMount) && !sets[i].weaponOptions.Contains(mounts[i].WeaponMount)) mounts[i] = Loadout.Mount.Empty;
+            if (FitsOnlyWhereOffered(mounts[i].WeaponMount, variant) && !sets[i].weaponOptions.Contains(mounts[i].WeaponMount)) mounts[i] = Loadout.Mount.Empty;
         }
+    }
+
+    // A variant's bays take only what they offer, and its racks fit no other aircraft.
+    static bool FitsOnlyWhereOffered(WeaponMount? mount, CenturionVariant variant)
+    {
+        if (mount == null) return false;
+        if (variant != CenturionVariant.Centurion || PackBayMounts.IsPackRack(mount)) return true;
+        foreach (CenturionVariant other in CenturionVariant.Registered)
+            if (mount.jsonKey.StartsWith(other.JsonKey + "_", System.StringComparison.Ordinal)) return true;
+        return false;
     }
 
     // The AI never carries a pack rack or a Q-4D. HQ deployment takes StandardLoadouts (FactionHQ.cs:950), which hold

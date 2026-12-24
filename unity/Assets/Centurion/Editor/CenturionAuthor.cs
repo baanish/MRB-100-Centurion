@@ -114,8 +114,7 @@ namespace Centurion.Editor
         private const int SkinMapSize = 4096; // G4.1's one skin atlas; Unity's importer default would halve it
 
         // The stock racks the bay racks are cut from. None is offered in a bay itself: each weapon has a rack sized to the
-        // bay, so a stock-sized one only lengthens the list. Saved missions and StandardLoadouts naming one still load it
-        // (SavedLoadout.cs:37-41).
+        // bay, so a stock-sized one only lengthens the list. Saved missions and StandardLoadouts naming one still load it (SavedLoadout.cs:37-41).
         private static readonly string[] BayWeapons = { "bomb_500_internalx8", "bomb_500_internalx12", "bomb_250_internalx18", "bomb_250_glide_internalx8", "ARM1_internalx4" };
 
         // Airfoil indices into AircraftParameters.airfoils. The game's lift curves are odd functions of an

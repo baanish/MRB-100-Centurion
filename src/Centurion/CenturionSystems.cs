@@ -37,8 +37,11 @@ sealed class CenturionSystems : MonoBehaviour
     internal BombRelease.Trigger Trigger = new();
     internal AiAirfieldRules.TaxiHold? TaxiHold;
 
+    /// <summary>The Centurion's own numbers, or those of another mod's aircraft on these systems.</summary>
+    internal CenturionVariant Variant = CenturionVariant.Centurion;
+
     /// <summary>The one key test, for the cold paths that can run before first sight; everything else asks <see cref="Of"/>.</summary>
-    internal static bool IsCenturion(AircraftDefinition? definition) => definition != null && definition.jsonKey == CenturionPlugin.JsonKey;
+    internal static bool IsCenturion(AircraftDefinition? definition) => CenturionVariant.Of(definition) != null;
 
     /// <summary>The aircraft's record; null for any other aircraft, and for a Centurion before its first sight.</summary>
     internal static CenturionSystems? Of(Aircraft? aircraft) =>
@@ -51,7 +54,7 @@ sealed class CenturionSystems : MonoBehaviour
 
     static void AfterSetLocalSim(Aircraft __instance)
     {
-        if (!IsCenturion(__instance.definition))
+        if (CenturionVariant.Of(__instance.definition) is not { } variant)
         {
             return;
         }
@@ -65,6 +68,7 @@ sealed class CenturionSystems : MonoBehaviour
         // BayCookoff registers its damage marker in its Awake, so its place among the adds sets the marker's index, which
         // must be the same on every peer: keep it last, as every peer adds them here in this order.
         systems.Aircraft = __instance;
+        systems.Variant = variant;
         systems.BindWingPodCapacitor();
         systems.Telescope = __instance.GetComponent<TelescopeController>();
         systems.Owner = AddIfMissing<OwnerState>(__instance);

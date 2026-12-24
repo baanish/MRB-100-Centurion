@@ -15,12 +15,12 @@ static class BayRackLod
     /// <summary>Share of the screen's height, stock's 18-round PAB-250LR rack's (bomb_250_glide_internalx18).</summary>
     const float StockCutoff = 0.05225444f;
 
-    internal static void Apply(HardpointSet[] bays)
+    internal static void Apply(HardpointSet[] bays, string prefix)
     {
         int grouped = 0;
         foreach (WeaponMount mount in bays.SelectMany(bay => bay.weaponOptions).Distinct())
         {
-            if (mount == null || mount.prefab == null || !mount.jsonKey.StartsWith("baanish_centurion_")) continue;
+            if (mount == null || mount.prefab == null || !mount.jsonKey.StartsWith(prefix)) continue;
             GameObject rack = mount.prefab;
             if (rack.GetComponentInChildren<MountedMissile>(true) == null
                 || rack.GetComponentsInChildren<LODGroup>(true).Any(g => g.gameObject != rack)) continue;

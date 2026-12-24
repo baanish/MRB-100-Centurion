@@ -10,18 +10,18 @@ Every player in a multiplayer lobby needs the mod installed, as new aircraft are
 
 ## Install
 
-Requires BepInEx 5 and [Blueprinter 2.0.1 or later](https://github.com/nikkorap/NOBlueprinter-Releases/releases). Version 0.4.3 was tested in single player on Nuclear Option 0.35.3 with Blueprinter 2.2.1. The hangar door fix in 0.4.2 was tested as a joined client, with two games on one PC. On game 0.34.6, stay on version 0.2.1. Keep Blueprinter enabled.
+Requires BepInEx 5 and [Blueprinter 2.2.1 or later](https://github.com/nikkorap/NOBlueprinter-Releases/releases). Version 0.5.0 is built for Nuclear Option 0.35.4. Its [release notes](https://github.com/baanish/MRB-100-Centurion/releases) list what was tested. On game 0.34.6, stay on version 0.2.1. Keep Blueprinter enabled.
 
 ### With NOMM
 
 Install [Nuclear Option Mod Manager](https://github.com/Combat787/NOMM/releases/latest), point it at your game folder, then search the catalog for **MRB-100 Centurion** and install it.
 
-If BepInEx 5 is not installed yet, NOMM installs it first. Let that finish, then retry installing the mod if needed. Catalog installation also pulls in Blueprinter. Check that Blueprinter is enabled and at least version 2.0.1, because NOMM does not enforce minimum dependency versions.
+If BepInEx 5 is not installed yet, NOMM installs it first. Let that finish, then retry installing the mod if needed. Catalog installation also pulls in Blueprinter. Check that Blueprinter is enabled and at least version 2.2.1, because NOMM does not enforce minimum dependency versions.
 
 ### Manual installation
 
 1. Close Nuclear Option. Install [BepInEx 5 for Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.4) in your game folder beside `NuclearOption.exe`.
-2. Put `Blueprinter_2.0.1.dll` or a later compatible version from [Blueprinter releases](https://github.com/nikkorap/NOBlueprinter-Releases/releases) into `BepInEx/plugins/`.
+2. Put `Blueprinter_2.2.1.dll` or a later compatible version from [Blueprinter releases](https://github.com/nikkorap/NOBlueprinter-Releases/releases) into `BepInEx/plugins/`.
 3. Download `Centurion-v<version>-plugin-only.zip` from [Centurion releases](https://github.com/baanish/MRB-100-Centurion/releases) and extract it beside `NuclearOption.exe`. This creates `BepInEx/plugins/baanish.centurion/` containing `Centurion.dll`, `centurion_<version>.nobp`, `meta.json`, this README and the licence. Keep the DLL and bundle in the same folder.
 4. Launch the game. `BepInEx/LogOutput.log` should include `MRB-100 Centurion <version> (baanish.centurion)`, and the Centurion will appear at bases with a medium hangar.
 
@@ -63,19 +63,19 @@ Full takeoff, landing, flap and damage procedures live in the [pilot's guide](do
 
 ## Wing flex
 
-The wing flexes the way the C-75 Mercator's does, on the game's own sprung wing hinge. Each wing hinges where the telescoping stages leave the strut-braced inner wing, so the extended wing droops under its own weight on the ground, bends up in a pull, and swings and settles after a gust or a touchdown. The stages, their colliders and their lift move with the bend, and the stages are drawn as one smooth curve from the hinge to the tip, with the tips where the physics holds them. The hinge slides with the stages and stiffens as they run in, so the retracted wing barely moves, and the wing extends and retracts while flexed.
+The wing flexes the way the C-75 Mercator's does, on the game's own sprung wing hinge. Each wing hinges where the telescoping stages leave the strut-braced inner wing, so the extended wing droops under its own weight on the ground, bends up in a pull, and swings and settles after a gust or a touchdown. The stages, their colliders and their lift move with the bend, and the stages are drawn as one smooth curve from the hinge to the tip. The hinge slides with the stages and stiffens as they run in, so the retracted wing barely moves, and the wing extends and retracts while flexed.
 
 | Flight state (fully extended) | Hinge bend (colliders, lift) | Drawn tip |
 |---|---|---|
 | Parked, under its own weight | 4 in (0.1 m) down | 4 in (0.1 m) down |
-| Level flight, 1 g, 136 t at 80 m/s | 8 in (0.2 m) up | 9 ft (2.7 m) up |
+| Level flight, 1 g, 136 t at 80 m/s | 8 in (0.2 m) up | 8 ft (2.5 m) up |
 | Level flight, 1 g, 136 t at 150 m/s | straight | 8 ft (2.5 m) up |
-| Level flight, 1 g, 136 t at 250 m/s | 1.7 ft (0.5 m) down | 6.6 ft (2 m) up |
+| Level flight, 1 g, 136 t at 250 m/s | 1.7 ft (0.5 m) down | 8 ft (2.5 m) up |
 | Takeoff roll and climb-out with flaps down | at most 1.5 ft (0.46 m) down | as the hinge on the runway, rising over the first 50 ft (15 m) |
-| 2.8 g pull at 150 m/s | 1.8 ft (0.55 m) up | 20 ft (6.2 m) up |
+| 2.8 g pull at 150 m/s | 1.8 ft (0.55 m) up | 18 ft (5.5 m) up |
 | Full roll at 210 m/s | at most 3 ft (0.95 m) either way | the same swing about the drawn rise |
 
-The hinge is stiff, so the wing rolls and pulls as the rigid one did, and its bend follows speed more than g: the outer stages are set to lift at takeoff angles rather than at cruise, so a fast Centurion carries its tips a little drooped and a slow one a little up. On top of it the wing draws the bend it had before it flexed on the hinge: 8 ft (2.5 m) up per g up to 1 g, stiffening to 25 ft (7.5 m) at the 4 g tear limit, and fading out within 50 ft (15 m) of the ground. Only the drawing moves; the colliders and lift follow the hinge.
+The hinge is stiff, so the wing rolls and pulls as the rigid one did, and its bend follows speed more than g: the outer stages are set to lift at takeoff angles rather than at cruise, so a fast Centurion carries its tips a little drooped and a slow one a little up. In flight the wing is drawn with a bend that follows g instead, the same at any speed or weight: 8 ft (2.5 m) up per g up to 1 g, stiffening to 25 ft (7.5 m) at the 4 g tear limit, and fading out within 50 ft (15 m) of the ground. Only the drawing moves; the colliders and lift follow the hinge.
 
 As on the Mercator, the flex runs where your game simulates the aircraft in full: your own Centurion, and AI aircraft within 15 km of your camera. Other players' Centurions show a straight wing on your screen.
 
@@ -181,7 +181,7 @@ Pre-release builds on the [Releases page](https://github.com/baanish/MRB-100-Cen
 - **Multiplayer requirements.** Every player in a lobby needs the same Centurion version, Blueprinter enabled, and the same weapon packs if any are installed.
 - **Dedicated server manual laser aim.** Select a target before firing the laser manually on a dedicated server. Free aim with no target selected may not match where the server applies damage.
 - **Avoid 4x time acceleration while manoeuvring.** High time compression can cause load spikes that tear off the outer wing stages.
-- **Game version.** Built for Nuclear Option 0.35.3. Tested in single player, and the hangar door fix as a joined client, with two games on one PC. The rest of multiplayer, AI-flown Centurions, mission resupply and bay cook-off are not yet tested on this game version.
+- **Game version.** Built for Nuclear Option 0.35.4. AI attack and AWACS sorties, mission resupply and bay cook-off are not yet tested on this game version.
 
 See [known issues](docs/player/KNOWN-ISSUES.md) for the full list and bug-reporting instructions, or open a report on [GitHub issues](https://github.com/baanish/MRB-100-Centurion/issues) with your game version, mod version, other mods, reproduction steps and `BepInEx/LogOutput.log`.
 
