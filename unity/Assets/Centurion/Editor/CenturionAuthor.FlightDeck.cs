@@ -53,10 +53,10 @@ namespace Centurion.Editor
         // far over the page's foot the extended tip ends, just over the percentage (WingDisplay.PercentUp and PercentSize),
         // which sets its millimetres per aircraft metre from the page's height (a fixed scale ran the tip off a shorter
         // page and through the percentage); where along the span it leaves the page's top edge, outboard of the body the
-        // root sprite also draws; the station centred across it; the length of fuselage, in metres, the page is clipped
-        // to, which leaves out the tail the root sprite draws aft of the wing (in millimetres it let the tail's corner in
-        // once the scale shrank).
-        private const float WingDisplayTipClear = 26f, WingDisplayTopSpan = 3.4f, WingDisplayCentreStation = 23f, WingDisplayClipStations = 23.9f;
+        // root sprite also draws (at 3.4 the body's side ran along that edge as a broken line); the station centred across
+        // it; the length of fuselage, in metres, the page is clipped to, which leaves out the tail the root sprite draws
+        // aft of the wing (in millimetres it let the tail's corner in once the scale shrank).
+        private const float WingDisplayTipClear = 26f, WingDisplayTopSpan = 4.5f, WingDisplayCentreStation = 23f, WingDisplayClipStations = 23.9f;
         // The wing page's outline at three quarters of full green: at full green it bloomed under night vision.
         private static readonly Color MfdGreen = new Color(0f, 0.75f, 0f, 1f);
         // The screen: a mod copy of the stock glass_int (URP Lit, transparent at queue 2950, alpha premultiplied, metallic

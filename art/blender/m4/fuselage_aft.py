@@ -36,10 +36,9 @@ from mathutils import Vector
 from . import fuselage_aft_bay as bay
 from . import body_structure
 from . import fuselage_aft_laser as laser
-from . import nose_bay, render
+from . import nose_bay, panel_lines, render
 from . import surface as sf
 from .fuselage_aft_well import cut_well
-from .paint import check_seams
 from .surface import CHINE_K, DOOR, FITTING, HULL, KEEL, N, RADOME
 
 GROUP = "fuselage_aft"
@@ -77,7 +76,6 @@ JOINTS = (17.0, 25.0, 33.0)
 BAY_DOOR = (23.6, 32.6, 141.0, 180.0 - bay.DOOR_SEAM / 2)
 # The bay frame's outboard fastener row: between the door's hinge edge and the sponson's lower fillet, which lands on
 # the hull at 139.2 deg at most beside the door (struts group)
-BAY_FRAME = 140.1
 RAMP_S = 30.86  # the blockout's UPSWEEP_START, the middle of the belly's blend into the ramp
 # Ring vertices moved onto the doors' hinge lines and the blockout's door edges over the bay (all of fuselage_R's rings):
 # the bay's walls rise from the hinge columns (fuselage_aft_bay)
@@ -1091,30 +1089,7 @@ def crown_profile(bl, step=0.05):
 
 # ---------- paint layout ----------
 # (station, angle) like the geometry; angles become girth with coords.arc_at, the fairing's with FairingCoords.
-# Skin seams from the structure (docs/M4-ART-PLAN.md rule 1; the F-240's panels.py method, in few large sheets as the
-# stock Darkreach's), carrying nose.py's on: a butt joint right round at the body's section joints (17, which nose.py
-# draws too on its side of the part joint, 25 and 33), between them where the text bands leave room, and at the laser
-# lens (LENS_JOINT), with a rivet row either side; the crown's stop at the AWACS well's doubler. Lap joints along the
-# upper and chine longerons (LAPS) between them. Every seam ends on another seam or a physical edge and every access
-# panel, fitting and stencil sits inside one sheet: paint.check_seams holds both whenever the module loads.
-LENS_JOINT = TAIL_ST[-1]
-# 21.2 meets the wing fairing's frame there. None between 33 and the lens: from about 37 the tail cone's upper skin is
-# the tail group's (the V-tail roots' fillets, painted by tail.py), so a ring there would stop at the fillet.
-BUTT_JOINTS = (17.0, 21.2, 25.0, 28.25, 33.0, LENS_JOINT)
-LAPS = ((48.0, BUTT_JOINTS[0], LENS_JOINT), (112.5, BUTT_JOINTS[0], LENS_JOINT))  # angle, stations
-BANDS = ((0.0, 48.0), (48.0, 112.5), (112.5, 180.0))  # the bands between the laps, for the panels' tones
-PANELS = (  # station from, to, angle from, to, corner radius, sides (+1, -1 or 0 for both): each inside one sheet
-    (18.4, 19.6, 156.0, 172.0, 0.04, 0),  # keel access between the sponsons
-    (22.8, 23.8, 58.0, 76.0, 0.05, 0),  # aft of the formation strip (check_seams fittings)
-    (25.4, 26.6, 56.0, 76.0, 0.06, 0),  # aft avionics bay doors
-    (31.25, 31.85, 98.0, 110.0, 0.04, 1),  # single-point refuel, left side
-    (36.9, 37.8, 152.0, 172.0, 0.04, 0),  # belly ramp, between the V-tail roots
-    (39.2, 40.2, 24.0, 40.0, 0.03, 0),  # laser power access
-    (42.0, 42.9, 120.0, 136.0, 0.04, 0),  # turret access, lower flank
-)
-# flare dispensers above the sponsons' tapering tails, one plate a side (CenturionAuthor.FlarePlates; the other pair is
-# nose.py's FLARES, owner: "not side by side, in different locations"): station from, to, angle from, to
-FLARES = ((32.0, 32.9, 80.0, 94.0),)
+# The seams, hatches, radar cover and flare plates are panel_lines.py's; here are the markings, the fittings and the seals.
 WALKWAY = (24.9, 37.2, 0.66)  # stations, girth from the centreline: either side of the spine cover
 NOSTEP = ((26.7, 0.98), (36.4, 0.98))  # station, girth (inside TEXT_BANDS)
 SERIAL = ("1043", 29.6, 74.0, 0.56)  # text, station, angle, font size: ahead of the V-tail, so it shows from the side
@@ -1122,31 +1097,15 @@ SERIAL = ("1043", 29.6, 74.0, 0.56)  # text, station, angle, font size: ahead of
 # (docs/DECISIONS.md, 2026-11-22). INSIGNIA's station is where livery.body_frames centres the old invented insignia.
 INSIGNIA = (31.95, 70.0, 0.34)  # station, angle, radius (inside a text band)
 LASER_SIGN = (41.0, 62.0)  # the laser hazard triangle on both cone flanks (inside a text band)
-SPR_STENCIL = (31.55, 92.0)
 RADALT = ((19.95, 20.35), (20.5, 20.9))  # radar altimeter antennas, flush on the keel: stations (0.32 m wide)
 JACK_POINTS = ((22.9, 150.0), (32.85, 126.0))  # jacking points, both sides: a red ring round a dark socket
-# Service panels on the belly with the wing's thin red keep-clear border (rule 6), two a side: station from, to,
-# girth from the keel from, to. Square to the keel, so they stay rectangles where the ramp narrows.
-SERVICE_PANELS = ((33.4, 34.3, 0.45, 1.25), (38.5, 39.3, 0.14, 0.6))
-RED_LINE = 0.022  # the wing's keep-clear line weight
 BELLY_STENCIL = (("HYD SVC", "3000 PSI"), 36.0, 163.0)  # a small block of text in a text band, both sides
-# The doubler round the AWACS well: its edge this far outside the spine cover (girth and station), corner radius. Its
-# fastener row runs halfway in; the crown's laps and splices stop at it.
-WELL_DOUBLER = (0.10, 0.08)
-
-# The fairing's layout, girths from its crest. It shows ahead of the wing root (from its front lap edge at about 12.2,
+# The fairing's markings, girths from its crest. It shows ahead of the wing root (from its front lap edge at about 12.2,
 # where the crest leaves the crown) and, over the root, as a swell about 1.5 m a side before it tucks under the root's
-# upper skin; its aft lap edge is at about 23.1. Its seams carry the body's on, in the same few large sheets: butt
-# joints on the body's rings at 17.0 and 21.2 from the crest out to the lap edge, and one lap along it from edge to
-# edge; check_seams holds them on load (girths in metres, the lap edge standing for an edge at any girth).
-FAIRING_LAP_S = (12.2, 23.1)  # the lap edge's stations on the crest
-FAIRING_FRAMES = (17.0, 21.2)
-FAIRING_LONG = ((0.6, *FAIRING_LAP_S),)  # girth, stations
-FAIRING_PANELS = ((13.05, 13.75, 0.8, 1.2, 0.05), (19.6, 20.4, -0.38, 0.38, 0.08))
+# upper skin; its aft lap edge is at about 23.1.
 FAIRING_NACA = (14.0, 14.6, 1.05)  # ram-air inlets for the environmental control system: stations, girth
-FAIRING_LOUVRES = (21.5, 22.0, 0.35, 4)
 FAIRING_WALK = (12.6, 20.6, 0.4)
-NOSTEP_FAIRING = ((13.2, 0.7),)  # inside FAIRING_TEXT_BANDS, between the lap at 0.6 and the panel at 0.8
+NOSTEP_FAIRING = ((13.2, 0.7),)  # inside FAIRING_TEXT_BANDS
 
 DARK = (0.10, 0.105, 0.11)
 MARKING = (0.17, 0.175, 0.185)  # low-visibility serial grey
@@ -1154,137 +1113,34 @@ STENCIL = (0.80, 0.80, 0.78)
 WALK = (0.58, 0.59, 0.59)
 RED = (0.55, 0.10, 0.08)
 YELLOW = (0.80, 0.62, 0.12)
-DIVERTER = (0.47, 0.47, 0.47)
-# Bare metal (docs/M4-ART-PLAN.md rule 2): the wing's SATIN, the one satin finish for lips and bare fittings
-BARE, BARE_SMOOTH, BARE_METAL = (0.46, 0.47, 0.48), 0.54, 0.2
 SEAL = (0.22, 0.225, 0.23)
-
-
-def seam_layout():
-    """The hull's seams on the left side as (name, station from, to, angle from, to): rings at one station, laps at one
-    angle. The butt joints over the aft bay stop at its doors' hinge line."""
-    rings = [(f"butt joint {b}", b, b, 0.0, BAY_DOOR[2] if BAY_DOOR[0] <= b <= BAY_DOOR[1] else 180.0)
-             for b in BUTT_JOINTS]
-    return rings + [(f"lap {a}", s0, s1, a, a) for a, s0, s1 in LAPS]
-
-
-def _box(name, s, a, ds, da):
-    return (name, s - ds, s + ds, abs(a) - da, min(abs(a) + da, 180.0))
-
-
-HULL_OUTLINES = (
-    [(f"panel {p[:4]}", *p[:4]) for p in PANELS] + [("flare plate", *f) for f in FLARES]
-    + [(f"service panel {p[:2]}", p[0], p[1], 140.0, 180.0) for p in SERVICE_PANELS]
-    + [(f"blade {b[:2]}", b[0] - b[3] * 0.5 - 0.12, b[0] + b[3] * 0.6 + 0.12, min(abs(b[1]), 177.0) - 3.0,
-        min(abs(b[1]) + 3.0, 180.0)) for b in BLADES]
-    + [(f"radar altimeter {r}", *r, 176.0, 180.0) for r in RADALT]
-    + [_box(f"jacking point {j}", *j, 0.07, 2.0) for j in JACK_POINTS]
-    + [("serial", SERIAL[1] - 0.7, SERIAL[1] + 0.7, SERIAL[2] - 6.0, SERIAL[2] + 6.0),
-       ("laser sign", LASER_SIGN[0] - 0.36, LASER_SIGN[0] + 0.36, LASER_SIGN[1] - 8.5, LASER_SIGN[1] + 17.0),
-       _box("belly stencil", *BELLY_STENCIL[1:], 0.15, 5.0),
-       _box("refuel stencil", *SPR_STENCIL, 0.1, 2.0), _box("GPS dome", *GPS_DOME, 0.15, 3.0)])
-HULL_EDGES = [("aft bay", BAY_DOOR[0], BAY_DOOR[1], BAY_DOOR[2], 180.0), ("tail radar", RADAR[0], RADAR[1], RADAR[2], 180.0)]
-check_seams(seam_layout(), HULL_OUTLINES, HULL_EDGES)
-
-
-def formation_footprints(bl):
-    """Each formation light strip's box on the left side (name, station from, to, angle from, to), as hull_details lays
-    it, for check_seams' fittings."""
-    length, width = FORMATION_SIZE
-    out = []
-    for s0, a0, s1, _ in FORMATION_STRIPS:
-        a1 = a0 - math.degrees(length / bl.fus_profile((s0 + s1) / 2)[0])
-        out.append((f"formation strip {s0}", min(s0, s1) - width / 2, max(s0, s1) + width / 2, a1, a0))
-    return out
-FAIRING_EDGE = 9.0  # stands for the lap edge in girth: the drawing stops every line 0.1 m short of the real edge
-check_seams(
-    [(f"fairing butt joint {f}", f, f, 0.0, FAIRING_EDGE) for f in FAIRING_FRAMES]
-    + [(f"fairing lap {g}", s0, s1, g, g) for g, s0, s1 in FAIRING_LONG],
-    [(f"fairing panel {p[:2]}", p[0], p[1], max(p[2], 0.0), p[3]) for p in FAIRING_PANELS]
-    + [("fairing NACA inlets", FAIRING_NACA[0], FAIRING_NACA[1], FAIRING_NACA[2] - 0.1, FAIRING_NACA[2] + 0.1),
-       ("fairing louvres", FAIRING_LOUVRES[0], FAIRING_LOUVRES[1], FAIRING_LOUVRES[2] - 0.13, FAIRING_LOUVRES[2] + 0.13)],
-    [(f"lap edge {s}", s, s, 0.0, FAIRING_EDGE) for s in FAIRING_LAP_S], ends=(0.0, FAIRING_EDGE), across=0.05)
 
 
 def paint(cv, text_mask):
     """The group's paint over a Canvas (m4/paint.py)."""
-    np = cv.xp
     from .paint import PAINT, SMOOTH
     bl = cv.coords.bl
     for cls, like in ((FAIRING, HULL), (FILLET, HULL), (SPINE, HULL), (WELL, HULL), (DIELECTRIC, RADOME)):
         m = cv.cls == cls
         cv.albedo[m], cv.smooth[m] = PAINT[like], SMOOTH[like]
-    # fairing texels: the fairing's own girth from its crest, so its layout reads like the hull's, and their girth
-    # distances to its lap edge and to the line where it goes under the wing's upper skin (both from the analytic
-    # fairing, never from whatever wing is in the scene)
-    fm = cv.cls == FAIRING
-    edge, wing = np.full(cv.n, 9.0), np.full(cv.n, 9.0)
+    skin = cv.on(HULL, FAIRING, FILLET, DIELECTRIC)
+    panel_lines.body(panel_lines.Skin(cv), skin)
+    fm = cv.cls == FAIRING  # the fairing's own girth from its crest, so its markings read like the hull's
     if fm.any():
-        fs = Fairing(bl)
-        fc = FairingCoords(fs)
         from .paint import fairing_locate
-        _, cv.arc[fm] = fairing_locate(fc, cv.pos[fm])
-        s, ua = cv.s[fm], np.abs(cv.arc[fm])
-        i, t = fc.index(s)
-        interp = lambda values: np.asarray(values)[i] * (1 - t) + np.asarray(values)[i + 1] * t
-        edge[fm] = np.minimum(np.minimum(interp(fc.edge) - ua, s - fs.lap[0]), fs.lap[1] - s)
-        wing[fm] = interp(fc.wing) - ua
+        _, cv.arc[fm] = fairing_locate(FairingCoords(Fairing(bl)), cv.pos[fm])
     paint_hull(cv, text_mask)
-    paint_well(cv)
-    paint_fairing(cv, text_mask, edge, wing)
-    tone_cells(cv, cv.on(FILLET).astype(float), (21.0,), [])
-    paint_spine(cv, text_mask)
+    cv.paint(cv.on(WELL).astype(float), rgb=SEAL, smooth=0.3)  # the AWACS well's lip, where the spine cover's seal lands
+    paint_fairing(cv, text_mask)
     paint_doors(cv)
     paint_radar(cv)
-
-
-def tone_cells(cv, mask, breaks, girths):
-    """Panels differ a little in tone, Darkreach-like: a cell between the station breaks and the girth lines. Both sides
-    take the left's tone: the right side shows the left's texels outside the text bands, so a tone of its own showed only
-    in a band's unique islands, as a patch on no panel line."""
-    np = cv.xp
-    ua = np.abs(cv.arc)
-    cell = np.searchsorted(np.array(sorted(breaks)), cv.s) * 16 + sum((ua > g).astype(int) for g in girths)
-    cell = cell * 2 + 1
-    tone = ((cell * 2654435761) % 1000) / 1000.0 - 0.5
-    cv.albedo *= (1 + 0.05 * tone * mask)[:, None]
-
-
-def panel(cv, s0, s1, v0, v1, r, mask, arc=None):
-    np = cv.xp
-    from .paint import rrect_sdf
-    a = cv.arc if arc is None else arc
-    sdf = rrect_sdf(cv.s, a, s0, s1, v0, v1, r)
-    cv.groove(np.abs(sdf), mask=mask)
-    cv.fasteners(np.abs(sdf + 0.03), cv.s + a, 0.0, mask=mask * (np.abs(sdf) < 0.06))
-    return sdf
-
-
-def service_angles(c, s0, s1, k0, k1):
-    """A belly panel's angles from the crown, from its girths from the keel at its mid-station."""
-    sm = (s0 + s1) / 2
-    full = abs(float(c.arc_at(sm, 180.0)))  # arc_at signs 180 as -180
-    return c.deg_at(sm, full - k1), c.deg_at(sm, full - k0)
-
-
-def square_outlines(c):
-    """The hull's panels and fittings drawn through Canvas.square, for paint.check_square."""
-    return ([(f"panel {p[:4]}", *p[:4]) for p in PANELS] + [("flare plate", *f) for f in FLARES]
-            + [(f"service panel {p[:2]}", p[0], p[1], *service_angles(c, *p)) for p in SERVICE_PANELS]
-            + [(f"blade doubler {b[:2]}", b[0] - b[3] * 0.5 - 0.12, b[0] + b[3] * 0.6 + 0.12,
-                max(abs(b[1]) - 3.0, 0.0), min(abs(b[1]) + 3.0, 180.0)) for b in BLADES]
-            + [("laser sign", LASER_SIGN[0] - 0.2, LASER_SIGN[0] + 0.2, LASER_SIGN[1] - 8.0, LASER_SIGN[1] + 8.0),
-               ("serial", SERIAL[1] - 0.7, SERIAL[1] + 0.7, SERIAL[2] - 4.0, SERIAL[2] + 4.0),
-               ("LASER", LASER_SIGN[0] - 0.36, LASER_SIGN[0] + 0.36, LASER_SIGN[1] + 9.0, LASER_SIGN[1] + 17.0),
-               ("HYD SVC", BELLY_STENCIL[1] - 0.15, BELLY_STENCIL[1] + 0.15, BELLY_STENCIL[2] - 2.0, BELLY_STENCIL[2] + 2.0),
-               ("SPR", SPR_STENCIL[0] - 0.1, SPR_STENCIL[0] + 0.1, SPR_STENCIL[1] - 1.5, SPR_STENCIL[1] + 1.5)])
 
 
 def lettering(c):
     """Every lettered stencil the hull and fairing paint, for exterior_pass/check_lettering.py: (text, station,
     ("deg", angle from the crown, + the left), half length along the station)."""
     k = float(c.arc_at(LASER_SIGN[0], LASER_SIGN[1] + 0.5) - c.arc_at(LASER_SIGN[0], LASER_SIGN[1] - 0.5))
-    out = [("SPR", SPR_STENCIL[0], ("deg", SPR_STENCIL[1]), 0.08)]
+    out = []
     for side in (1, -1):
         out += [(SERIAL[0], SERIAL[1], ("deg", side * SERIAL[2]), 0.6),
                 (BELLY_STENCIL[0][0], BELLY_STENCIL[1], ("deg", side * BELLY_STENCIL[2]), 0.12),
@@ -1295,64 +1151,19 @@ def lettering(c):
 
 def paint_hull(cv, text_mask):
     np = cv.xp
-    from .paint import check_square, poly_sdf, rrect_sdf, seg_dist
+    from .paint import poly_sdf, rrect_sdf, seg_dist
     c = cv.coords
-    check_square(c, square_outlines(c))
-    check_seams(seam_layout(), HULL_OUTLINES, HULL_EDGES, fittings=formation_footprints(c.bl))
     s, arc = cv.s, cv.arc
     H = cv.on(HULL).astype(float)
     ua = np.abs(arc)
-    ad = np.abs(cv.deg)
 
-    # panel tones: a panel is a cell between the butt joints and the laps, the left's tone on both sides (tone_cells)
-    band = np.digitize(ad, [b for _, b in BANDS[:-1]])
-    cell = (np.searchsorted(np.array(BUTT_JOINTS), s) * 4 + band) * 2 + 1
-    tone = ((cell * 2654435761) % 1000) / 1000.0 - 0.5
-    cv.albedo *= (1 + 0.05 * tone * H)[:, None]
-
-    # seams (check_seams holds their ends): the butt joints fastened but the lens's, the crown's stopping at the well's
-    # doubler
-    off = (well_doubler(cv) > 0).astype(float)
-    for b in BUTT_JOINTS:
-        d = np.abs(s - b)
-        cv.groove(d, 0.02 if b == LENS_JOINT else 0.016, mask=H * off)
-        if b != LENS_JOINT:
-            cv.fasteners(d, ua, 0.035, mask=H * off)
-    for a, s0, s1 in LAPS:
-        cv.groove(np.abs(ua - np.abs(c.arc_at(s, a))), mask=H * (s >= s0) * (s <= s1))
     # the sponsons' sealant line where their skin leaves the hull, drawn on the hull's texels too (struts.py)
     from . import struts
     left = cv.pos.copy()
     left[:, 0] = np.abs(left[:, 0])
     cv.paint(cv.coverage(struts.sponson_junction_distance(c.bl, left), struts.SEAL_WIDTH) * H, rgb=struts.SEALANT, smooth=0.3)
 
-    # access panels: one fastener row on the panel, inside its outline (a row either side of the line read as stitching)
-    for s0, s1, a0, a1, r, sides in PANELS:
-        sdf = cv.box(s0, s1, a0, a1, r, sides)
-        cv.groove(np.abs(sdf), mask=H)
-        cv.fasteners(np.abs(sdf + 0.03), s + arc, 0.0, mask=H * (np.abs(sdf) < 0.06))
-
-    # the bay opening's frame: a fastener row round the doors, and the acoustic spoiler's lip ahead of them
-    e = np.abs(c.arc_at(s, BAY_FRAME))
-    inside = (s > BAY_DOOR[0] - 0.12) * (s < BAY_DOOR[1] + 0.12)
-    cv.fasteners(np.abs(ua - e), s, 0.0, 0.07, mask=H * inside)
-    for sx in (BAY_DOOR[0] - 0.12, BAY_DOOR[1] + 0.12):
-        cv.fasteners(np.abs(s - sx), ua, 0.0, 0.07, mask=H * (ua > e))
-    spoiler = rrect_sdf(s, ua, BAY_DOOR[0] - 0.5, BAY_DOOR[0] - 0.2, np.abs(c.arc_at(s, 146.0)),
-                        np.abs(c.arc_at(s, 180.0)) + 0.1, 0.04)
-    cv.groove(np.abs(spoiler), 0.014, mask=H)
-    cv.fasteners(np.abs(spoiler + 0.03), s + ua, 0.0, 0.07, mask=H * (np.abs(spoiler) < 0.05))
-
-    flare_plates(cv, FLARES, H)
-
-    # antenna doublers: a fastener ring round each blade's footprint
-    for bs, ba, _, c0, *_ in BLADES:
-        bu, bv, _ = cv.square(bs, abs(ba))
-        sdf = rrect_sdf(bu, bv, -c0 * 0.5 - 0.12, c0 * 0.6 + 0.12, -0.13, 0.13, 0.06)
-        if ba % 180:  # a blade off the centreline: its own side only
-            sdf = np.where(np.sign(arc) == np.sign(ba), sdf, 9.0)
-        cv.groove(np.abs(sdf), 0.012, mask=H)
-        cv.fasteners(np.abs(sdf + 0.035), s + arc, 0.0, 0.06, mask=H * (np.abs(sdf) < 0.06))
+    flare_plates(cv, panel_lines.FLARES[1:], H)
 
     # radar altimeter antennas on the keel and the jacking points
     for s0, s1 in RADALT:
@@ -1365,15 +1176,6 @@ def paint_hull(cv, text_mask):
             cv.paint(cv.colour_line(np.abs(r - 0.07), 0.018) * H, rgb=RED)
             cv.paint(cv.fill_coverage(r - 0.03) * H, rgb=DARK, height=-0.003)
 
-    # Service covers use ordinary panel grooves; red is reserved for keep-clear markings.
-    for s0, s1, k0, k1 in SERVICE_PANELS:
-        a0, a1 = service_angles(c, s0, s1, k0, k1)
-        sdf = cv.box(s0, s1, a0, a1, 0.0)
-        cv.groove(np.abs(sdf), mask=H)
-        cv.fasteners(np.abs(sdf + 0.03), s + arc, 0.0, mask=H * (np.abs(sdf) < 0.06))
-        u, v, k = cv.square((s0 + s1) / 2, (a0 + a1) / 2)
-        latch = np.maximum(np.abs(u) - 0.045, np.abs(v - ((a1 - a0) / 2 * k - 0.09)) - 0.025)
-        cv.paint(cv.fill_coverage(latch) * H, rgb=DARK, height=-0.004)
     lines, bs, ba = BELLY_STENCIL
     for side in (1, -1):
         for i, body in enumerate(lines):
@@ -1387,12 +1189,10 @@ def paint_hull(cv, text_mask):
         for st_, gi in NOSTEP:
             cv.decal(text_mask("NO STEP"), (st_, side * gi), 48 / 0.14, (side, 0), mask=H, rgb=STENCIL)
 
-    # serial number on both cone flanks, refuel and bay stencils
+    # serial number on both cone flanks
     body, ss_, sa, size = SERIAL
     for side in (1, -1):
         cv.decal_at(text_mask(body), ss_, sa, side, 48 / size, mask=H, rgb=MARKING)
-    s_, a_ = SPR_STENCIL
-    cv.decal_at(text_mask("SPR"), s_, a_, 1, 48 / 0.07, mask=H, rgb=STENCIL)
 
     # laser hazard: a yellow triangle with a dark rim, a dark source and its beam, above LASER
     ls, la = LASER_SIGN
@@ -1410,84 +1210,23 @@ def paint_hull(cv, text_mask):
         cv.decal_at(text_mask("LASER"), ls, la, side, 48 / 0.25, mask=H, rgb=STENCIL, dv=0.45)
 
 
-def well_doubler(cv):
-    """Each texel's signed distance (station, girth) to the edge of the doubler round the AWACS well, negative inside."""
-    from .paint import rrect_sdf
-    s0, s1, a = spine_extent(cv.coords.bl)
-    g = float(cv.coords.arc_at((s0 + s1) / 2, a))
-    d, r = WELL_DOUBLER
-    return rrect_sdf(cv.s, cv.arc, s0 - d, s1 + d, -g - d, g + d, r)
-
-
-def paint_well(cv):
-    """The AWACS well's opening: its lip in the seal's grey, where the spine cover's seal lands, and round it, outside
-    the cover, the doubler's edge as a panel line with a fastener row inside it."""
+def paint_fairing(cv, text_mask):
     np = cv.xp
-    cv.paint(cv.on(WELL).astype(float), rgb=SEAL, smooth=0.3)
-    H = cv.on(HULL).astype(float)
-    sdf = well_doubler(cv)
-    s0, s1, _ = spine_extent(cv.coords.bl)
-    cv.groove(np.abs(sdf), mask=H)
-    row = np.abs(sdf + WELL_DOUBLER[0] / 2)
-    cv.fasteners(row, np.where((cv.s > s0) & (cv.s < s1), cv.s, np.abs(cv.arc)), 0.0, 0.08, mask=H * (row < 0.03))
-
-
-def paint_fairing(cv, text_mask, edge, wing):
-    """edge, wing: each fairing texel's girth distance to the lap edge and to where the fairing goes under the wing's
-    upper skin, metres (negative past them)."""
-    np = cv.xp
-    from .paint import poly_sdf, seg_dist, smoothstep
-    s, arc = cv.s, cv.arc
+    s = cv.s
     F = cv.on(FAIRING).astype(float)
     if not F.any():
         return
-    ua = np.abs(arc)
-    tone_cells(cv, F, FAIRING_FRAMES, [g for g, _, _ in FAIRING_LONG])
-    # the lap edge: a sealant bead along it and a fastener row just inside; the same where the wing's skin laps over.
-    # Girth comes from |x| alone, so the swell's tuck, dropping steeply under the root, reads as on the wing's line;
-    # where that line turns over the leading edge the tuck faces fore and the bead would fill it as a dark beak.
-    along = smoothstep(0.5, 0.3, np.abs(cv.nrm[:, 1]))
-    # Past a line the fairing turns down under the body or the root (the tuck), filled with sealant; a face past it that
-    # still faces up lies on top of the analytic line (the root's trailing edge, the nose's run-in on the crown) and takes
-    # the bead alone, or it shows as a dark block.
-    tuck = smoothstep(0.7, 0.5, cv.nrm[:, 2])
-    for d, m in ((edge, F), (wing, F * along)):
-        bead = np.maximum(cv.coverage(np.abs(d - 0.008), 0.014), (d < 0.008) * tuck)
-        cv.paint(bead * m, rgb=SEAL, smooth=0.3)
-        cv.fasteners(np.abs(d - 0.05), s + ua, 0.0, 0.08, mask=m * (d > 0.02))
-    clear = F * (edge > 0.1) * (wing > 0.1)
-    for st_ in FAIRING_FRAMES:
-        d = np.abs(s - st_)
-        cv.groove(d, 0.016, mask=clear)
-        cv.fasteners(d, ua, 0.035, mask=clear)
-    for g, s0, s1 in FAIRING_LONG:
-        d = np.abs(ua - g)
-        cv.groove(d, mask=clear * (s > s0) * (s < s1))
-    for s0, s1, v0, v1, r in FAIRING_PANELS:
-        panel(cv, s0, s1, v0, v1, r, clear, arc=ua if v0 >= 0 else arc)
-    # escape hatch on the crown: a yellow-rimmed panel with its handle
-    s0, s1, v0, v1, _ = FAIRING_PANELS[1]
-    sdf = poly_sdf(s, arc, [(s0 + 0.08, v0 + 0.08), (s1 - 0.08, v0 + 0.08), (s1 - 0.08, v1 - 0.08), (s0 + 0.08, v1 - 0.08)])
-    cv.paint(cv.colour_line(np.abs(sdf), 0.025) * F, rgb=YELLOW)
-    cv.paint(cv.fill_coverage(np.maximum(np.abs(s - (s0 + s1) / 2) - 0.1, np.abs(arc) - 0.03)) * F, rgb=DARK, height=-0.004)
-    # NACA inlets on the forward shoulders and exhaust louvres on the aft flanks
+    ua = np.abs(cv.arc)
+    # NACA inlets on the forward shoulders
     s0, s1, g = FAIRING_NACA
     naca(cv, s0, s1, F, [(cv.arc, g), (cv.arc, -g)])
-    s0, s1, g, n = FAIRING_LOUVRES
-    for i in range(n):
-        si = s0 + (s1 - s0) * i / (n - 1)
-        d, _ = seg_dist(s, ua, (si, g - 0.13), (si, g + 0.13))
-        cv.groove(d, 0.024, -0.006, 0.55, mask=F)
     # walkway along the crown, NO STEP on the slopes
     s0, s1, g = FAIRING_WALK
-    hs = FAIRING_PANELS[1]
     dash = ((s - s0) % 0.32) < 0.2
-    keep = (s < hs[0] - 0.1) | (s > hs[1] + 0.1)
-    cv.paint(cv.colour_line(np.abs(ua - g), 0.025) * F * dash * (s > s0) * (s < s1) * keep, rgb=WALK)
+    cv.paint(cv.colour_line(np.abs(ua - g), 0.025) * F * dash * (s > s0) * (s < s1), rgb=WALK)
     for side in (1, -1):
         for st_, gi in NOSTEP_FAIRING:
             cv.decal(text_mask("NO STEP"), (st_, side * gi), 48 / 0.14, (side, 0), mask=F, rgb=STENCIL)
-
 
 
 def flare_plates(cv, plates, mask):
@@ -1526,52 +1265,11 @@ def naca(cv, s0, s1, mask, sides):
         cv.height += -0.014 * t * fill
         cv.groove(np.abs(sdf), 0.012, mask=mask * (cv.s < s1 - 0.01))
         d, _ = seg_dist(cv.s, V, (s1 + 0.012, v - half[-1]), (s1 + 0.012, v + half[-1]))
-        cv.paint(cv.coverage(d, 0.016) * mask, rgb=BARE, smooth=BARE_SMOOTH, metal=BARE_METAL, height=0.002)
-
-
-def paint_spine(cv, text_mask):
-    """The spine cover: the clamshell split down the middle, the hinge lines along the outer edges, the cross seams
-    between the lids, latch marks on the split, fastener rows."""
-    np = cv.xp
-    S = cv.on(SPINE).astype(float)
-    if not S.any():
-        return
-    bl = cv.coords.bl
-    s, arc = cv.s, cv.arc
-    ua = np.abs(arc)
-    s0, s1, a = spine_extent(bl)
-    edge = float(cv.coords.arc_at((s0 + s1) / 2, a))
-    tone_cells(cv, S, [s0 + (s1 - s0) * i / SPINE_SEGMENTS for i in range(1, SPINE_SEGMENTS)], [0.0])
-    inner = S * (ua < edge - 0.06) * (s > s0 + 0.06) * (s < s1 - 0.06)
-    cv.groove(ua, 0.01, -0.004, 0.45, mask=inner)
-    for i in range(1, SPINE_SEGMENTS):
-        cv.groove(np.abs(s - (s0 + (s1 - s0) * i / SPINE_SEGMENTS)), 0.01, -0.01, 0.45, mask=inner)
-    cv.groove(np.abs(ua - (edge - 0.09)), 0.012, mask=S)
-    cv.fasteners(np.abs(ua - (edge - 0.045)), s, 0.0, 0.08, mask=S)
-    # piano hinges down the outer edges of each lid: a raised bead broken into knuckles
-    hinge = float(cv.coords.arc_at((s0 + s1) / 2, a - 1.1))
-    seg = (s1 - s0) / SPINE_SEGMENTS
-    on = S * ((s - s0) % seg > 0.25) * ((s - s0) % seg < seg - 0.25)
-    bead = cv.coverage(np.abs(ua - hinge), 0.024) * on
-    cv.paint(bead, rgb=(0.33, 0.34, 0.35), smooth=0.45, height=0.004)
-    cv.groove(np.abs(((s - s0) % 0.1) - 0.05), 0.006, -0.002, 0.3, mask=bead)
-    for sx in (s0 + 0.045, s1 - 0.045):
-        cv.fasteners(np.abs(s - sx), ua, 0.0, 0.08, mask=S * (ua < edge - 0.06))
-    seg = (s1 - s0) / SPINE_SEGMENTS
-    for i in range(SPINE_SEGMENTS):
-        for f in (0.3, 0.7):
-            ls = s0 + seg * (i + f)
-            latch = np.maximum(np.abs(s - ls) - 0.09, ua - 0.05)
-            cv.paint(cv.fill_coverage(latch) * S, rgb=(0.33, 0.34, 0.35), smooth=0.45, height=0.003)
-            cv.groove(np.abs(latch), 0.01, -0.002, 0.3, mask=S)
-            cv.paint(cv.fill_coverage(np.maximum(np.abs(s - ls) - 0.035, ua - 0.012)) * S, rgb=DARK, height=-0.002)
-    # no lettering on the lids: the two halves share their UV islands, so one half read its NO STEP mirrored
-    # (check_lettering.py); the walkway's NO STEP beside the cover says it
+        cv.paint(cv.coverage(d, 0.016) * mask, height=0.002, **panel_lines.SATIN)
 
 
 def paint_doors(cv):
-    """Bay doors: an inset border with fasteners, stiffeners across at the ramp crease and either side, and the
-    hinge line along the outboard edge. The right door's islands are the left's, so this paints by |girth|."""
+    """Bay doors: the seal round each. The right door's islands are the left's, so this paints by |girth|."""
     np = cv.xp
     D = cv.on(DOOR).astype(float)
     if not D.any():
@@ -1582,35 +1280,16 @@ def paint_doors(cv):
     g0, g1 = np.abs(c.arc_at(s, a0)), np.abs(c.arc_at(s, a1))
     edge_s, edge_g = np.minimum(s - s0, s1 - s), np.minimum(ua - g0, g1 - ua)
     sdf = -np.minimum(edge_s, edge_g)
-    along = np.where(edge_s < edge_g, ua, s)
-    cv.paint(cv.coverage(np.abs(sdf + 0.006), 0.012) * D, rgb=SEAL, smooth=0.3)  # the seal round the door's edge
-    cv.groove(np.abs(sdf + 0.12), 0.012, mask=D)
-    cv.fasteners(np.abs(sdf + 0.085), along, 0.0, 0.08, mask=D)
-    hinge = np.abs(ua - (g0 + 0.05))  # the hinge line along the outboard edge: its bolts at the hinge knuckles
-    cv.fasteners(hinge, s, 0.0, 0.06, 0.009, mask=D * (np.abs(s - (s0 + s1) / 2) < (s1 - s0) / 2 - 0.05))
-    for st_ in (27.2, 29.0, RAMP_S):
-        d = np.abs(s - st_)
-        cv.groove(d, 0.012, mask=D * (sdf < -0.12))
-        cv.fasteners(d, ua, 0.0, 0.08, mask=D * (sdf < -0.12))
-    cv.groove(np.abs(ua - (g0 + 0.17)), 0.012, mask=D * (np.abs(s - (s0 + s1) / 2) < (s1 - s0) / 2 - 0.12))
+    cv.paint(cv.coverage(np.abs(sdf + 0.006), 0.012) * D, rgb=SEAL, smooth=0.3)
 
 
 def paint_radar(cv):
-    """The dielectric lid: radome paint, lightning diverter strips along it and a fastener rim."""
+    """The tail radar's cover: radome paint, its seal inside the edge."""
     np = cv.xp
-    from .paint import smoothstep
     R = cv.on(DIELECTRIC).astype(float)
     if not R.any():
         return
-    c = cv.coords
     s, ua = cv.s, np.abs(cv.arc)
     s0, s1, a0, _ = RADAR
-    seal = np.minimum(np.minimum(s - s0, s1 - s), ua - np.abs(c.arc_at(s, a0)))
+    seal = np.minimum(np.minimum(s - s0, s1 - s), ua - np.abs(cv.coords.arc_at(s, a0)))
     cv.paint(cv.coverage(np.abs(seal - 0.006), 0.012) * R, rgb=SEAL, height=-0.002)
-    for a in (156.0, 180.0):
-        d = np.abs(ua - np.abs(c.arc_at(s, a)))
-        cov = cv.coverage(d, 0.022) * R * smoothstep(s0 + 0.12, s0 + 0.2, s) * smoothstep(s1 - 0.12, s1 - 0.2, s)
-        cv.paint(cov, rgb=DIVERTER, smooth=0.62, metal=0.85, height=0.0015)
-    sdf = np.maximum(np.maximum(s0 - s, s - s1), np.abs(c.arc_at(s, a0)) - ua)
-    along = np.where(np.minimum(s - s0, s1 - s) < ua - np.abs(c.arc_at(s, a0)), ua, s)
-    cv.fasteners(np.abs(sdf + 0.06), along, 0.0, 0.08, mask=R)

@@ -366,6 +366,23 @@ fails = [("%s escaped %d > %d" % (s, res["seats"][s]["escaped_eye"], lim_esc[s])
 fails += [("%s band clear %.3f < %.2f" % (s, bands[s]["share"], lim_band[s])) for s in GATED if s in bands and bands[s]["share"] < lim_band[s]]
 if ts_met:
     fails.append("pilot through the screen %d of %d rays meet a cockpit mesh" % (ts_met, ts_rays))
+# The post's side and bevel must still shade like the inward lining. The silhouette alone passes even when
+# the lower post's normals point straight up and the sun turns it white. Check shading normals, not face normals.
+deck = bpy.data.objects["flightdeck_int"]
+local = deck.matrix_world.inverted()
+post_z = []
+for eye in (EYE_P, EYE_P + Vector((0, 0, 0.10)), EYE_P + Vector((0, -0.075, 0.15))):
+    for target in ((0.2795, -17.059, 4.9823), (0.2561, -17.0824, 4.9848), (0.1355, -17.4025, 5.0175),
+                   (0.342, -16.849, 4.9605)):
+        hit, _, _, fi = deck.ray_cast(local @ eye, local.to_3x3() @ (Vector(target) - eye))
+        if not hit:
+            fails.append("missing centre post at %s from %s" % (target, tuple(eye)))
+            continue
+        post_z.append(max((deck.matrix_world.to_3x3() @ deck.data.corner_normals[i].vector).normalized().z
+                          for i in deck.data.polygons[fi].loop_indices))
+res["centre_post_normal_z"] = post_z
+if any(z > 0 for z in post_z):
+    fails.append("centre post lining faces the sun: shading normal z %.3f" % max(post_z))
 for k, n in sorted(PANE_OPENINGS.items()):
     if abs(tp_seen.get(k, 0) - n) > max(3, PANE_TOLERANCE * n):
         fails.append("pilot's %s pane opening %d rays, pinned %d: an opening grew or shrank" % (k, tp_seen.get(k, 0), n))

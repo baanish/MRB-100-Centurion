@@ -43,7 +43,7 @@ Your picture is the colour of the paint. The game adds the rest from the aircraf
 
 - The shape of panel joints and rivets comes from the aircraft's bump map, on every livery. The dark line in each joint is paint. Keep the panel lines layer for it, or leave the layer off for a cleaner aircraft.
 - Shading, wear and soot on the shipped liveries are paint too. They live in each base layer. A flat colour you paint over a base replaces them.
-- Metal and shine come from the aircraft's shared metal map.
+- Metal and shine come from the aircraft's shared metal map. The rims of the engine inlets are bare metal there. Keep their colour from the base layer to leave them bare, since any colour you paint on them tints the metal.
 - Soot, scorches and holes come from the aircraft's damage maps and appear over your paint as parts are hit. You paint nothing for damage.
 
 A livery also has two optional settings, both set in the builder:

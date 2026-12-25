@@ -4,9 +4,9 @@ Camo, each a full albedo on the shared skin atlas's UVs, which the game sets as 
 
 Each is the composite's baked albedo repainted per texel: the base paint (the hull's neutral grey, by its colour,
 and no cavity paint) takes the livery's colour times the texel's own brightness against the hull grey, so panel
-lines, mottling, grime and edge wear carry over. The satin finish every group shares (wing.SATIN: leading-edge
-strips, stage collars and end caps, inlet lips) is base paint too, a shade lighter than the hull, so it reads as a
-livery-coloured satin; left at its baked grey it showed as pale edges under every livery (owner, 2026-10-17).
+lines, mottling, grime and edge wear carry over. The inlet lips (panel_lines.RIM) and the satin metal (panel_lines.SATIN)
+of the wing's collars stay bare under every livery, as the panel plan has it. The wing's end caps carry the satin too and take
+the livery whole, a shade lighter than the hull: bare, they showed as pale edges round the stages (owner, 2026-10-17).
 Markings, stencils, the engines' hot section (BARE), lights and interiors keep the baked colour. The camouflage is a
 function of 3D position (with |x|, since the body's right side reuses the left side's islands outside its text
 bands), so it runs across every UV seam. The faction insignia sit in the aft body's text band round
@@ -20,12 +20,13 @@ colours (LIVERIES).
 
 import math
 
-from . import engines, fuselage_aft, paint
+from . import engines, fuselage_aft, paint, panel_lines, wing
 from .paint import poly_sdf, smoothstep
 
 L0 = 0.39  # the hull grey's brightness (paint.PAINT[HULL], sRGB), the ratio's reference
 BASE_DIR = tuple(c / (sum(paint.PAINT[paint.HULL]) / 3) for c in paint.PAINT[paint.HULL])
-SATIN_METAL = 0.2  # wing.SATIN's metal, the highest a texel may carry and still take the livery
+SATIN_METAL = panel_lines.SATIN["metal"]
+END_CAPS = (wing.CAP_ROOT, wing.CAP_STAGE1, wing.CAP_STAGE2, wing.CAP_CUFF)  # the wing's: satin that takes the livery
 # Satin surfaces that stay bare metal under every livery, by group: the core cowl round the hot exhaust and the
 # pylon's heat shield under it.
 BARE = {"engines": (engines.CORE_COWL, engines.HEAT_SHIELD)}
@@ -53,14 +54,13 @@ LOW = {BLACK: (0.10, 0.10, 0.105), WHITE: (0.58, 0.59, 0.60), BDF_BLUE: (0.24, 0
 
 
 def paint_weight(albedo, metal, cls):
-    """How much of each texel is base paint: neutral like the hull grey, between the darkest panel line and the
-    lightest worn edge, no more metal than the satin finish (the radome's diverter buttons, 0.25, stay bare) and not
-    cavity paint."""
+    """How much of each texel is base paint, from the paint without its panel lines: neutral like the hull grey, between
+    the darkest shade and the lightest worn edge, not metal and not cavity paint."""
     np = paint.np
     lum = albedo.mean(axis=1)
     chroma = np.abs(albedo - lum[:, None] * np.asarray(BASE_DIR)).max(axis=1) / np.maximum(lum, 1e-3)
-    w = smoothstep(0.12, 0.06, chroma) * smoothstep(0.185, 0.215, lum) * smoothstep(0.55, 0.48, lum)
-    return w * smoothstep(SATIN_METAL + 0.03, SATIN_METAL + 0.01, metal) * (cls != paint.INTERIOR), lum
+    w = smoothstep(0.12, 0.06, chroma) * smoothstep(0.185, 0.215, lum) * smoothstep(0.56, 0.49, lum)
+    return w * smoothstep(SATIN_METAL - 0.01, SATIN_METAL - 0.03, metal) * (cls != paint.INTERIOR)
 
 
 def camo_tone(tones, pos):
@@ -173,17 +173,45 @@ def wing_frames(pos, nrm, sel_wing, px):
         yield sel, x, y, px / half
 
 
-def paint_liveries(coords, flat, albedo, metal, groups, px):
-    """coords: the composite's paint.FuselageCoords; flat: the valid texels' pos, nrm, cls, group (1-based into groups)
-    and moving; albedo (n, 3) sRGB and metal (n,) the composite's; px the texel size in metres. Returns
-    {key: (n, 3) sRGB albedo}."""
+def repaint(albedo, target, w):
+    return albedo + (target * (albedo.mean(axis=1) / L0)[:, None] - albedo) * w[:, None]
+
+
+def base_paint(flat, albedo, metal, groups, unlined, clean=None, marks=None):
+    """{key: (n, 3) sRGB albedo} of the liveries without insignia; the arguments are paint_liveries'. Under the edge of a
+    marking a texel is part ink and part paint, a mix that no longer reads as base paint: left whole it kept the baked
+    grey, a pale sawtooth along the red lines on green and black. So the two are taken apart and repainted each alone."""
     np = paint.np
-    pos, nrm, cls = flat["pos"], flat["nrm"], flat["cls"]
-    w, lum = paint_weight(albedo, metal, cls)
+    cls, bare = flat["cls"], np.zeros(len(flat["cls"]), bool)
+    cap = np.isin(cls, END_CAPS) & (flat["group"] == groups.index("wing") + 1) if "wing" in groups else bare
     for name, classes in BARE.items():
         if name in groups:
-            w = w * ~((flat["group"] == groups.index(name) + 1) & np.isin(cls, classes))
-    ratio = lum / L0
+            bare |= (flat["group"] == groups.index(name) + 1) & np.isin(cls, classes)
+    satin = np.where(cap, smoothstep(SATIN_METAL - 0.03, SATIN_METAL - 0.01, metal), 0.0)
+    w = np.maximum(paint_weight(unlined, metal, cls) * ~bare, satin)
+    if marks is not None:
+        on = marks > 0
+        a, under = marks[on][:, None], clean[on]
+        ink = np.clip(under + (unlined[on] - under) / a, 0.0, 1.0)
+        shade = (albedo[on].mean(axis=1) / np.maximum(unlined[on].mean(axis=1), 1e-3))[:, None]  # the panel lines'
+        w_under, w_ink = (paint_weight(c, metal[on], cls[on]) * ~bare[on] for c in (under, ink))
+    out = {}
+    for key, (_, _, tones, _) in LIVERIES.items():
+        target = camo_tone(tones, flat["pos"]) if len(tones) > 1 else np.ones((len(cls), 3)) * np.asarray(tones[0])
+        out[key] = repaint(albedo, target, w)
+        if marks is not None:
+            out[key][on] = shade * ((1 - a) * repaint(under, target[on], w_under) + a * repaint(ink, target[on], w_ink))
+    return out
+
+
+def paint_liveries(coords, flat, albedo, metal, groups, px, unlined, clean=None, marks=None):
+    """coords: the composite's paint.FuselageCoords; flat: the valid texels' pos, nrm, cls, group (1-based into groups)
+    and moving; albedo (n, 3) sRGB and metal (n,) the composite's; px the texel size in metres; unlined the same albedo
+    without its panel lines, which says what is base paint (a line can be as dark as a vent); clean without its markings
+    either, and marks (n,) their coverage. Returns {key: (n, 3) sRGB albedo}."""
+    np = paint.np
+    pos, nrm, cls = flat["pos"], flat["nrm"], flat["cls"]
+    ratio = albedo.mean(axis=1) / L0
     aft = flat["group"] == groups.index("fuselage_aft") + 1 if "fuselage_aft" in groups else np.zeros(len(cls), bool)
     body = aft & np.isin(cls, (paint.HULL,))
     s, deg, arc = np.zeros(len(cls)), np.zeros(len(cls)), np.zeros(len(cls))
@@ -199,9 +227,8 @@ def paint_liveries(coords, flat, albedo, metal, groups, px):
         frames += list(wing_frames(pos, nrm, wing, px))
 
     out = {}
-    for key, (_, faction, tones, style) in LIVERIES.items():
-        target = camo_tone(tones, pos) if len(tones) > 1 else np.ones((len(cls), 3)) * np.asarray(tones[0])
-        rgb = albedo + (target * ratio[:, None] - albedo) * w[:, None]
+    for key, rgb in base_paint(flat, albedo, metal, groups, unlined, clean, marks).items():
+        _, faction, _, style = LIVERIES[key]
         for sel, x, y, fpx in frames:
             idx = np.nonzero(sel)[0]
             if not len(idx):

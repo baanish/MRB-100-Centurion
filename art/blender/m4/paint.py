@@ -278,59 +278,6 @@ def rrect_sdf(u, v, s0, s1, a0, a1, r):
     return np.hypot(np.maximum(qu, 0), np.maximum(qv, 0)) + np.minimum(np.maximum(qu, qv), 0) - r
 
 
-def check_seams(seams, outlines, edges, tol=0.005, ends=(0.0, 180.0), across=2.0, fittings=(), fit_across=0.5):
-    """A skin layout on one side, in stations and a coordinate round the part (the F-240's panel_checks.py, on the
-    layout's data; for the body, degrees from the crown): seams (name, station from, to, round from, to), each a ring
-    at one station or a lap at one round value; outlines (access panels, fittings, text) and edges (openings, and where
-    another layout carries the seams on) as (name, station from, to, round from, to). Every seam end lies on another
-    seam, on an edge or at the round coordinate's ends (for the body the centreline above and below, where the other
-    side's seams carry on), so the seams close into panels; every outline clears every seam by 5 cm and `across`,
-    inside one sheet. fittings (raised parts on the skin, as the formation light strips) by their footprint's box: none
-    crosses a seam (fit_across, round the part: they carry no fastener rows) and each lies either clear of each outline
-    or inside it, never across its edge. Raises naming each fault."""
-    def on(name, s, a, boxes):
-        return any(other != name and s0 - tol <= s <= s1 + tol and a0 - tol <= a <= a1 + tol
-                   for other, s0, s1, a0, a1 in boxes)
-    faults = [f"{name} stops at station {s}, {a} on no seam or edge" for name, s0, s1, a0, a1 in seams
-              for s, a in ((s0, a0), (s1, a1))
-              if not (a <= ends[0] + tol or a >= ends[1] - tol or on(name, s, a, seams) or on(name, s, a, edges))]
-    faults += [f"{what} ({round(s0, 2)} to {round(s1, 2)}, {round(a0, 1)} to {round(a1, 1)}) crosses {name}"
-               for boxes, gap in ((outlines, across), (fittings, fit_across)) for what, s0, s1, a0, a1 in boxes
-               for name, l0, l1, b0, b1 in seams if l0 < s1 + 0.05 and l1 > s0 - 0.05 and b0 < a1 + gap and b1 > a0 - gap]
-    faults += [f"{what} ({round(s0, 2)} to {round(s1, 2)}, {round(a0, 1)} to {round(a1, 1)}) lies across {name}'s edge"
-               for what, s0, s1, a0, a1 in fittings for name, l0, l1, b0, b1 in outlines
-               if l0 < s1 + 0.05 and l1 > s0 - 0.05 and b0 < a1 + across and b1 > a0 - across
-               and not (l0 + 0.05 <= s0 and s1 <= l1 - 0.05 and b0 + across <= a0 and a1 <= b1 - across)]
-    if faults:
-        raise ValueError("skin seams: " + "; ".join(faults))
-
-
-def check_square(coords, boxes, limit=1.0, girth=False):
-    """Each outline (name, station from, to, angle from, to; angles from the crown) measured on the body's surface as
-    Canvas.square draws it: the angle between each end edge and its station plane, and between each long edge and the
-    longeron (the constant angle) at its middle. Raises naming every outline over limit degrees; returns {name: worst}.
-    girth: measure them as drawn before Canvas.square, the long edges at the girth of their mid-station."""
-    worst, faults = {}, []
-    for name, s0, s1, a0, a1 in boxes:
-        sm, ang = (s0 + s1) / 2, []
-        for a in (a0, a1):
-            g = float(coords.arc_at(sm, a))
-            d0, d1 = (coords.deg_at(s0, g), coords.deg_at(s1, g)) if girth else (a, a)
-            edge = coords.point(s1, d1) - coords.point(s0, d0)
-            lon = coords.point(sm + 0.01, a) - coords.point(sm - 0.01, a)
-            cosang = float(edge @ lon) / (numpy.linalg.norm(edge) * numpy.linalg.norm(lon))
-            ang.append(math.degrees(math.acos(min(1.0, abs(cosang)))))
-        for s in (s0, s1):
-            e = coords.point(s, a1) - coords.point(s, a0)
-            ang.append(math.degrees(math.asin(min(1.0, abs(float(e[1])) / float(numpy.linalg.norm(e))))))
-        worst[name] = round(max(ang), 2)
-        if worst[name] > limit:
-            faults.append(f"{name} leans {worst[name]} deg off the station plane or longeron")
-    if faults:
-        raise ValueError("skin outlines: " + "; ".join(faults))
-    return worst
-
-
 def poly_sdf(u, v, pts):
     """Signed distance to a closed polygon (negative inside)."""
     d = np.full(u.shape, np.inf)

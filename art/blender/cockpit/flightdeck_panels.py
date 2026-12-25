@@ -148,7 +148,7 @@ def all_words():
         for row in rows:
             for kind, label in row:
                 words.add(label)
-    words |= {"RADAR", "PFD", "STORES", "ENGINES", "STATUS", "WING", "CAUTION"}
+    words |= {"RADAR", "PFD", "STORES", "ENGINES", "STATUS", "WING", "WEAPON", "CAUTION"}
     words |= {"IDLE", "MAX", "ENG 1", "ENG 2", "FRICTION", "RET", "EXT", "0", "15", "30", "SPAN", "FLAP", "UP", "DOWN"}
     return sorted(words)
 

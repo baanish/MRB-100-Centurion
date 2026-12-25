@@ -31,9 +31,9 @@ from mathutils import Matrix, Vector
 from mathutils.kdtree import KDTree
 
 from . import airfoil as af
-from . import fuselage_aft, render
+from . import panel_lines, render
 from . import surface as sf
-from .paint import INTERIOR, check_seams
+from .paint import INTERIOR
 from .surface import DOOR, FITTING
 from .struts_hull import conform_root_boundary, hull_triangles, land_root_column
 
@@ -1204,61 +1204,24 @@ def well_report(bl):
 
 
 # ---------- paint layout ----------
-# Line weights, fastener spacing and colours follow nose.py: a part or primary joint is a 0.02 m line with fastener
-# rows either side, a skin lap 0.016 m with none, an access panel 0.016 m with fastener rows round it.
+# The panel lines, rivet rows and the pod's hatch are panel_lines.py's; here are the markings, fittings and seals.
 PAINT_RGB = (0.38, 0.39, 0.405)  # paint.PAINT[HULL]
 DARK = (0.10, 0.105, 0.11)
 SEALANT = (0.20, 0.205, 0.21)
-SATIN = ((0.46, 0.47, 0.48), 0.54, 0.2)  # the wing's bare metal (leading-edge strip): rgb, smoothness (skin 0.42), metal
+SATIN = panel_lines.SATIN
 RED_LINE = 0.022  # the wing's red line weight
 RED = (0.55, 0.10, 0.08)
 STENCIL = (0.80, 0.80, 0.78)
-UNDERSIDE = 0.06  # the strut's lower skin this much darker, so its flat faces read apart
-# Strut: spanwise lines as chord fractions (front spar, rear spar, trailing-edge closure), all primary; the
-# leading-edge strip's aft edge (a bonded lap); chordwise splices with doubler straps, metres from the root on the
-# outer segment; access panels (metres from the root, chord fraction, size along and across, side).
-STRUT_SPARS = (0.15, 0.62, 0.86)
-LE_STRIP = 0.09
-STRUT_SPLICES = (10.3, 13.4)
-SPLICE_STRAP = 0.16  # the doubler strap's width over a splice
-STRUT_PANELS = ((11.6, 0.4, 0.55, 0.32, -1), (14.6, 0.4, 0.55, 0.32, -1), (16.0, 0.35, 0.4, 0.26, -1),
-                (5.95, 0.42, 0.4, 0.26, -1), (12.0, 0.38, 0.7, 0.36, 1), (8.4, 0.4, 0.5, 0.3, -1),
-                (9.0, 0.38, 0.45, 0.3, 1), (15.4, 0.38, 0.5, 0.32, 1), (13.0, 0.74, 0.36, 0.18, -1))
-ROOT_JOINT = 1.05  # the root fairing's joint to the strut, metres along the axis from the body
-COLLAR_FLANGE = 0.30  # the collar fitting's flange line on the strut, metres along the axis from the cowl
 # Sponson, on (station, psi): psi is the angle round the pod's own centre at that station, 0 at its bottom, 90
 # outboard, 180 on top, so a line of constant psi follows the pod into its nose and tail like a stringer.
-# Seams from the structure in few large sheets, carrying the body's on (fuselage_aft.py): butt joints right round the
-# pod on the body's rings that cross it, so each meets the body's own ring at the fillet, and laps on two stringer
-# lines from the first ring to the last (SPONSON_LAPS, psi); access panels (station from, to, psi from, to), each
-# inside one sheet; placards (station, psi, width, height); the jacking point and the ground point (station, psi);
-# drains (station, psi); the flush inlet (station from, to, psi); the louvres (station from, to, psi, count). The well's
-# opening runs from the door's hinge (psi -40) to psi 55 between the door's stations. check_seams holds the layout on
-# load; outlines stand 7 degrees (about 0.12 m) clear of every seam, or their edges read as doubled lines.
-SPONSON_RINGS = tuple(b for b in fuselage_aft.BUTT_JOINTS if 20.0 < b < 32.0)  # 21.2, 25.0, 28.25: inside the pod
-SPONSON_LAPS = (125.0, 158.0)
-SPONSON_PSI = (-60.0, 200.0)  # the pod's skin round from the inboard to the upper fillet's edges on the body
-SPONSON_PANELS = ((21.95, 22.55, 30.0, 52.0), (23.6, 24.2, 70.0, 87.0), (26.0, 26.5, 100.0, 116.0),
-                  (29.35, 29.9, 30.0, 50.0))
-SPONSON_PLACARDS = ((21.62, 80.0, 0.2, 0.11), (22.5, 12.0, 0.16, 0.09), (28.7, 112.0, 0.18, 0.1), (25.5, 108.0, 0.16, 0.09))
+# Placards (station, psi, width, height); the jacking point and the ground point (station, psi); drains (station, psi);
+# the flush inlet (station from, to, psi); the louvres (station from, to, psi, count).
+SPONSON_PLACARDS = ((21.95, 80.0, 0.2, 0.11), (22.5, 12.0, 0.16, 0.09), (28.7, 112.0, 0.18, 0.1), (25.5, 108.0, 0.16, 0.09))
 JACK = (22.15, 10.0)
 GROUND_POINT = (22.95, 34.0)
 DRAINS = ((20.6, 2.0), (22.8, -6.0), (28.5, 4.0), (29.8, -2.0), (30.9, 6.0))
-FLUSH_INLET = (21.45, 22.05, 142.0)
+FLUSH_INLET = (22.0, 22.6, 142.0)
 LOUVRES = (28.55, 29.0, 40.0, 8)
-FASTEN_PITCH = 0.09
-check_seams(
-    [(f"sponson butt joint {r}", r, r, *SPONSON_PSI) for r in SPONSON_RINGS if not WELL_S[0] <= r <= WELL_S[1]]
-    + [(f"sponson butt joint {r}", r, r, lo, hi) for r in SPONSON_RINGS if WELL_S[0] <= r <= WELL_S[1]
-       for lo, hi in ((SPONSON_PSI[0], -40.0), (55.0, SPONSON_PSI[1]))]
-    + [(f"sponson lap {p}", SPONSON_RINGS[0], SPONSON_RINGS[-1], p, p) for p in SPONSON_LAPS],
-    [(f"sponson panel {p}", *p) for p in SPONSON_PANELS]
-    + [(f"placard {p[:2]}", p[0] - p[2] / 2, p[0] + p[2] / 2, p[1] - 4.0, p[1] + 4.0) for p in SPONSON_PLACARDS]
-    + [(f"fitting {p}", p[0] - 0.07, p[0] + 0.07, p[1] - 4.0, p[1] + 4.0) for p in (JACK, GROUND_POINT, *DRAINS)]
-    + [("flush inlet", FLUSH_INLET[0], FLUSH_INLET[1], FLUSH_INLET[2] - 6.0, FLUSH_INLET[2] + 6.0),
-       ("louvres", LOUVRES[0] - 0.05, LOUVRES[1] + 0.05, LOUVRES[2] - 12.0, LOUVRES[2] + 12.0),
-       ("formation strip", 28.62, 28.93, 74.0, 106.0)],
-    [("main door", WELL_S[0], WELL_S[1], -40.0, 55.0)], ends=SPONSON_PSI, across=7.0)
 
 
 def paint(cv, text_mask):
@@ -1275,6 +1238,9 @@ def paint(cv, text_mask):
         cv.albedo[m] = PAINT_RGB
         cv.smooth[m] = 0.42
     on = lambda *cs: np.isin(cls, cs).astype(float)
+    skin = panel_lines.Skin(cv)
+    panel_lines.strut(skin, np.isin(cls, (STRUT, ROOT_BOOT, COLLAR)))
+    panel_lines.wheel_pod(skin, cls == SPONSON)
     paint_strut(cv, bl, pos, nrm, on)
     paint_sponson(cv, bl, pos, nrm, on(SPONSON))
     paint_door(cv, bl, pos, on(DOOR))
@@ -1340,69 +1306,26 @@ def body_distance(cv, pos):
 
 def paint_strut(cv, bl, pos, nrm, on):
     np = cv.xp
-    from .paint import rrect_sdf, smoothstep
-    ST, RB, CO = on(STRUT), on(ROOT_BOOT), on(COLLAR)
-    STR = ST + RB + CO
     S = Strut(bl, 1)
     vec = lambda v: np.array(tuple(v))
-    root, ax, cd, td = vec(S.root), vec(S.ax), vec(S.cd), vec(S.td)
-    rel = pos - root
-    D, C, T = rel @ ax, rel @ cd, rel @ td  # metres along the line from the root; aft of the line; off the chord plane
+    ax, td = vec(S.ax), vec(S.td)
+    rel = pos - vec(S.root)
+    D, C = rel @ ax, rel @ vec(S.cd)  # metres along the line from the root; aft of the line
     UP = (nrm @ td) > 0
     up, lo = UP.astype(float), (~UP).astype(float)
     U = (C + 0.4 * S.ch) / S.ch  # chord fraction on the plain section
-    girth = C + 2 * T  # a coordinate along a chordwise line, for fastener rows on it
-    near = STR > 0
-    A_body = np.full(cv.n, 99.0)
-    A_body[near] = axis_distance_sdf(pos[near], -ax, lambda p: body_distance(cv, p))
-    cc = cowl_centre(bl)
-    A_cowl = np.minimum(axis_distance(pos, ax, lambda p: cowl_radius(bl, p), centre=cc),
-                        axis_distance(pos, -ax, lambda p: cowl_radius(bl, p), centre=cc))
-    out_cowl = (np.hypot(pos[:, 0] - cc[0], pos[:, 2] - cc[1]) > cowl_radius(bl, pos) - 0.03).astype(float)
-    plain = ST * (A_body > ROOT_JOINT + 0.02) * (A_cowl > COLLAR_FLANGE + 0.02) * out_cowl
-
-    # panel tones: each panel between the joints differs a little; the underside is a shade darker
-    cell = np.searchsorted(np.array((0.0, S.d_in, S.d_out) + STRUT_SPLICES), D) * 8 + np.searchsorted(np.array(STRUT_SPARS), U) * 2 + UP
-    cell = cell * 8 + np.clip(cv.cls - 30, 0, 7)
-    tone = ((cell * 2654435761) % 1000) / 1000.0 - 0.5
-    cv.albedo *= (1 + 0.045 * tone * STR - UNDERSIDE * lo * STR)[:, None]
-
-    # leading-edge strip in satin bare metal, from the body to the wing, round the fairings too; a bonded lap behind it
-    rgb, smooth, metal = SATIN
-    cv.paint(smoothstep(LE_STRIP + 0.005, LE_STRIP - 0.005, U) * STR, rgb=rgb, smooth=smooth, metal=metal)
-    cv.groove(np.abs(U - LE_STRIP) * S.ch, mask=STR * out_cowl)
-    # spars and the trailing-edge closure: spanwise primary lines with fastener rows
-    for u0 in STRUT_SPARS:
-        d = np.abs(U - u0) * S.ch
-        cv.groove(d, 0.02, mask=plain)
-        splice = np.min([np.abs(D - x) for x in STRUT_SPLICES], axis=0)
-        cv.fasteners(d, D, 0.03, FASTEN_PITCH, mask=plain * (d < 0.08) * (splice < SPLICE_STRAP))
-    # splices: a chordwise joint under a doubler strap, two fastener rows each side
-    for x in STRUT_SPLICES:
-        d = np.abs(D - x)
-        cv.paint(cv.coverage(d, SPLICE_STRAP) * plain, rgb=(0.36, 0.37, 0.385), height=0.0008)
-        cv.groove(np.abs(d - SPLICE_STRAP / 2), 0.008, -0.0012, 0.2, mask=plain)
-        cv.groove(d, 0.02, mask=plain)
-        for o in (0.03, 0.06):
-            cv.fasteners(d, girth, o, FASTEN_PITCH, mask=plain * (d < 0.08))
-    for x, u, wl, wc, s in STRUT_PANELS:
-        sdf = rrect_sdf(D, (U - u) * S.ch, x - wl / 2, x + wl / 2, -wc / 2, wc / 2, 0.05)
-        m = ST * (lo if s < 0 else up)
-        cv.groove(np.abs(sdf), mask=m)
-        cv.fasteners(np.abs(sdf), D + C, 0.026, mask=m * (np.abs(sdf) < 0.05))
-    placard(cv, D, (U - 0.4) * S.ch, (12.55, 0.0), (0.2, 0.11), ST * up)
+    ST = on(STRUT)
+    placard(cv, D, (U - 0.4) * S.ch, (12.2, 0.0), (0.2, 0.11), ST * up)
     # drain holes on the lower skin by the trailing edge
     for x in np.arange(9.0, 17.5, 2.4):
         r = np.hypot(D - x, (U - 0.9) * S.ch)
         cv.paint(cv.fill_coverage(r - 0.012) * ST * lo, rgb=DARK, height=-0.002)
-    # The cowl landing has sealant and fasteners; both fairings keep their outer joint on the strut.
-    for A, m, joint in ((A_body, (RB + ST) * out_cowl, ROOT_JOINT), (A_cowl, (CO + ST) * out_cowl, COLLAR_FLANGE)):
-        if joint == COLLAR_FLANGE:
-            cv.paint(cv.coverage(A, 0.03) * m, rgb=SEALANT, smooth=0.3)
-            cv.fasteners(np.abs(A - 0.05), girth, 0.0, FASTEN_PITCH, mask=m * (A < 0.1))
-        d = np.abs(A - joint)
-        cv.groove(d, 0.02, mask=m)
-        cv.fasteners(d, girth, 0.03, FASTEN_PITCH, mask=m * (d < 0.08))
+    # the cowl landing's sealant
+    cc = cowl_centre(bl)
+    A_cowl = np.minimum(axis_distance(pos, ax, lambda p: cowl_radius(bl, p), centre=cc),
+                        axis_distance(pos, -ax, lambda p: cowl_radius(bl, p), centre=cc))
+    out_cowl = np.hypot(pos[:, 0] - cc[0], pos[:, 2] - cc[1]) > cowl_radius(bl, pos) - 0.03
+    cv.paint(cv.coverage(A_cowl, 0.03) * (on(COLLAR) + ST) * out_cowl, rgb=SEALANT, smooth=0.3)
 
 
 def sponson_frame_table(bl):
@@ -1453,29 +1376,11 @@ def paint_sponson(cv, bl, pos, nrm, SPN):
         return np.abs(f0) / np.maximum(np.linalg.norm(fu[:, None] * G_st + fv[:, None] * G_arc, axis=1), 0.25)
     db = body_distance(cv, pos)  # off the body's skin
     pod = SPN * (db > 0.1)
-    s0, s1 = SPONSON_RINGS[0], SPONSON_RINGS[-1]
-    inside = (st > s0) * (st < s1)
 
-    # panel tones: a sheet between the rings and the laps
-    cell = np.searchsorted(np.array(SPONSON_RINGS), st) * 4 + np.searchsorted(np.array(SPONSON_LAPS), psi)
-    tone = ((cell * 2654435761) % 1000) / 1000.0 - 0.5
-    cv.albedo *= (1 + 0.04 * tone * SPN)[:, None]
-    # the fillet's edge on the body: a sealant line on the junction (the hull's texels take it too), a fastener row on
-    # the sponson beside it
+
+    # the fillet's edge on the body: a sealant line on the junction (the hull's texels take it too)
     dj = sponson_junction_distance(bl, pos)
     cv.paint(cv.coverage(dj, SEAL_WIDTH) * SPN, rgb=SEALANT, smooth=0.3)
-    cv.fasteners(np.abs(dj - 0.05), st + arc, 0.0, FASTEN_PITCH, mask=SPN * (dj < 0.1) * (db > 0.0))
-    # butt joints right round on the body's rings, the laps between the first and the last (check_seams holds them)
-    for x in SPONSON_RINGS:
-        d = skin_d(lambda u, v: u - x)
-        cv.groove(d, 0.016, mask=SPN)  # over the fillet too, to meet the body's ring at the junction
-        cv.fasteners(d, arc, 0.035, FASTEN_PITCH, mask=pod * (d < 0.08))
-    for p in SPONSON_LAPS:
-        cv.groove(skin_d(lambda u, v: v - to_arc(p)), mask=pod * inside)
-    for t0, t1, p0, p1 in SPONSON_PANELS:
-        d = skin_d(lambda u, v: rrect_sdf(u, v - to_arc((p0 + p1) / 2), t0, t1, -to_arc((p1 - p0) / 2), to_arc((p1 - p0) / 2), 0.05))
-        cv.groove(d, mask=pod)
-        cv.fasteners(d, st + arc, 0.026, mask=pod * (d < 0.05))
     for t, p0, wd, ht in SPONSON_PLACARDS:
         placard(cv, st, arc - to_arc(p0), (t, 0.0), (wd, ht), pod)
     # jacking point: a red ring round a dark socket, as the aft body's
@@ -1486,7 +1391,7 @@ def paint_sponson(cv, bl, pos, nrm, SPN):
     # ground point: a stud in a bare ring; drains: small dark holes along the keel
     gs, gp = GROUND_POINT
     r = np.hypot(st - gs, arc - to_arc(gp))
-    cv.paint(cv.fill_coverage(r - 0.035) * pod, rgb=SATIN[0], smooth=SATIN[1], metal=SATIN[2])
+    cv.paint(cv.fill_coverage(r - 0.035) * pod, **SATIN)
     cv.paint(cv.fill_coverage(r - 0.012) * pod, rgb=DARK, height=0.002)
     for ds, dp_ in DRAINS:
         cv.paint(cv.fill_coverage(np.hypot(st - ds, arc - to_arc(dp_)) - 0.012) * SPN, rgb=DARK, height=-0.002)
@@ -1518,7 +1423,7 @@ def paint_sponson(cv, bl, pos, nrm, SPN):
 
 
 def paint_door(cv, bl, pos, DR):
-    """The main gear door: a thin red edge line, a fastener row round its edge and on its ribs, the hinge line."""
+    """The main gear door: a thin red edge line and a placard."""
     np = cv.xp
     if not DR.any():
         return
@@ -1531,10 +1436,6 @@ def paint_door(cv, bl, pos, DR):
     h1 = float(h[(DR > 0) & (tab == 0)].max()) + tab  # the free edge, out over the tabs at the ends
     edge = np.minimum(np.minimum(st - s0, s1 - st), h1 - h)
     cv.paint(DR * cv.colour_line(np.abs(edge - 0.025), 0.022), rgb=RED)
-    cv.fasteners(np.abs(edge - 0.07), st + h, 0.0, mask=DR * (np.abs(edge - 0.07) < 0.03) * (h > 0.08))
-    for x in (s0 + cl, (s0 + s1) / 2, s1 - cl):
-        cv.fasteners(np.abs(st - x), h, 0.0, mask=DR * (np.abs(st - x) < 0.03) * (edge > 0.1))
-    cv.groove(np.abs(h - 0.05), mask=DR * (edge > 0.04))
     placard(cv, st, h, (24.0, 0.33), (0.18, 0.1), DR)
 
 
@@ -1569,21 +1470,3 @@ def axis_distance(pos, direction, radius, centre, iters=2):
         t = np.where(disc < 0, 99.0, t)
         hit = pos + np.outer(t, direction)
     return np.abs(t)
-
-
-def axis_distance_sdf(pos, direction, sdf, lo=-0.4, hi=2.6, iters=30):
-    """Metres from each point along direction to where sdf (metres outside a surface, of points) changes sign, by
-    bisection over [lo, hi]; points whose segment never crosses get a large distance."""
-    from .paint import np
-    d = np.asarray(direction)
-    f = lambda t: sdf(pos + t[:, None] * d)
-    a, b = np.full(len(pos), lo), np.full(len(pos), hi)
-    fa, fb = f(a), f(b)
-    ok = (fa > 0) != (fb > 0)
-    for _ in range(iters):
-        m = (a + b) / 2
-        fm = f(m)
-        same = (fm > 0) == (fa > 0)
-        a, fa = np.where(same, m, a), np.where(same, fm, fa)
-        b = np.where(same, b, m)
-    return np.where(ok, np.abs((a + b) / 2), 99.0)

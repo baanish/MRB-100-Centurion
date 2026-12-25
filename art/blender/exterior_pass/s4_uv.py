@@ -25,6 +25,7 @@ from pathlib import Path
 
 import bmesh
 import bpy
+import numpy as np
 from mathutils import Vector
 from mathutils.kdtree import KDTree
 
@@ -494,6 +495,9 @@ split_wing_islands()
 PIN_TOL = 0.001  # m
 PIN = os.environ.get("PASS_UV_PIN") or str(Path(__file__).resolve().parent / "baselines" / "uv_layout_pin.npz")
 PIN = None if PIN == "none" or not Path(PIN).exists() else PIN
+LINER_PATCH_PX, GUTTER_PX = 24, 6  # the primer block s6 paints, and the atlas gutter round it
+# the centres of the flat paint blocks (the liners' and the recesses', below) in the order they are given out
+FLAT_POINTS = np.load(PIN).get("flat_points", ()) if PIN else ()
 PINNED = {}  # part: {face index: [uv per corner]}, the gate's record
 FREE = {}  # part: [[face index, ...] per island the pin does not hold]
 KEPT_PLACE = set()  # (part, island): changed islands carried back to their pinned place
@@ -501,7 +505,6 @@ KEPT_FACES = {}  # part: [[face index, ...] per such island]
 
 
 def apply_pin(path):
-    import numpy as np
     z = np.load(path)
     parts, fpart, centre, ncorner = list(z["parts"]), z["face_part"], z["centre"], z["ncorner"]
     cxyz, cuv = z["corner_xyz"], z["corner_uv"]
@@ -646,7 +649,6 @@ def uv_area(f, uvl):
 def write_layout(path):
     """The packed faces as they leave the packer (the pin's format): per face its part, world centre, corner count, and
     each corner's world position and UV."""
-    import numpy as np
     parts, fpart, centre, ncorner, cxyz, cuv = [], [], [], [], [], []
     for o, _ in skin_objs:
         own = owners.get(o.name, ())
@@ -692,7 +694,6 @@ PLACED = []  # per island placed round the pin: part, faces, how, turned, scale;
 def mark_tri(m, a, b, c):
     """Marks on the square grid m over the atlas the cells a UV triangle overlaps: the cells in its box that no edge of
     the triangle separates from it (a cell's half width projected on the edge's normal)."""
-    import numpy as np
     n = m.shape[0]
     us, vs = (a[0], b[0], c[0]), (a[1], b[1], c[1])
     c0, c1 = max(0, int(min(us) * n)), min(n - 1, int(max(us) * n))
@@ -711,7 +712,6 @@ def mark_tri(m, a, b, c):
 def polys_cells(polys, n):
     """Every cell of an n grid the UV polygons (lists of (u, v)) overlap, as a boolean grid; each polygon as a fan,
     whose triangles together cover it."""
-    import numpy as np
     m = np.zeros((n, n), bool)
     for ps in polys:
         for k in range(1, len(ps) - 1):
@@ -736,7 +736,6 @@ def place_free(cells=2048):
     that, where its own triangles grown by the gutter are (it may sit in another island's concave side); failing that,
     the same 2% smaller at a time down to SHRINK_FLOOR. The same spot every run. An island that fits nowhere stops the
     build naming it: every other island keeps its pinned place either way."""
-    import numpy as np
     pad = int(math.ceil(MARGIN * cells)) + 1
     occ = np.zeros((cells, cells), bool)
 
@@ -746,6 +745,9 @@ def place_free(cells=2048):
     for o, _ in skin_objs:
         if PINNED.get(o.name):
             occ |= polys_cells(face_polys(o, PINNED[o.name]), cells)
+    half = (LINER_PATCH_PX + 2 * GUTTER_PX) / ATLAS / 2
+    for u, v in FLAT_POINTS:
+        occ[int((v - half) * cells):int((v + half) * cells) + 1, int((u - half) * cells):int((u + half) * cells) + 1] = True
     # a changed island carried back to its place holds it unless its new shape runs onto taken cells: then it is
     # placed afresh with the new ones
     moved_on = defaultdict(list)
@@ -968,7 +970,6 @@ if twin_mismatch:
 
 # ---- the liners (s3: the wing-type parts' inward copies, 12 mm in) take a point of the atlas no island covers, far
 # from every island: black in the albedo and the liveries, never opened by the damage map ----
-LINER_PATCH_PX, GUTTER_PX = 24, 6  # the primer block s6 paints, and the atlas gutter round it
 
 
 def empty_uv(n=1024, taken=()):
@@ -976,7 +977,6 @@ def empty_uv(n=1024, taken=()):
     UV bounding box marked on an n grid (conservative: a long thin triangle marks all it might cross; counting island
     corners alone put the primer inside a centre-body skin triangle), then the free block farthest
     from any mark. taken: centres of blocks already given out, kept clear. Only flat-painted faces use a block."""
-    import numpy as np
     used = np.zeros((n, n), bool)
     half = (LINER_PATCH_PX + 2 * GUTTER_PX) / 4096 / 2
     for cu, cv_ in taken:
@@ -1012,21 +1012,23 @@ def empty_uv(n=1024, taken=()):
     return ((j + k / 2) / n, (i + k / 2) / n)
 
 
-DARK_UV = empty_uv()
+flat_points = iter([tuple(map(float, q)) for q in FLAT_POINTS])
+DARK_UV = next(flat_points, None) or empty_uv()
 # The recesses' point, a second empty block, painted dark in stage 6: the control surfaces' trim (their split halves'
 # inner faces, closing faces and fittings) and the spoiler wells. On the liners' primer they read as a pale flat slab
 # in the sun, as bright as the skin, and a pale strip along a shut split (build 47).
-RECESS_UV = empty_uv(taken=[DARK_UV])
+RECESS_UV = next(flat_points, None) or empty_uv(taken=[DARK_UV])
 # The shaded recesses' point, a third block, painted near the skin's own tone in stage 6: a recess face that faces down
 # or sideways at rest (a spoiler's underside and its ribs, an upper split half's inner face) shows only in shade when the
 # split opens, lit by ambient light alone, and on the dark recess tone it read RGB 8 to 20 on screen, a black void with
 # the spoiler's sunlit rib sides drawn over it as a grid (builds 47 to 49). Faces up (a lower half's inner face, a
 # well's floor) catch the sun and keep the dark point.
-RECESS_SHADE_UV = empty_uv(taken=[DARK_UV, RECESS_UV])
+RECESS_SHADE_UV = next(flat_points, None) or empty_uv(taken=[DARK_UV, RECESS_UV])
 # The spoilers' ribs' point, a fourth block: a spoiler's sideways recess faces, its underside's stiffener ribs. Their
 # sides catch the sun when the split opens while the panels between them stay in the gap's shade, and on the panels'
 # tone they drew 1 px light lines at seven times the panels' brightness (build 50): a wireframe on black
-RECESS_RIB_UV = empty_uv(taken=[DARK_UV, RECESS_UV, RECESS_SHADE_UV])
+RECESS_RIB_UV = next(flat_points, None) or empty_uv(taken=[DARK_UV, RECESS_UV, RECESS_SHADE_UV])
+np.savez_compressed(P.PASS / "uv_layout.npz", **np.load(P.PASS / "uv_layout.npz"), flat_points=[DARK_UV, RECESS_UV, RECESS_SHADE_UV, RECESS_RIB_UV])
 RECESS_SUN_Z = 0.5  # a recess face whose world normal's z at rest reaches this takes the sunlit point
 
 
@@ -1140,7 +1142,6 @@ for o, slots in skin_objs:
 #     patch of the stock sheet nearest the swatch's colour;
 #   - the interior structure (aircraft_structure) and the damage lining (Centurion_airframe), and the honeycomb cores:
 #     each face box-mapped onto a patch of the stock sheet (a detailed grey panel; the dark lining; the hex band).
-import numpy as np  # noqa: E402
 
 import detail_centurion as DC  # noqa: E402
 

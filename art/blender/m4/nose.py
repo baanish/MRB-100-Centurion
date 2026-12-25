@@ -20,17 +20,16 @@ wing), as the blockout's fus_point. Shapes listed for the +X side are mirrored t
 import math
 
 import bmesh
-import numpy as np
 
 from mathutils import Matrix, Vector
 
 import flightdeck_layout as fl
 
 from . import airframe as af
-from . import body_structure, nose_bay, nose_exits, render
+from . import body_structure, nose_bay, nose_exits, panel_lines, render
 from . import surface as sf
 from .surface import DOOR, FITTING, FRAME, HULL, RADOME, N, KEEL, CHINE_K
-from .paint import INTERIOR, check_seams
+from .paint import INTERIOR
 
 GROUP = "nose"
 PARTS = ("radar_F_fairing", "nose", "fuselage_F", "geardoor_FL_visible", "geardoor_FR_visible",
@@ -564,35 +563,15 @@ def gear_door_floor(s, x):
 
 # ---------- paint layout ----------
 # Panel and marking data in (station, angle) like the geometry above; angles become girth with coords.arc_at.
-# Skin seams from the structure, as the F-240's panels.py lays them, in few large sheets as the stock Darkreach's: a
-# butt joint right round on the body's section joints behind the flight deck (7) and at the wing box (17, which
-# fuselage_aft.py draws too, on its side of the part joint) and one midway, with a rivet row either side, and lap
-# joints along the upper and chine longerons (LAPS) between them. Every seam ends on another seam or a physical edge
-# and every access panel sits inside one sheet: paint.check_seams holds both whenever the module loads. No rivet rows
-# on the frames between: at 60 px/m a 14 mm head is under a texel and a row of them reads as stitching.
-RADOME_JOINT = 3.625  # the dielectric radome's edge: a heavier line with fastener rows either side
-BUTT_JOINTS = (7.0, 12.0, 17.0)
-LAPS = ((48.0, BUTT_JOINTS[0], BUTT_JOINTS[-1]), (112.5, BUTT_JOINTS[0], BUTT_JOINTS[-1]))  # angle, stations
-BANDS = ((0.0, 48.0), (48.0, 112.5), (112.5, 180.0))  # the bands between the laps, for the panels' tones
+# The seams, hatches and flare plates are panel_lines.py's; here are the markings, the fittings and the doors.
 # Crew entry door, left side, clear of the glazing surround and ahead of the forward bay. Its lower skin rows
 # keep unique islands so the hatch and rescue marking can extend below the chine without appearing on the right.
 CREW_DOOR = fl.CREW_DOOR  # stations, level bottom and top heights below the glazing surround
-PANELS = (  # station from, to, angle from, to, corner radius, sides (+1, -1 or 0 for both): each inside one sheet
-    (3.9, 4.9, 118.0, 150.0, 0.06, 0),  # avionics bay doors
-    (9.9, 10.9, 56.0, 76.0, 0.05, 0),
-    (13.5, 14.5, 56.0, 76.0, 0.05, 0),
-    (14.7, 15.7, 118.0, 136.0, 0.04, 0),
-    (15.9, 16.5, 96.0, 108.0, 0.03, -1),  # external power
-)
 DOOR_HANDLE = (6.78, 2.85)  # station, height on the free edge of the crew door
 RESCUE_ARROW = (6.78, 2.45)
 STATIC_PORTS = ((9.15, 101.0), (9.4, 101.0))
 NACA_INLET = (9.0, 9.7, 128.0)
 LOUVRES = (5.42, 5.80, 128.0, 6)  # ahead of the crew door
-# Flare dispensers, one plate a side below the cheeks (CenturionAuthor.FlarePlates; the other pair is fuselage_aft.py's
-# FLARES): station from, to, angle from, to. On fuselage_F's core, under the upper half's seam at 112.5 deg, between
-# the NACA inlet (to 9.7) and the lap at 11.0, the avionics door above (to 118 deg) and the bay door's hinge (141) below.
-FLARES = ((9.95, 10.85, 121.0, 135.0),)
 WALKWAY = (9.7, 12.6, 0.55)  # stations, girth from the centreline
 NO_STEP = (9.2, 0.85)  # station, girth from the centreline
 MODEL_STENCIL = (5.3, 88.0)
@@ -603,39 +582,6 @@ STENCIL = (0.80, 0.80, 0.78)
 WALK = (0.58, 0.59, 0.59)
 RESCUE = (0.78, 0.62, 0.16)
 RED = (0.55, 0.10, 0.08)
-
-
-def seam_layout():
-    """The seams on the left side as (name, station from, to, angle from, to): rings at one station, laps at one angle.
-    The butt joints over the forward bay stop at its doors' hinge line."""
-    rings = [("radome joint", RADOME_JOINT, RADOME_JOINT, 0.0, 180.0)]
-    for b in BUTT_JOINTS:
-        rings.append((f"butt joint {b}", b, b, 0.0, BAY_DOOR[2] if BAY_DOOR[0] <= b <= BAY_DOOR[1] else 180.0))
-    return rings + [(f"lap {a}", s0, s1, a, a) for a, s0, s1 in LAPS]
-
-
-NOSE_OUTLINES = ([(f"panel {p[:4]}", *p[:4]) for p in PANELS] + [("flare plate", *f) for f in FLARES]
-                 + [("NACA inlet", NACA_INLET[0], NACA_INLET[1], NACA_INLET[2] - 4.0, NACA_INLET[2] + 4.0),
-                    ("receptacle slipway", *RECEPTACLE_S, 0.0, sf.ring_deg(RECEPTACLE_K[1])),
-                    ("louvres", LOUVRES[0], LOUVRES[1], LOUVRES[2] - 4.0, LOUVRES[2] + 4.0)])
-NOSE_EDGES = [("forward bay", BAY_DOOR[0], BAY_DOOR[1], BAY_DOOR[2], 180.0)]
-check_seams(seam_layout(), NOSE_OUTLINES, NOSE_EDGES)
-
-
-def formation_footprint(bl):
-    """The formation light strip's box on the left side (name, station from, to, angle from, to), as
-    fwd_fuselage_details lays it, for check_seams' fittings."""
-    length, width = FORMATION_SIZE
-    a1 = FORMATION_A0 - math.degrees(length / bl.fus_profile(sum(FORMATION_S) / 2)[0])
-    return [("formation strip", min(FORMATION_S) - width / 2, max(FORMATION_S) + width / 2, a1, FORMATION_A0)]
-
-
-def square_outlines():
-    """The panels and fittings drawn through Canvas.square, for paint.check_square."""
-    return ([(f"panel {p[:4]}", *p[:4]) for p in PANELS] + [("flare plate", *f) for f in FLARES]
-            + [("NACA inlet", NACA_INLET[0], NACA_INLET[1], NACA_INLET[2] - 4.0, NACA_INLET[2] + 4.0),
-               ("PITOT HOT", PITOT[0] - 0.15, PITOT[0] + 0.25, 83.0, 85.0),
-               ("EXT PWR", EXT_PWR_STENCIL[0] - 0.12, EXT_PWR_STENCIL[0] + 0.12, 91.0, 93.0)])
 
 
 def lettering(c):
@@ -655,37 +601,18 @@ def lettering(c):
 def paint(cv, text_mask):
     """The group's paint over a Canvas (m4/paint.py)."""
     np = cv.xp
-    from .paint import PAINT, SMOOTH, check_square, poly_sdf, rrect_sdf, seg_dist, smoothstep
+    from .paint import PAINT, SMOOTH, poly_sdf, rrect_sdf, seg_dist, smoothstep
     c = cv.coords
-    check_square(c, square_outlines())
-    check_seams(seam_layout(), NOSE_OUTLINES, NOSE_EDGES, fittings=formation_footprint(c.bl))
     cv.paint(cv.on(DOOR_SKIN, GEAR_DOOR_SKIN).astype(float), rgb=PAINT[DOOR], smooth=SMOOTH[DOOR])
-    s, arc, deg = cv.s, cv.arc, cv.deg
+    s, arc = cv.s, cv.arc
     H, R = cv.on(HULL).astype(float), cv.on(RADOME).astype(float)
-    HR = np.clip(H + R, 0, 1)
-    ua, ad = np.abs(arc), np.abs(deg)
-    # the crew door and the escape hatches are openings: frame rows stop at their edges
+    ua = np.abs(arc)
     crew_sdf = rrect_sdf(s, cv.pos[:, 2], *CREW_DOOR, fl.DOOR_CORNER)
     hatch_sdf = rrect_sdf(s, np.abs(cv.pos[:, 0]), *fl.HATCH_S, *fl.HATCH_X, fl.HATCH_CORNER)
-    joints = (1 - cv.fill_coverage(crew_sdf - 0.05) * (cv.pos[:, 0] > 0)) * (1 - cv.fill_coverage(hatch_sdf - 0.05))
+    panel_lines.body(panel_lines.Skin(cv), cv.on(HULL, RADOME))
 
-    # radome: plain, as the stock Darkreach's (no diverter strips: at 60 px/m their buttons alias into stitched seams),
-    # its one line the joint at RADOME_JOINT
+    # radome: plain, as the stock Darkreach's (no diverter strips: at 60 px/m their buttons alias into stitched seams)
     cv.paint(smoothstep(0.42, 0.36, s) * R, smooth=0.6)
-    for side in (1, -1):
-        latch_arc = side * float(c.arc_at(3.54, 130.0))
-        latch = rrect_sdf(s, arc, 3.46, 3.61, latch_arc - 0.055, latch_arc + 0.055, 0.012)
-        cv.paint(cv.fill_coverage(latch) * R, rgb=(0.37, 0.38, 0.39), smooth=0.55, metal=0.15, height=0.001)
-        cv.groove(np.abs(latch), 0.01, mask=R)
-
-    # skin panels differ a little in tone, Darkreach-like: a panel is a cell between the butt joints and the laps. Both
-    # sides take the left's tone: the lower right shows the left's texels but beside the crew door, whose own tone there
-    # read as a patch on no panel line.
-    bay = np.searchsorted(np.array((RADOME_JOINT,) + BUTT_JOINTS), s)
-    band = np.digitize(ad, [b for _, b in BANDS[:-1]]) * (s > LAPS[0][1])
-    cell = (bay * 4 + band) * 2 + 1
-    tone = ((cell * 2654435761) % 1000) / 1000.0 - 0.5
-    cv.albedo *= (1 + 0.05 * tone * HR)[:, None]
 
     # window mask and anti-glare panel
     for side in (1, -1):
@@ -697,22 +624,6 @@ def paint(cv, text_mask):
         sdfs.append(poly_sdf(s, arc, tip))
         m = np.min(sdfs, axis=0)
         cv.paint(cv.fill_coverage(m - 0.16) * H, rgb=DARK, smooth=0.2)
-
-    # seams (check_seams holds their ends)
-    d = np.abs(s - RADOME_JOINT)
-    cv.groove(d, 0.02, mask=HR * joints)
-    cv.fasteners(d, ua, 0.035, mask=HR * joints)
-    for b in BUTT_JOINTS:
-        cv.groove(np.abs(s - b), 0.016, mask=H * joints)
-        cv.fasteners(np.abs(s - b), ua, 0.035, mask=H * joints)
-    for a, s0, s1 in LAPS:
-        cv.groove(np.abs(ua - np.abs(c.arc_at(s, a))), mask=H * joints * (s >= s0) * (s <= s1))
-
-    # access panels: one fastener row on the panel, inside its outline (a row either side of the line read as stitching)
-    for s0, s1, a0, a1, r, sides in PANELS:
-        sdf = cv.box(s0, s1, a0, a1, r, sides)
-        cv.groove(np.abs(sdf), mask=H)
-        cv.fasteners(np.abs(sdf + 0.03), s + arc, 0.0, mask=H * (np.abs(sdf) < 0.06))
 
     s0, s1, z0, z1 = CREW_DOOR
     left = H * (cv.pos[:, 0] > 0)
@@ -744,7 +655,7 @@ def paint(cv, text_mask):
     s0, s1, a = NACA_INLET
     from .fuselage_aft import flare_plates, naca
     naca(cv, s0, s1, H, [(cv.square((s0 + s1) / 2, a)[1], 0.0)])
-    flare_plates(cv, FLARES, H)
+    flare_plates(cv, panel_lines.FLARES[:1], H)
     s0, s1, a, n = LOUVRES
     z = cv.surf.point((s0 + s1) / 2, a).z  # the slots stand at one height, beside the level avionics door
     for side in (1, -1):
@@ -817,15 +728,7 @@ def paint_bay_doors(cv):
     g0, g1 = np.abs(c.arc_at(s, a0)), np.abs(c.arc_at(s, a1))
     edge_s, edge_g = np.minimum(s - s0, s1 - s), np.minimum(ua - g0, g1 - ua)
     inset = np.minimum(edge_s, edge_g)
-    along = np.where(edge_s < edge_g, ua, s)
     cv.paint(cv.coverage(np.abs(inset - 0.006), 0.012) * D, rgb=DARK, smooth=0.3)
-    cv.groove(np.abs(inset - 0.12), 0.012, mask=D)
-    cv.fasteners(np.abs(inset - 0.085), along, 0.0, 0.08, mask=D)
-    cv.fasteners(np.abs(ua - g0 - 0.05), s, 0.0, 0.06, 0.009, mask=D * (edge_s > 0.05))
-    cv.groove(np.abs(ua - g0 - 0.17), 0.012, mask=D * (edge_s > 0.12))
-    for st_ in BAY_FRAMES[::2]:
-        cv.groove(np.abs(s - st_), 0.012, mask=D * (inset > 0.12))
-        cv.fasteners(np.abs(s - st_), ua, 0.0, 0.08, mask=D * (inset > 0.12))
 
 
 def gear_door_open(bl, s, x, side):
@@ -854,12 +757,7 @@ def paint_gear_doors(cv, text_mask):
         rotation = np.array(Matrix.Rotation(side * math.pi / 2, 3, (end - hinge).normalized()))
         pos = (cv.pos[mask] - np.array(hinge)) @ rotation.T + np.array(hinge)
         door = Canvas({"pos": pos, "nrm": cv.nrm[mask], "cls": np.full(int(mask.sum()), DOOR)}, cv.coords, cv.px)
-        s, x = door.s, np.abs(pos[:, 0])
-        edge_s = np.minimum(s - s0, s1 - s)
-        edge_x = np.minimum(WELL_X - 0.003 - x, x - 0.012)
-        rim = np.minimum(edge_s, edge_x)
-        door.fasteners(np.abs(rim - 0.06), np.where(edge_s < edge_x, x, s), 0.0, 0.08)
-        door.groove(np.abs(x - (WELL_X - 0.045)), 0.012, mask=(edge_s > 0.06))
+        x = np.abs(pos[:, 0])
         door.arc = side * (WELL_X - x)
         door.decal(text_mask("KEEP CLEAR"), (5.4, side * (WELL_X - 0.36)), 48 / 0.12, (side, 0), rgb=STENCIL)
         cv.albedo[mask] = door.albedo

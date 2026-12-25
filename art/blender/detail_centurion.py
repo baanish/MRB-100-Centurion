@@ -754,7 +754,7 @@ def texture_atlas(bl, built, atlas, density, extension, out, stem):
         texels[group.GROUP] = int(sel.sum())
         if not sel.any():
             continue
-        flat = {key: buf[key][sel] for key in ("pos", "nrm", "cls", "ao", "curv")}
+        flat = {key: buf[key][sel] for key in ("pos", "nrm", "cls", "ao", "curv", "island")}
         flat["yx"] = xp.stack(xp.nonzero(sel), axis=1)  # atlas row and column, in the order sel picks texels
         for skip in ((), ("lines",), ("lines", "marks")) if layered else ((),):
             decals = len(paint.DECALS)
@@ -796,15 +796,16 @@ def texture_atlas(bl, built, atlas, density, extension, out, stem):
         flat = {key: buf[key][valid] for key in ("pos", "nrm", "cls", "group", "moving")}
         repainted = albedo.copy()
         groups = [g.GROUP for g, _, _ in built]
-        for key, rgb in livery.paint_liveries(coords, flat, albedo[valid], ms[valid, 0], groups, 1.0 / density).items():
+        marked = albedo_clean[valid], mark_alpha[valid]
+        for key, rgb in livery.paint_liveries(coords, flat, albedo[valid], ms[valid, 0], groups, 1.0 / density, albedo_nolines[valid], *marked).items():
             repainted[valid] = rgb
             texture.save_image(bleed(repainted, valid, xp), tex / f"{stem}_livery_{key}.png", srgb=True)
         # the kit's sources: each livery from the paint without lines, and without lines or markings, and the markings'
         # coverage (livery_layers.py splits the shipped livery with them)
         src = tex / "livery_layer_sources"
         src.mkdir(exist_ok=True)
-        for name, variant in (("nolines", albedo_nolines), ("clean", albedo_clean)):
-            for key, rgb in livery.paint_liveries(coords, flat, variant[valid], ms[valid, 0], groups, 1.0 / density).items():
+        for name, variant, inks in (("nolines", albedo_nolines, marked), ("clean", albedo_clean, ())):
+            for key, rgb in livery.paint_liveries(coords, flat, variant[valid], ms[valid, 0], groups, 1.0 / density, variant[valid], *inks).items():
                 repainted[valid] = rgb
                 texture.save_image(bleed(repainted, valid, xp), src / f"{key}_{name}.png", srgb=True)
         texture.save_image(bleed(xp.repeat(mark_alpha[..., None], 3, axis=2), valid, xp), src / "marks_alpha.png")
