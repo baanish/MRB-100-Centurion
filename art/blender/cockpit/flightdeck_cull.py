@@ -96,8 +96,56 @@ bm.from_mesh(deck.data)
 bm.faces.ensure_lookup_table()
 n_tris = sum(len(bm.faces[i].verts) - 2 for i in gone)
 bmesh.ops.delete(bm, geom=[bm.faces[i] for i in gone], context="FACES")
+
+
+def finish_windscreen():
+    """Trim the old coaming and the nose left beyond the screen cut. Land the centre post on the bezel
+    along the pilot's sightlines, so the frame keeps its outline at the design eye. Taper the backing
+    to the centre stack and meet the screen's foot with the skirt at the pilot's outboard corner.
+    Lap the inner skin under the bevel at the foot of the post. Keep its original shading: fitting it
+    to the bezel turns the inner faces towards the sun."""
+    discard = []
+    for f in bm.faces:
+        p = mw @ f.calc_center_median()
+        material = deck.material_slots[f.material_index].name
+        if material == "Centurion_cockpit_panel" and p.y < -17 and p.z > 4.8:
+            discard.append(f)
+        elif p.z < 4.8 and any((mw @ v.co).y < -17.8 for v in f.verts):
+            discard.append(f)
+        elif material == "Matte_black" and abs(p.x) < 0.06 and p.y < -17.7 and p.z > 4.84:
+            discard.append(f)
+    bmesh.ops.delete(bm, geom=discard, context="FACES")
+    inv = mw.inverted()
+    bm.faces.index_update()
+    post_normals = {}
+    for v in bm.verts:
+        p = mw @ v.co
+        if abs(p.x) < 0.06 and p.y < -17.7 and p.z > 4.84:
+            d = p - EYE_P
+            t = 1.30 / max(1.30, -d.y - 10 * d.z)
+            if t < 1:
+                for f in v.link_faces:
+                    post_normals[f.index] = f.normal.copy()
+                    f.smooth = True
+            fitted = EYE_P.lerp(p, 0.99 * t + 0.01)
+            if 0.037 < p.x < 0.039 and -18.34 < p.y < -18.05:
+                fitted.x += 0.001
+            v.co = inv @ fitted
+        if abs(p.y + 17.1) < 0.0001 and 4.65 < p.z <= 4.701 and abs(p.x) <= 1.001:
+            v.co = inv @ Vector((0.175 + 0.275 * p.x, -16.9, 4.74))
+        if 0.84 < p.x < 0.94 and 4.797 < p.z < 4.8 and abs((p.xy - Vector((0, -12.275))).length - 4.505) < 0.0001:
+            v.co = inv @ Vector((p.x, p.y + 0.0051, 4.8))
+    return post_normals
+
+
+post_normals = finish_windscreen()
 bm.to_mesh(deck.data)
 bm.free()
+normals = [(0, 0, 0)] * len(deck.data.loops)
+for index, normal in post_normals.items():
+    for loop in deck.data.polygons[index].loop_indices:
+        normals[loop] = normal
+deck.data.normals_split_custom_set(normals)
 for o in stock:
     bpy.data.objects.remove(o)
 bpy.ops.wm.save_mainfile(filepath=argv[0])

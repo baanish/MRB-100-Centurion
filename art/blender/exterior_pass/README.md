@@ -92,7 +92,8 @@ Blender's exact-shape UV packer is the exception: it lays the same islands out d
 hash seed or thread count. Stage 4 therefore pins every unchanged island to `baselines/uv_layout_pin.npz` and packs
 only new or changed islands, at the pinned islands' density, round them: into the first gap that takes the island's
 box, else its own outline, else the same 2% smaller at a time down to 85% of that density. One island that fits nowhere
-stops the build with its part, face, area and size; it never costs the other islands their places. Each run writes the
+stops the build with its part, face, area and size; it never costs the other islands their places. The pin also holds the
+centres of the flat paint blocks the liners and recesses use. Each run writes the
 layout it packed to `.cache/art/exterior_pass/uv_layout.npz`; after an accepted geometry change, copy that file over the
 pin and commit it. `PASS_UV_PIN=none` packs freely, for a fresh layout: it moves every groove, so the livery kit's
 templates need remaking after it.

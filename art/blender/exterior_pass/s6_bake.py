@@ -74,20 +74,10 @@ def _bake_buffers_kept(proxy, size, *a, **k):
 
 _texture.bake_buffers = _bake_buffers_kept
 
-def paint_liveries_pass(coords, flat, albedo, metal, groups, px):
+def paint_liveries_pass(coords, flat, albedo, metal, groups, px, unlined, clean=None, marks=None):
     """livery.paint_liveries without its insignia: the paint is livery.py's."""
-    np = paint.np
-    pos, nrm, cls = flat["pos"], flat["nrm"], flat["cls"]
-    w, lum = livery.paint_weight(albedo, metal, cls)
-    for name, classes in livery.BARE.items():
-        if name in groups:
-            w = w * ~((flat["group"] == groups.index(name) + 1) & np.isin(cls, classes))
-    ratio = lum / livery.L0
-    out = {}
-    for key, (_, faction, tones, style) in livery.LIVERIES.items():
-        target = livery.camo_tone(tones, pos) if len(tones) > 1 else np.ones((len(cls), 3)) * np.asarray(tones[0])
-        out[key] = np.clip(albedo + (target * ratio[:, None] - albedo) * w[:, None], 0.0, 1.0)
-    return out
+    return {key: paint.np.clip(rgb, 0.0, 1.0) for key, rgb in
+            livery.base_paint(flat, albedo, metal, groups, unlined, clean, marks).items()}
 
 
 livery.paint_liveries = paint_liveries_pass

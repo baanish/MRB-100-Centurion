@@ -266,7 +266,7 @@ $notes = @(
 if ($Caveat) { $notes += @($Caveat.Trim(), '') }
 $notes += @(
     "For Nuclear Option $game. Requires BepInEx 5 and Blueprinter 2.2.1 or later.", '',
-    'Every player in a lobby needs the same Centurion version and the same weapon packs as the host. This is a pre-release.', ''
+    'This is a pre-release.', ''
 )
 if ($changes) { $notes += @('## Changes', '', $changes.Trim(), '') }
 $notes += @(

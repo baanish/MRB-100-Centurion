@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.1 (pre-release), 2026-12-24
+
+Built for Nuclear Option 0.35.4.
+
+- The Centurion's skin has new panel lines in all four liveries. They are thin, follow the joints where the aircraft really comes apart, and run unbroken from one part to the next. The hatches that had no use are gone.
+- The rims of the engine inlets are bright bare metal in every livery, the wing's leading edge takes the livery's colour, and the engine nozzles are dark.
+- The rear flare dispensers sit 0.45 m further forward, clear of a body joint.
+- The cockpit has a weapon display at the top left, over the wing display. It shows the selected weapon, the rounds left, the flares left and the jammer's charge.
+- The wing display's top edge no longer shows a broken line, and the grey, torn patches on the wall behind both seats are panelled.
+- The windscreen's centre post and the cockpit's nose lining no longer block the view forward when you raise your seat or your head.
+- GPO-2P Augers and their explosions now appear for every player in a multiplayer game. Before, only the host saw them.
+
 ## 0.5.0 (pre-release), 2026-12-24
 
 Built for Nuclear Option 0.35.4.

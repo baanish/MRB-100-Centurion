@@ -147,7 +147,7 @@ If you have the Aryx Weaponry Pack, Meridian Works or the Baanish Armory install
 | Meridian Works | HSM-160M Hailstorm (20 kt), event content | 9 | 9 |
 | Meridian Works | PAB-125HD | 60 | 60 |
 
-`"EVENT: HSM-160M Hailstorm (20kt) x9"` appears only in missions that allow event content. Nuclear pack racks obey the mission's nuclear rules and airbase warhead stock just like stock nukes. Nemesis pairs, Kalibr pairs and the forward-only ARAD-120 shift weight forward, so expect a nose-heavy rotation on takeoff. In multiplayer, every player needs the same weapon packs as the host.
+`"EVENT: HSM-160M Hailstorm (20kt) x9"` appears only in missions that allow event content. Nuclear pack racks obey the mission's nuclear rules and airbase warhead stock just like stock nukes. Nemesis pairs, Kalibr pairs and the forward-only ARAD-120 shift weight forward, so expect a nose-heavy rotation on takeoff.
 
 ## Crew and ejection
 

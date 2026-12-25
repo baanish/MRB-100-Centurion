@@ -33,7 +33,7 @@ import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
-from . import render
+from . import panel_lines, render
 from . import surface as sf
 from .surface import FITTING
 
@@ -891,30 +891,10 @@ def shell_trees(bl, objs):
 # ---------- paint layout ----------
 # Nacelle positions are (a, theta) as the geometry's, theta positive outboard; a side of 0 paints both sides, +1
 # outboard only, -1 inboard only.
-JOINTS = ((0.60, 0.020, 2), (1.55, 0.016, 2), (3.60, 0.016, 1))  # a, groove width, fastener rows
+# The panel lines, hatches and shades are panel_lines.py's.
 HINGE_LINE, LATCH_LINE = 17.0, 180.0  # |theta| of the fan cowl and sleeve hinges beside the pylon, and the latch split
-SPLITS = ((HINGE_LINE, 1.55, FAN_NOZZLE_TE), (LATCH_LINE, 1.55, FAN_NOZZLE_TE))  # |theta|, a from, to
-PANELS = (  # a from, to, theta from, to, corner radius, side
-    (2.05, 2.55, 70.0, 88.0, 0.05, 1),  # oil service door
-    (1.95, 2.40, 68.0, 86.0, 0.05, -1),  # starter air valve access
-    (2.75, 3.25, 136.0, 154.0, 0.04, 1),  # pressure relief doors
-    (2.70, 3.05, 100.0, 112.0, 0.03, 1),
-    (4.05, 4.50, 32.0, 58.0, 0.05, 0),  # reverser actuator access
-    (5.15, 5.50, 150.0, 162.0, 0.04, 0),  # reverser lockout
-    (0.95, 1.30, 50.0, 66.0, 0.03, 1),  # inlet probe access
-    (1.10, 1.35, 158.0, 172.0, 0.03, 0),  # inlet drain door
-    (1.75, 2.00, 28.0, 40.0, 0.03, 0),
-    (4.70, 5.00, 118.0, 130.0, 0.03, -1),
-    (4.75, 5.35, 28.0, 48.0, 0.05, 0),  # sleeve: reverser control access, upper
-)
-# No panel on the boat-tail aft of 5.6: there the sleeve curves in fastest, a rectangle's ends follow the cross-section
-# and read as a rhombus seen from ahead, and its aft edge sat 5 cm from the sleeve's aft joint (build 45).
 HINGES = (1.85, 2.55, 3.25, 4.25, 5.05, 5.85)  # hinge fittings along the hinge lines
 LATCHES = (1.90, 2.40, 2.90, 3.35, 4.95, 5.50, 6.05)  # along the bottom split: 4 on the fan cowl, 3 on the sleeve
-# Ring joints on the reverser sleeve: the translating cowl's split from the fixed structure ahead of it (a moving joint,
-# no fasteners) and its aft joint (a, groove width, fastener rows). They run into the strut doublers' outlines: stopped
-# 5 cm short, the forward one ended in plain skin above the doubler (build 47).
-SLEEVE_JOINTS = ((4.55, 0.018, 0), (6.30, 0.016, 1))
 HOIST = ((1.40, 97.0), (3.80, 97.0))  # yellow hoist points, both sides
 FIRE_ACCESS = (2.25, 118.0, 0.06)  # a, theta, radius: outboard
 FAN_ARC = (0.95, 32.0, 164.0)  # the red fan-plane danger band: a, |theta| from, to
@@ -922,23 +902,14 @@ ARC_ARROWS = (55.0, 90.0, 125.0)
 GRILLES = ((1.16, 1.40, 148.0, 158.0, "louvre"), (2.95, 3.18, -98.0, -108.0, "mesh"))  # clear of the red fan-plane line
 PLACARDS = ((2.68, 79.0, 0.22, 0.07), (2.12, 170.0, 0.26, 0.07), (1.40, 104.0, 0.18, 0.05), (4.62, 46.0, 0.2, 0.06))
 LINER_SPLICES = (0.0, 60.0, 120.0, 180.0)
-# The strut's attachment doubler round each collar (the collar is the struts group's): the collar's footprint on the
-# cowl reaches 1.3 m ahead of the crossing, 1.6 m behind it and 0.33 m either side (the struts group's numbers); the
-# doubler frames it with a constant margin, its ends rounded.
-DOUBLER = (1.30, 1.60, 0.33, 0.12)  # fore, aft, half girth of the footprint, margin
-GEN_LINES = (1.55, 2.40)  # panel joints across the generator fairing
-PYLON_LINES = (1.75, 2.85, 4.10, 5.40, 6.55)  # a: frames down the pylon side
-PYLON_PANELS = ((2.00, 2.70, 0.08, 0.30, 0.04), (4.30, 5.20, 0.06, 0.30, 0.05), (5.60, 6.30, 0.06, 0.28, 0.04))
 # On the aft fairing's flat side (the pylon over the cowl is all fillet): a, height, radius of the fire bottle
 # discharge indicator; a, height, letter height of "ENG 1" and "ENG 2"
 PYLON_FIRE = (7.55, 0.16, 0.045)
 PYLON_TEXT = (7.05, 0.20, 0.075)
 
 PAINT_COWL = (0.38, 0.39, 0.405)  # paint.PAINT[HULL]
-# The satin bare metal every group uses for leading-edge strips, lips and bare fittings (the wing's leading edge), on
-# the lip only within LIP_BAND (m, in the wall's (r, a) plane) of the highlight.
-SATIN, SATIN_SMOOTH, SATIN_METAL = (0.46, 0.47, 0.48), 0.54, 0.2  # the wing's SATIN
-LIP_BAND = 0.15
+# The core cowl and the pylon's heat shield round the hot exhaust: panel_lines' "hot" grey, half dull metal
+HOT_SMOOTH, HOT_METAL = 0.38, 0.2
 # Dark warm grey, the tone of the fan case's duct swatch (detail_centurion MECH_SWATCHES "duct", sRGB 58, 60, 64) that it
 # runs into ahead of the blade tips. At sRGB 0.12 (linear 1.5%) the duct, in the nacelle's own shadow, read as a pure
 # black void from above, and the fan case's band between it and the blades as a grey ring round the fan (build 47).
@@ -964,18 +935,6 @@ class EngineCoords:
         dx = np.abs(pos[:, 0]) - self.x
         dz = pos[:, 2] - self.z
         return pos[:, 1] - self.y0, np.degrees(np.arctan2(dx, dz)), np.hypot(dx, dz)
-
-
-def collar_spots(bl):
-    """(a, theta) where the strut line crosses the outer cowl, in and out: the centres of the attachment doublers."""
-    root, hub, node = bl.s6_strut_line(1)
-    ax = (node - root).normalized()
-    num, side, x, front = bl.NACELLES[0]
-    out = []
-    for d in bl.s6_cowl_crossings(1, root, node):
-        q = root + ax * d
-        out.append((q.y - bl.st(front), math.degrees(math.atan2(q.x - x, q.z - bl.NACELLE_Z))))
-    return out
 
 
 def stamp(cv, img, U, V, px_per_m, mask, rgb):
@@ -1010,12 +969,11 @@ def paint(cv, text_mask):
     for m, rgb, smooth, metal in ((cowl, PAINT_COWL, 0.42, 0.03), (sleeve, PAINT_COWL, 0.42, 0.03),
                                   (gen, PAINT_COWL, 0.42, 0.03), (pyl, PAINT_COWL, 0.42, 0.03),
                                   (lip, PAINT_COWL, 0.42, 0.03), (liner, PAINT_LINER, 0.22, 0.03),
-                                  (core, SATIN, SATIN_SMOOTH, SATIN_METAL), (heat, SATIN, SATIN_SMOOTH, SATIN_METAL)):
+                                  (core, PAINT_COWL, HOT_SMOOTH, HOT_METAL), (heat, PAINT_COWL, HOT_SMOOTH, HOT_METAL)):
         cv.albedo[m], cv.smooth[m], cv.metal[m] = rgb, smooth, metal
     C = (cowl | sleeve).astype(float)
-    L, P, G = lip.astype(float), pyl.astype(float), gen.astype(float)
+    P, G = pyl.astype(float), gen.astype(float)
     R = np.interp(a, OUTER_A, OUTER_R)
-    arc = R * np.radians(th)
     ath = np.abs(th)
 
     def arc_to(t0, at=None):
@@ -1029,83 +987,7 @@ def paint(cv, text_mask):
         texel's own station, its sides sloped up toward the tail with the cowl)."""
         return cv.pos[:, 2] - bl.NACELLE_Z - float(np.interp(min(at, 6.8), OUTER_A, OUTER_R))
 
-    # The cowl is a serviceable metal shell; the final band is heat tinted ahead of the bright nozzle lip.
-    N = core.astype(float)
-    cv.paint(N * smoothstep(8.65, 8.96, a), rgb=(0.36, 0.30, 0.25), smooth=0.38)
-    for sg in (1, -1):
-        girth = r * np.radians(((th - sg * 90.0 + 180) % 360) - 180)
-        cv.groove(np.abs(girth), 0.016, mask=N)
-        for la in (7.90, 8.35, 8.70):
-            sdf = rrect_sdf(a, girth, la - 0.07, la + 0.07, -0.028, 0.028, 0.01)
-            cv.paint(cv.fill_coverage(sdf) * N, rgb=DARK, smooth=0.3, height=-0.002)
-        # No access panel outlines: the core cowl unwraps to a fan, where an outline's circumferential edges and rounded
-        # corners cross the texel grid aslant and read as drawn by hand from 3 m (builds 45 and 46)
-
-    H = heat.astype(float)
-    heat_h = cv.pos[:, 2] - bl.NACELLE_Z
-    for joint in (7.10, 7.80, 8.55, 9.20):
-        d = np.abs(a - joint)
-        cv.groove(d, 0.016, mask=H)
-        cv.fasteners(d, heat_h, 0.025, 0.08, mask=H * (d < 0.06))
-
-    # panel tones: each panel between the joints and splits differs a few percent, Darkreach-like
-    cell = np.searchsorted(np.array([0.60, 1.55, 3.60]), a) * 8 + np.searchsorted(np.array([HINGE_LINE, 90.0, 179.0]), ath)
-    cell = cell * 2 + (th > 0)
-    tone = ((cell * 2654435761) % 1000) / 1000.0 - 0.5
-    cv.albedo *= (1 + 0.05 * tone * (C + G))[:, None]
-    # the sleeve a shade darker and smoother than the fan cowl: a separate composite part
-    cv.albedo *= (1 - 0.035 * sleeve)[:, None]
-
-    # lip: one satin metal band round the highlight (every leading edge's metal), the rest of the lip painted
-    hr, ha = WALL[0][0], WALL[0][1]
-    cv.paint(L * cv.fill_coverage(np.hypot(r - hr, a - ha) - LIP_BAND), rgb=SATIN, smooth=SATIN_SMOOTH, metal=SATIN_METAL)
-
-    # joints and splits: fastener rows on these primary joints only
-    CL = np.clip(C + L, 0, 1)
-    for j, w, rows in JOINTS:
-        d = np.abs(a - j)
-        cv.groove(d, w, mask=CL)
-        if rows == 2:
-            cv.fasteners(d, arc, 0.04, mask=CL * (d < 0.08))
-        else:
-            cv.fasteners(np.abs(a - j - 0.035), arc, 0.0, mask=C * (d < 0.08))
-    for t, a0, a1 in SPLITS:  # the hinge lines beside the pylon and the latch line along the bottom, darker
-        m = C * smoothstep(a0 - 0.01, a0, a) * smoothstep(a1 + 0.01, a1, a)
-        d = np.abs(R * np.radians(ath - t))
-        cv.groove(d, 0.02, darken=0.55, mask=m)
-        cv.fasteners(d, a, 0.035, mask=m * (d < 0.08))
-
-    # the strut's attachment doublers framing each collar's footprint with a constant margin: a raised plate with a
-    # fastener row
-    fore, aft, girth, margin = DOUBLER
-    clear = np.ones(cv.n)
-    for ca, ct in collar_spots(bl):
-        hw = girth + margin
-        v = arc_to(ct)
-        sdf = rrect_sdf(a, v, ca - fore - margin, ca + aft + margin, -hw, hw, hw)
-        m = C * (np.sign(th) == np.sign(ct))
-        cv.paint(cv.fill_coverage(sdf) * m, height=0.0015)
-        cv.groove(np.abs(sdf), 0.014, mask=m)
-        cv.fasteners(np.abs(sdf + 0.035), a + v, 0.02, 0.07, mask=m * (np.abs(sdf + 0.035) < 0.05))
-        clear *= 1 - cv.fill_coverage(sdf) * m
-
-    S = sleeve.astype(float) * clear
-    for j, w, rows in SLEEVE_JOINTS:
-        d = np.abs(a - j)
-        cv.groove(d, w, darken=0.35 if rows else 0.55, mask=S)
-        if rows:
-            cv.fasteners(np.abs(a - j - 0.035), arc, 0.0, mask=S * (d < 0.08))
-
-    # access panels
-    for a0, a1, t0, t1, rad, side in PANELS:
-        for sg in ((1, -1) if side == 0 else (side,)):
-            am = (a0 + a1) / 2
-            Rm = float(np.interp(am, OUTER_A, OUTER_R))
-            v0, v1 = sorted((Rm * math.radians(sg * t0), Rm * math.radians(sg * t1)))
-            vm = Rm * np.radians(th)  # girth at the panel's own station: its sides on meridians
-            sdf = rrect_sdf(a, vm, a0, a1, v0, v1, rad)
-            cv.groove(np.abs(sdf), mask=C)
-            cv.fasteners(np.abs(sdf), a + vm, 0.028, mask=C * (np.abs(sdf) < 0.06))
+    panel_lines.engine(panel_lines.Skin(cv), cowl | sleeve | lip, core | heat, pyl)
 
     # hinge fittings along the hinge lines, latches along the bottom split with red trigger tabs
     for sg in (1, -1):
@@ -1182,27 +1064,11 @@ def paint(cv, text_mask):
     perf = (np.abs(((a * 40.0) % 1.0) - 0.5) < 0.18) & (np.abs(((r * np.radians(th) * 40.0) % 1.0) - 0.5) < 0.18)
     cv.paint(LN * perf * 0.5, rgb=(0.07, 0.06, 0.055))
 
-    # generator fairing: two joints across it, a sealant line where it lands on the cowl and a fastener row above it
+    # generator fairing: a sealant line where it lands on the cowl
     rise = r - cowl_chord_radius(R, th)
-    for ga in GEN_LINES:
-        cv.groove(np.abs(a - ga), 0.016, mask=G)
-        cv.fasteners(np.abs(a - ga), r * np.radians(th), 0.03, mask=G * (np.abs(a - ga) < 0.06))
     cv.paint(cv.coverage(rise, 2 * SEAL_RISE) * G, rgb=SEALANT, smooth=0.3)
-    d = np.abs(rise - 0.035)
-    cv.fasteners(d, a, 0.0, 0.08, mask=G * (rise < 0.06))
 
-    # pylon: frames, access panels, the fire indicator, soot behind the nozzle, its stencils
-    crown = bl.NACELLE_Z + np.interp(np.minimum(a, 6.8), OUTER_A, OUTER_R)
-    h = cv.pos[:, 2] - crown
-    for la in PYLON_LINES:
-        d = np.abs(a - la)
-        cv.groove(d, mask=P)
-        cv.fasteners(d, h, 0.03, mask=P * (d < 0.06))
-    for a0, a1, h0, h1, rad in PYLON_PANELS:
-        hp = height_at((a0 + a1) / 2)
-        sdf = rrect_sdf(a, hp, a0, a1, h0, h1, rad)
-        cv.groove(np.abs(sdf), mask=P)
-        cv.fasteners(np.abs(sdf), a + hp, 0.028, mask=P * (np.abs(sdf) < 0.06))
+    # pylon: the fire indicator, soot behind the nozzle, its stencils
     fa, fh, fr = PYLON_FIRE
     d = np.hypot(a - fa, height_at(fa) - fh)
     cv.paint(cv.colour_line(np.abs(d - fr), 0.016) * P, rgb=RED)

@@ -39,7 +39,7 @@ from mathutils.kdtree import KDTree
 
 from . import airfoil as af
 from . import fuselage_aft as aft_body
-from . import render
+from . import panel_lines, render
 from . import surface as sf
 from .tail_join import join_fillet_nose, land_panel_root
 
@@ -99,7 +99,6 @@ RUDDER_N, NOSE_M = 6, 11  # ruddervator: points a face from the hinge to the tra
 RUDDER_BEVEL = (0.006, 0.012)  # inset and width of the soft bevel round the ruddervator's inboard end
 RUDDER_OUTER_BEVEL = (0.02, 0.045)  # the outer end, by the tip: a deeper bevel closes it as a tapered cap
 HINGE_BRACKETS = (0.06, 0.5, 0.94)  # hinge fittings on the upper face, fractions of each surface's span
-BRACKET_LEN = 0.5  # flush hinge doublers ahead of the cove lip
 # The outer surface runs into the rounded tip: rings at these fractions u of its closing run (TIP_U's) carry its curving
 # trailing edge, and the cove's
 ROUND_U = (0.14, 0.52)
@@ -875,38 +874,15 @@ def check(bl, objs):
 
 
 # ---------- paint layout ----------
-# The fixed panel's skin follows its structure (docs/concepts/details/detail_tail_laser.png): long spanwise skins
-# between a leading-edge joint, the front spar, a stringer lap and the rear spar, each strip spliced at its own
-# stations so no chordwise joint runs the full chord; fastener rows only on the spars, the leading-edge joint, the
-# splices and the hinge fittings, and a single rivet row (no joint) on each rib. Positions are (d, chord fraction).
-LE_JOINT, FRONT_SPAR, REAR_SPAR = 0.075, 0.16, 0.52
-LAPS = ((0.34, 1), (0.30, -1))  # stringer lap joints between the spars: chord fraction, face (+1 upper, -1 lower)
-# Chordwise splices per strip: (chord fraction from, to, face (0 both), stations)
-SPLICES = ((LE_JOINT, FRONT_SPAR, 0, (2.3, 3.9, 5.5, 7.0)),
-           (FRONT_SPAR, REAR_SPAR, 1, (3.0, SEAM_D, 6.1)),
-           (FRONT_SPAR, REAR_SPAR, -1, (2.7, SEAM_D, 6.3)),
-           (REAR_SPAR, 1.01, 0, (3.4, 5.8)))
-RIB_PITCH, RIB_FROM = 0.6, 0.6  # rib rivet rows on the fixed panel, metres along the span, from this d out
-# (the ruddervator has none: below a texel at 61 px/m its rows read as speckle in Cycles)
-# The dielectric tip cap starts this far outboard of the cut-out's outer wall (tip_joint): on the rounded tip's ring at
-# u 0.82 (TIP_U), clear of the cut-out's end and OUTER_RAMP, which beside a joint read as one lid edge from the side
+# The panel lines, rivet rows and shades are panel_lines.py's. Positions are (d, chord fraction).
+# The dielectric tip cap starts this far outboard of the cut-out's outer wall: on the rounded tip's ring at u 0.82 (TIP_U)
 TIP_CAP_GAP = 0.26
-DIELECTRIC = (5.9, 0.3, 0.7, 0.4, 0.1, 1)  # a flush antenna window on the upper face near the tip
-# Access panels only where there is something to reach, each inside one rib bay of the lower torque box (d, chord
-# fraction, width along d, width along the chord, corner radius, face): the inboard actuator's attachment (bay 2.7 to
-# 4.2) and the outer hinge fitting with the outboard actuator (bay 6.3 to 6.6)
-ACCESS = ((3.65, 0.45, 0.35, 0.24, 0.05, -1), (6.45, 0.44, 0.22, 0.22, 0.05, -1))
-# Each surface's actuator access panels, d of each: by each actuator's horn, one on the short inboard surface
-RUDDER_ACCESS = {"1": (2.55,), "2": (4.9, 6.6)}
-LAP_CONTRAST = 0.5  # lap joints' groove darkening and depth, as a fraction of the full-span joints'
 # The tail code on both upper faces, the side the game's chase camera sees: (text, d, chord fraction, font size in
 # metres). It reads from behind, glyphs upright toward the nose, so the right panel keeps its own islands.
 TAIL_CODE = (("MR", 4.6, 0.265, 0.71), ("1043", 5.44, 0.43, 0.27))
 PAINT_RGB = (0.38, 0.39, 0.405)  # paint.PAINT[HULL]
-WINDOW_RGB = (0.33, 0.335, 0.34)  # the dielectric antenna window
 BRACKET_RGB = (0.35, 0.36, 0.37)
 DARK = (0.10, 0.105, 0.11)
-LE_METAL = ((0.46, 0.47, 0.48), 0.54, 0.2)  # the shared satin metal (wing.SATIN): rgb, smoothness, metal
 MARKING = (0.17, 0.175, 0.185)  # fuselage_aft's low-visibility serial grey
 RED = (0.55, 0.10, 0.08)
 
@@ -918,31 +894,10 @@ def coords(bl):
                             axis=span_dir(bl, 1))
 
 
-def polyline_dist(pos, pts):
-    """Distance from points to a 3D polyline, and the arc length along it of the nearest point."""
-    from .paint import np
-    pts = np.asarray(pts)
-    a, b = pts[:-1], pts[1:]
-    ab = b - a
-    L = np.linalg.norm(ab, axis=1)
-    cum = np.concatenate([[0.0], np.cumsum(L)])
-    best = np.full(len(pos), np.inf)
-    along = np.zeros(len(pos))
-    for i in range(len(a)):
-        t = np.clip(((pos - a[i]) @ ab[i]) / max(L[i] ** 2, 1e-12), 0, 1)
-        dist = np.linalg.norm(pos - (a[i] + t[:, None] * ab[i]), axis=1)
-        m = dist < best
-        best[m] = dist[m]
-        along[m] = cum[i] + t[m] * L[i]
-    return best, along
-
-
-
-
 def paint(cv, text_mask):
     """The group's paint over a Canvas (m4/paint.py)."""
     np = cv.xp
-    from .paint import poly_sdf, rrect_sdf, smoothstep
+    from .paint import poly_sdf, smoothstep
     bl = cv.surf.bl
     cls = cv.cls
     pos, nrm = cv.pos.copy(), cv.nrm.copy()
@@ -960,11 +915,8 @@ def paint(cv, text_mask):
     d0, d1 = ruddervator_span(bl)
     sec = section(bl, 1)
     dd = np.linspace(d0, d1, 24)
-    th_ = np.interp(X, dd, [hinge_t(bl, d) for d in dd])  # the hinge line's chord fraction, which grows in the rounding
     t_se = np.interp(X, dd, [skin_end_t(bl, sec, d) for d in dd])
     S_se = t_se * C  # the fixed skin's end at the cove lip, metres from the leading edge
-    spans = [surface_span(bl, n) for n in SURFACES]
-    brackets = [a + (b - a) * f for a, b in spans for f in HINGE_BRACKETS]
     tip_joint = cutout_span(bl)[1] + TIP_CAP_GAP  # the dielectric tip cap over the rounded tip starts here
 
     for c in SKIN_CLASSES:
@@ -974,30 +926,6 @@ def paint(cv, text_mask):
 
     def side_mask(s):
         return up if s > 0 else lo if s < 0 else 1.0
-
-    def spanwise(mask, u0, s, rows, x0, x1):
-        """A joint along the span at chord fraction u0: rows 2 a fastener row either side, 1 a single row, 0 none (a
-        lap joint, at LAP_CONTRAST)."""
-        d = np.abs(U - u0) * C
-        m = mask * side_mask(s) * (X >= x0) * (X <= x1)
-        k = 1.0 if rows else LAP_CONTRAST
-        cv.groove(d, depth=-0.0035 * k, darken=0.35 * k, mask=m)
-        if rows:
-            cv.fasteners(d, X, 0.03 if rows == 2 else 0.0, mask=m * (d < 0.08))
-
-    def splice(mask, x0, rows=True):
-        d = np.abs(X - x0)
-        cv.groove(d, mask=mask)
-        if rows:
-            cv.fasteners(d, S, 0.025, mask=mask * (d < 0.06))
-
-    def panel(mask, x, s0, s1, wx, r, s):
-        """An access panel, x the centre along d, s0 to s1 metres from the leading edge."""
-        sdf = rrect_sdf(X, S, x - wx / 2, x + wx / 2, s0, s1, r)
-        m = mask * side_mask(s)
-        cv.groove(np.abs(sdf), mask=m)
-        cv.fasteners(np.abs(sdf), X + S, 0.028, mask=m * (np.abs(sdf) < 0.06))
-        return sdf
 
     def stamp(body, x, s, size, mask, rgb):
         """Text in (d, chord metres) on the upper faces: it reads from behind with its glyphs upright toward the
@@ -1021,115 +949,26 @@ def paint(cv, text_mask):
                        + img[y0 + 1, x0] * (1 - tx) * ty + img[y0 + 1, x0 + 1] * tx * ty)
         cv.paint(cov * mask, rgb=rgb)
 
-    # the hinge doublers (drawn below) are plates over the skin: no joint runs across one, and each is one tone. The
-    # joints stop clear of the outline's outer fastener row (0.03 m out), so their heads do not crowd it.
-    doubler = np.min([rrect_sdf(X, S, x - 0.16, x + 0.16, S_se - BRACKET_LEN - 0.1, S_se - 0.012, 0.03)
-                      for x in brackets], axis=0)
-    clear_of_doublers = 1.0 - (doubler < 0.06) * up
-    # panel tones: each skin between joints differs a little
-    strip = np.searchsorted(np.array((LE_JOINT, FRONT_SPAR, 0.32, REAR_SPAR)), U)
-    bay = np.zeros(cv.n, int)
-    for u0, u1, s, xs in SPLICES:
-        m = (U >= u0) & (U < u1) & ((UP if s > 0 else ~UP) if s else True)
-        bay[m] = np.searchsorted(np.array(xs), X[m])
-    # the panel's root and tip faces are the same skins as the rest of it: the tone changes only on joints
-    kind = np.where(PANELS > 0, PANEL, cls)
-    cell = ((strip * 16 + bay) * 2 + UP) * 16 + np.clip(kind - 59, 0, 15)
-    tone = ((cell * 2654435761) % 1000) / 1000.0 - 0.5
-    tone[(PANELS > 0) & (X > tip_joint)] = 0.0  # the tip cap in the panel's mean tone, so it reads as one with it
-    tone[(PANELS > 0) & UP & (doubler < 0)] = 0.0
-    cv.albedo *= (1 + 0.045 * tone * on(*SKIN_CLASSES))[:, None]
+    panel_lines.tail(panel_lines.Skin(cv), np.isin(cls, (PANEL, ROOT, TIP, FILLET)), cls == RUDDER)
 
     # ---- fixed panel ----
-    rgb, smooth, metal = LE_METAL
-    cv.paint(PANELS * smoothstep(LE_JOINT, LE_JOINT - 0.01, U) * smoothstep(tip_joint, tip_joint - 0.1, X),
-             rgb=rgb, smooth=smooth, metal=metal)
-    span_end = tip_joint
-    spanwise(PANELS, LE_JOINT, 0, 1, ROOT_D, span_end)
-    spanwise(PANELS, FRONT_SPAR, 0, 2, ROOT_D, span_end)
-    spanwise(PANELS * clear_of_doublers, REAR_SPAR, 0, 2, ROOT_D, span_end)
-    for u0, s in LAPS:
-        spanwise(PANELS, u0, s, 0, ROOT_D, span_end)
-    for u0, u1, s, xs in SPLICES:
-        m = PANELS * clear_of_doublers * side_mask(s) * (U >= u0) * (U <= u1)
-        for x in xs:
-            splice(m, x)
-    splice_x = [x for *_, xs in SPLICES for x in xs]
-    for x in np.arange(RIB_FROM, tip_joint - 0.25, RIB_PITCH):
-        if min(abs(x - sx) for sx in splice_x) > 0.2:
-            d = np.abs(X - x)
-            cv.fasteners(d, S, 0.0, mask=PANELS * (U > LE_JOINT + 0.012) * (U < REAR_SPAR - 0.012) * (d < 0.03))
     chord = lambda x: float(sec(x)[1])
-    for x, u, wx, ws, r, s in ACCESS:
-        panel(PANELS, x, u * chord(x) - ws / 2, u * chord(x) + ws / 2, wx, r, s)
-    x, u, wx, ws, r, s = DIELECTRIC
-    sdf = panel(PANELS, x, u * chord(x) - ws / 2, u * chord(x) + ws / 2, wx, r, s)
-    cv.paint(cv.fill_coverage(sdf + 0.03) * PANELS * up, rgb=WINDOW_RGB, smooth=0.5)
-    # a thin red keep-clear line ahead of the hinge, broken at the flush fittings
+    # a thin red keep-clear line ahead of the hinge
     near_cut = PANELS * (X > d0 - 0.02) * (X < d1 + 0.02)
-    clear_of_fittings = np.min([np.abs(X - x) for x in brackets], axis=0) > 0.22
-    cv.paint(cv.colour_line(np.abs(S - (S_se - 0.09)), 0.022) * near_cut * clear_of_fittings, rgb=RED)
+    cv.paint(cv.colour_line(np.abs(S - (S_se - 0.09)), 0.022) * near_cut, rgb=RED)
     # crush hazard symbols by the ruddervator's inboard end: thin red triangles
     for s in (1, -1):
         sx, su = d0 + 0.35, hinge_t(bl, d0) * chord(d0) - 0.45
         tri = [(sx - 0.1, su - 0.08), (sx + 0.1, su - 0.08), (sx, su + 0.1)]
         cv.paint(cv.colour_line(np.abs(poly_sdf(X, S, tri)), 0.018) * PANELS * side_mask(s), rgb=RED)
-    # hinge fittings: a fastened doubler under each, the fitting itself a shade darker
-    for x in brackets:
-        sdf = rrect_sdf(X, S, x - 0.16, x + 0.16, S_se - BRACKET_LEN - 0.1, S_se - 0.012, 0.03)
-        cv.groove(np.abs(sdf), mask=PANELS * up)
-        cv.fasteners(np.abs(sdf), X + S, 0.03, mask=PANELS * up * (np.abs(sdf) < 0.06))
     cv.paint(BR, rgb=BRACKET_RGB, smooth=0.4)
-    # the trailing edge root strip and the tip cap's trailing edge: a darker wedge
-    cv.paint(PANELS * smoothstep(0.965, 0.975, U), rgb=(0.30, 0.305, 0.31))
-    # tip cap: painted as the panel (a darker cap read as a separate part at game distance), on a lap-contrast joint
-    # fastened aft of the satin strip (a full-depth joint wrapped the leading edge as a dark curve)
-    dj = np.abs(X - tip_joint)
-    cv.groove(dj, 0.02, depth=-0.0035 * LAP_CONTRAST, darken=0.35 * LAP_CONTRAST, mask=PANELS)
-    cv.fasteners(dj, S, 0.03, mask=PANELS * (dj < 0.06) * (U > LE_JOINT))
     # the tail code
     for body, x, u, size in TAIL_CODE:
         stamp(body, x, u * chord(x), size, PANELS * up * (X < tip_joint), MARKING)
 
-    # ---- root fillet: a fastened panel joint and a painted, feathered body landing ----
-    if EDGES:
-        fm = FL > 0
-        d_pan, a_pan = polyline_dist(pos[fm], EDGES["fillet_panel"])
-        full = lambda v: _scatter(fm, v, cv.n)
-        dp, ap = full(d_pan), full(a_pan)
-        joint = FL * (U > LE_JOINT)
-        cv.groove(dp, 0.018, mask=joint * (dp < 0.03))
-        cv.fasteners(np.abs(dp - 0.04), ap, 0.0, mask=joint * (dp < 0.07))
-        rgb, smooth, metal = LE_METAL
-        cv.paint(FL * smoothstep(LE_JOINT, LE_JOINT - 0.01, U) * smoothstep(0.16, 0.1, dp),
-                 rgb=rgb, smooth=smooth, metal=metal)
-        leading_join = Vector(EDGES['fillet_panel'][len(FILLET_T_UP) - 1])
-        leading_d = (leading_join - root_le(bl, 1)).dot(span_dir(bl, 1))
-        root_finish = (PANELS + FL) * smoothstep(LE_JOINT, LE_JOINT - 0.01, U)
-        root_finish *= smoothstep(leading_d + 0.2, leading_d + 0.04, X)
-        cv.paint(root_finish, rgb=PAINT_RGB, smooth=0.42, metal=0.0)
-
-    # ---- moving surfaces: long spanwise skins, a splice mid-span on each, end ribs, the hinge-fitting rows ----
-    spanwise(RD, th_ + 0.035, 0, 1, d0, d1)
-    spanwise(RD, 0.80, 0, 0, d0, d1)
-    for n in SURFACES:
-        a, b = mesh_span(bl, n)
-        for x in ((a + b) / 2, a + 0.07, b - 0.12 if n == SURFACES[-1] else b - 0.07):
-            splice(RD * (U > th_) * (X > a - 0.01) * (X < b + 0.01), x)
-    # No plate at the hinge fittings on the moving surface: aft of the fixed panel's doubler, at another width, it read as
-    # one box drawn across the joint, doubled and offset, and split once the surface turned.
-    cv.paint(RD * smoothstep(0.965, 0.975, U), rgb=(0.30, 0.305, 0.31))
-    for x in (x for n in SURFACES for x in RUDDER_ACCESS[n]):  # on the lower face
-        panel(RD, x, 0.72 * chord(x) - 0.12, 0.72 * chord(x) + 0.12, 0.3, 0.04, -1)
+    # ---- moving surfaces ----
     cv.paint(RE, rgb=(0.34, 0.345, 0.355), smooth=0.38)
     c0, c1 = cutout_span(bl)
     ends = 1 - smoothstep(c0, c0 + 0.14, X) * smoothstep(c1, c1 - 0.14, X)
     cv.paint(CV * (1 - ends), rgb=DARK, smooth=0.2)
     cv.paint(CV * ends, rgb=(0.34, 0.345, 0.355), smooth=0.38)
-
-
-def _scatter(mask, values, n):
-    from .paint import np
-    out = np.zeros(n)
-    out[mask] = values
-    return out

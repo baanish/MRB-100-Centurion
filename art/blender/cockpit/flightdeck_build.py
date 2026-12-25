@@ -1119,7 +1119,8 @@ class Rec(bo.Builder):
 
 PAGE_RECTS = {"radar": ((2.8, 146.1, 585.7, 488.5), False), "pfd": ((289.8, 2.6, 521.4, 143.8), True),
               "gauges": ((16.1, 2.3, 264.5, 143.4), True), "engines": ((595.7, 257.0, 810.6, 509.4), False),
-              "stores": ((811.8, 191.8, 1012.2, 504.9), False), "wing": ((595.7, 1.6, 803.4, 253.9), False)}
+              "stores": ((811.8, 191.8, 1012.2, 504.9), False), "wing": ((595.7, 1.6, 803.4, 253.9), False),
+              "weapon": ((803.9, 39.8, 1016.1, 154.2), False)}
 
 
 def screens(displays, mat, coll):
@@ -1262,6 +1263,51 @@ def main_panel(ctx):
     glare_hoods(ctx, hoods, cheek_hoods)
     close_module_joins(ctx)
     return displays
+
+
+def weapon_display(ctx, displays):
+    """The weapon display's module, over the pilot's wing display: its face stands on that module's top edge and leans up
+    to the height of the flight display's, under the screen's frame. Built after panel_backing, so the panel behind it
+    stays whole; its top and sides reach back to that."""
+    bl, br = (Vector(v) for v in (MODULE_QUADS[1][3], MODULE_QUADS[1][2]))  # bo.PILOT's second module, the wing display's
+    eye = Vector((bo.EYE[1].x, bo.EYE[1].y, 0))
+
+    def over(p):
+        d = Vector((p.x, p.y, 0)) - eye
+        return eye + d.normalized() * bo.R_TOP + Vector((0, 0, bo.Z_TOP))
+    tl, tr = over(bl), over(br)
+    tl += (tr - tl).normalized() * 0.006  # clear of the side pane from a raised seat too
+    q = [bl, br, tr, tl]
+    fr = face_frame(q, bo.EYE[1])
+    loc = [fr.inverted() @ p for p in q]
+    (px0, py0, px1, py1), _ = PAGE_RECTS["weapon"]
+    w = min(loc[1].x, loc[2].x) - max(loc[0].x, loc[3].x) - 2 * 0.016  # a 12 mm bezel and 4 mm of plate each side
+    h = w * (py1 - py0) / (px1 - px0)
+    foot = (min(loc[2].y, loc[3].y) - h - 0.012 - 0.026) / 2 + 0.026  # the bezel, its name band under the page, centred
+    quad = tuple(fr @ Vector(c) for c in ((-w / 2, foot, 0), (w / 2, foot, 0), (w / 2, foot + h, 0), (-w / 2, foot + h, 0)))
+    displays.append(("weapon_pilot", "weapon", quad, (px1 - px0,)))
+    verts, polys = [], []
+    for pts, _, _ in ctx["acc"].faces:
+        polys.append(range(len(verts), len(verts) + len(pts)))
+        verts += pts
+    built = BVHTree.FromPolygons(verts, [tuple(p) for p in polys])
+    module(ctx, q, None, displays[-1:])
+    front = [fr @ Vector((p.x, p.y, 0.0055)) for p in loc]
+    depths = []
+    for i, j, want in ((0, 3, Vector((1, 0, 0))), (3, 2, Vector((0, 0, 1))), (2, 1, Vector((-1, 0, 0)))):
+        for k in range(6):
+            a, b = front[i].lerp(front[j], k / 6), front[i].lerp(front[j], (k + 1) / 6)
+            back = []
+            for p in (b, a):
+                hit = built.ray_cast(p, Vector((0, -1, 0)), 0.15)
+                assert hit[0] is not None, "nothing behind the weapon display's module at %s" % p
+                depths.append(hit[3])
+                back.append(hit[0] + Vector((0, FLUSH_GAP, 0)))
+            side = [a, b, *back]
+            if (side[1] - side[0]).cross(side[3] - side[0]).dot(want) < 0:
+                side = [side[1], side[0], side[3], side[2]]
+            banded(ctx, side, "dark", 900)
+    print("WEAPON DISPLAY page %.1f x %.1f mm, its module %.1f to %.1f mm off the panel" % (1000 * w, 1000 * h, 1000 * min(depths), 1000 * max(depths)))
 
 
 def glare_hoods(ctx, hoods, cheek_hoods):
@@ -1802,10 +1848,11 @@ def module(ctx, q, n, displays):
                    max(max(p.x for p in loc) - min(p.x for p in loc), hf) * 1.05, side_seat))
     sp.plate(fm, t, plate_poly, 0.0, 0.007, 0.0016, "field", offset=0.37)
     PANELS.append(("module", fr @ Vector((0, hf / 2, 0.007))))
+    weapon = any(page == "weapon" for _, page, _ in mine)  # it stands on the wing display's module: no side frames, foot or strip
     # side frames, proud, fastened
     rail = 0.020
     lx = sorted(loc, key=lambda p: p.x)
-    for side in (0, 1):
+    for side in () if weapon else (0, 1):
         b0, t0_ = (loc[0], loc[3]) if loc[0].x < loc[1].x else (loc[1], loc[2])
         if side:
             b0, t0_ = (loc[1], loc[2]) if loc[0].x < loc[1].x else (loc[0], loc[3])
@@ -1825,7 +1872,7 @@ def module(ctx, q, n, displays):
     # a module standing over a console closes its foot down to the console top: left open, its side rails' ends stood
     # over the console's front panels as loose dark slivers
     a_, b_ = (fr @ Vector((p.x, p.y, 0.010)) for p in loc[:2])
-    if min(abs(a_.x), abs(b_.x)) > 0.86 and min(a_.z, b_.z) > 4.36:
+    if min(abs(a_.x), abs(b_.x)) > 0.86 and min(a_.z, b_.z) > 4.36 and not weapon:
         wm = FM(ctx["acc"], Matrix.Identity(4))
         a0, b0_ = (fr @ Vector((p.x, p.y, 0.0)) for p in loc[:2])
         down = [Vector((v.x, v.y, 4.356)) for v in (a_, b_, b0_, a0)]
@@ -1931,7 +1978,7 @@ def module(ctx, q, n, displays):
         NAMED.append(("display:" + name, "knl", "BEZEL", fr @ Vector((dx1 - 0.02, oy0 + bb * 0.47, zf)), fr))  # a small knob, so its scale stays on the bezel
         # the switch strip under the bezel (the centre stack's carries the caution lenses instead)
         sy1 = oy0 - 0.006
-        if page in ("engines", "gauges"):
+        if page in ("engines", "gauges", "weapon"):
             continue
         if sy1 > 0.04:
             l0 = min(p.x for p in loc) + rail + 0.004
@@ -2602,6 +2649,25 @@ def aft_bulkhead(ctx, shell):
                 if s < 0:
                     q = [q[1], q[0], q[3], q[2]]
                 banded(ctx, q, "struct", 900, run0=min(xa, xb) + 2.0)
+            # outboard of what held the bay in, on to the hull: the lower bay from the side consoles' tops, which hide the
+            # rest, to the old wall's lip at 4.894, the upper one up to where the hull frame stands at the wall. In the
+            # bay's own bands and on its own run of the strip, so the joints stand upright beside the slanting hull
+            foot, head = (4.33, 4.8935) if z0 < 4.33 else (z0, 5.045)
+            t = ctx["t"]
+            px = 900 / (t.strips["struct"][3] - t.strips["struct"][1])
+            n_ = math.ceil((z1 - z0) * px / 0.92)
+            wide = lambda z: xo + 0.04 + reach(s * (xo + 0.04), z, (s, 0, 0)) - 0.004
+            for k in range(n_):
+                mid = z0 + (z1 - z0) * (k + 0.5) / n_
+                za, zb = max(foot, mid - (z1 - z0) / n_ / 2), min(head, mid + (z1 - z0) / n_ / 2)
+                if za >= zb:
+                    continue
+                print("AFT BULKHEAD outboard %+d z %.3f to %.3f out to x %.3f and %.3f" % (s, za, zb, wide(za), wide(zb)))
+                assert xo + 0.05 < min(wide(za), wide(zb)) and max(wide(za), wide(zb)) < 2.2, "the aft wall's covering misses the hull"
+                q = [(s * xo, za), (s * wide(za), za), (s * wide(zb), zb), (s * xo, zb)]
+                if s < 0:
+                    q = [q[1], q[0], q[3], q[2]]
+                ctx["acc"].faces.append(([Vector((x, y0, z)) for x, z in q], [t.strip("struct", x + 2.0, 0.5 + (z - mid) * px, 900) for x, z in q], 0))
     for s in (1, -1):
         for xm in AFT_FRAMES:
             x = s * xm
@@ -3020,6 +3086,10 @@ def main():
             bpy.data.objects.remove(o)
     displays = main_panel(ctx)
     panel_backing(ctx)
+    weapon_display(ctx, displays)
+    # numbered and packed after every other card, so the words that were on the lettering sheet before it keep their
+    # places there: another mod's repainted copy of the sheet stays right
+    late_card = CARDS.pop()
     for strip_args in CAUTION:
         caution_strip(ctx, *strip_args)
     up = overhead(ctx)
@@ -3045,6 +3115,8 @@ def main():
     # the centre console runs on under the centre stack to the panel's backing (station 5.375), floor to 4.36: open,
     # the underside of the panel stood in plain view from the commander's lower eye
     box(ctx, (-0.24, bo.st(5.91), 3.75), (0.24, bo.st(5.375), 4.36), top="dark", side="dark")
+    late_card["id"] = "c%04d" % len(CARDS)
+    CARDS.append(late_card)
     print("GROUPS", sorted({g[0] for g in GROUPS}))
     if args.spec:
         json.dump({"cards": [{"id": c["id"], "w": c["w"], "h": c["h"], "paint": c["paint"], "items": c["items"],
@@ -3052,7 +3124,7 @@ def main():
                               "frame": [list(r) for r in c["frame"]],  # for legend sizes from the seat
                               "at": [round(v, 3) for v in c["frame"] @ Vector((c["x0"] + c["w"] / 2, c["y0"] + c["h"] / 2, c["z"]))]}
                              for c in CARDS],
-                   "fallback_words": sorted(FALLBACK), "key_words": sorted(KEY_WORDS)}, open(args.spec, "w"))
+                   "late_cards": [late_card["id"]], "fallback_words": sorted(FALLBACK), "key_words": sorted(KEY_WORDS)}, open(args.spec, "w"))
         print("SPEC", len(CARDS), "cards,", sum(len(c["items"]) for c in CARDS), "items,", len(FALLBACK), "fallback words")
         return
     missing = [c["id"] for c in CARDS if c["id"] not in t.cards]

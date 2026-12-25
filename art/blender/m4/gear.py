@@ -113,7 +113,7 @@ POLAR = {"tread": "arc", "sidewall": "radius", "brake": "arc", "hub": "radius", 
 # Swatches: sRGB albedo, metal, smoothness. Gear legs in a light grey over the airframe's mid grey; every bare fitting
 # (piston, pins, lines) the wing's one satin metal (rule 2: no chrome); hubs a painted mid grey, which the hub zone
 # shares, so at game distance they stay under the legs' value; actuators dark.
-SATIN_SWATCH = (struts.SATIN[0], struts.SATIN[2], struts.SATIN[1])
+SATIN_SWATCH = (struts.SATIN["rgb"], struts.SATIN["metal"], struts.SATIN["smooth"])
 SWATCH = {"paint": ((0.56, 0.57, 0.58), 0.05, 0.46), "piston": SATIN_SWATCH,
           "dark": ((0.17, 0.175, 0.18), 0.30, 0.38), "steel": SATIN_SWATCH, "hydro": SATIN_SWATCH,
           "lamp": ((0.82, 0.82, 0.80), 0.05, 0.60), "alloy": ((0.47, 0.47, 0.48), 0.05, 0.50)}
@@ -648,7 +648,7 @@ def trim_sheet():
     discs = 0.5 + 0.5 * np.cos(2 * math.pi * t * 7)
     tint = np.stack([0.32 - 0.04 * t, 0.28 - 0.06 * t, 0.25 - 0.02 * t], axis=-1)
     alb[rs, cs] = (tint * (0.8 + 0.2 * discs[:, None]))[:, None, :]
-    metal[rs, cs], smooth[rs, cs] = struts.SATIN[2], 0.32
+    metal[rs, cs], smooth[rs, cs] = struts.SATIN["metal"], 0.32
     height[rs, cs] = (0.0025 * discs)[:, None]
     du[rs, cs], dv[rs, cs] = S / (2 * math.pi * 0.28), n / 0.086
     # hub: painted mid grey with a satin cap and lip, the nut, bolt circle, tie bolts near the rim
@@ -1032,22 +1032,8 @@ def paint(cv, text_mask):
     cl, cx = struts.LEG_DOOR_CHAMFER
     free = [(s0, x0 + cx), (s0 + cl, x0), (s1 - cl, x0), (s1, x0 + cx)]
     edge = -poly_sdf(s, x, free + outer)
-    # the sponson's skin carried across the closed door: its band tones and the laps on the pod's own (station, psi)
-    ss, rows = struts.sponson_frame_table(bl)
-    px, pz, a, b = (np.interp(s, ss, rows[:, i]) for i in range(4))
-    psi = np.degrees(np.arctan2((x - px) / a, (pz - q[:, 2]) / b))
-    r_eff = np.sqrt((a * a + b * b) / 2)
-    cell = np.searchsorted(np.array(struts.SPONSON_RINGS), s) * 4 + np.searchsorted(np.array(struts.SPONSON_LAPS), psi)
-    for p in struts.SPONSON_LAPS:
-        cv.groove(np.abs(np.radians(psi - p) * r_eff), mask=D * (edge > 0.02))
-    for si in struts.SPONSON_RINGS:
-        cv.groove(np.abs(s - si), 0.016, mask=D)
-    cv.albedo *= (1 + 0.04 * (((cell * 2654435761) % 1000) / 1000.0 - 0.5) * D)[:, None]
-    # the door's own: a red keep-clear line on its free edge only (the lowest, with the gear down), a fastener row round
-    # the edge and on the ribs, a ruled placard (the right door's islands are this one's: no text)
+    # a red keep-clear line on its free edge only (the lowest, with the gear down) and a ruled placard (the right door's
+    # islands are this one's: no text)
     d_free = np.min([seg_dist(s, x, p, p1)[0] for p, p1 in zip(free, free[1:])], axis=0)
     cv.paint(D * (edge > 0) * cv.colour_line(np.abs(d_free - 0.025), struts.RED_LINE), rgb=RED)
-    cv.fasteners(np.abs(edge - 0.07), s + x, 0.0, mask=D * (np.abs(edge - 0.07) < 0.03))
-    for si in leg_door_ribs():
-        cv.fasteners(np.abs(s - si), x, 0.0, mask=D * (np.abs(s - si) < 0.03) * (edge > 0.1))
     struts.placard(cv, s, x, (s0 + 0.6, x0 + 0.42), (0.18, 0.1), D)

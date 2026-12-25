@@ -22,16 +22,16 @@ import bpy
 import numpy as np
 from mathutils import Vector
 
-from m4 import fuselage_aft, paint, texture
+from m4 import paint, panel_lines, texture
 
 BUDGET_TRIS = 4000  # docs/M4-ART-PLAN.md, group 8
 # hardpoint_dorsal's station, the well's middle, where the beam's y is 0: awacs_mount.py stops when the airframe's
 # differs, since the beam's joints are laid at the crown's stations from it.
 HARDPOINT_STATION = 29.786
 RAISED_DEPLOY = 2 / 3  # awacs_mount.pose: the mast is fully up and the end sections have not begun to run out
-# The crown's full-girth skin joints (fuselage_aft.py's BUTT_JOINTS): stowed, the beam's cap lies in the crown, so its
-# joints are these lines carried across the well (tests/test_awacs_joints.py holds the export to them).
-CROWN_JOINTS = tuple(sorted(fuselage_aft.BUTT_JOINTS))
+# The crown's rings (panel_lines.RINGS): stowed, the beam's cap lies in the crown, so its joints are these lines carried
+# across the well (tests/test_awacs_joints.py holds the export to them).
+CROWN_JOINTS = tuple(sorted(panel_lines.RINGS))
 
 
 def beam_joints(M):
@@ -371,9 +371,9 @@ def paint_mount(M, names, local, cls, part, px):
     smooth = np.full(n, 0.42)
     x, y, z = local[:, 0], local[:, 1], local[:, 2]
 
-    def groove(dist, sel, width=0.014, depth=-0.003):
+    def groove(dist, sel, width=0.014, depth=-0.003, darken=0.7):
         cov = np.clip(0.5 + (width / 2 - dist) / px, 0, 1) * sel
-        albedo[:] = albedo * (1 - 0.7 * cov)[:, None]
+        albedo[:] = albedo * (1 - darken * cov)[:, None]
         height[:] = height + depth * cov
         return cov
 
@@ -396,8 +396,8 @@ def paint_mount(M, names, local, cls, part, px):
     skin = (cls == PAINTED) | dielectric
     # beam: full-girth joints at the crown's joint stations, the array panel's outline, a lap joint along each cap edge
     for yj in [s - HARDPOINT_STATION for s in beam_joints(M)[0]]:
-        groove(np.abs(y - yj), beam & skin)
-        fasteners(y - yj, z + np.abs(x), beam & (cls == PAINTED))
+        width, dark, depth = panel_lines.JOINT
+        groove(np.abs(y - yj), beam & skin, width, -depth, dark)
     panel = np.maximum(np.abs(y) - (L - 0.35), np.abs(z - zc) - (zc - 0.18))
     groove(np.abs(panel), beam & dielectric)
     fasteners(panel, y, beam & dielectric & (np.abs(panel) < 0.06), offset=0.035, pitch=0.15)

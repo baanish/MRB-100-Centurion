@@ -31,7 +31,7 @@ from mathutils import Matrix, Vector
 
 from . import surface as sf
 from . import airfoil as af
-from . import render
+from . import panel_lines, render
 
 GROUP = "wing"
 PARTS = ("wing_root_L", "wing_root_R", "wing_tele1_L", "wing_tele1_R", "wing_tele2_L", "wing_tele2_R",
@@ -1015,74 +1015,32 @@ def trim(bl, objs, folder):
 
 
 # ---------- paint layout ----------
-# Inner wing (WING), step 6: the wing-body fairing covers the root to about x 3.4; the pylon sits on the lower skin over
-# x 6.89 to 7.61 and its fillets over 6.67 to 7.83 (left plain, PYLON_FILLET); the stages fill the root from x 11.3
-# outboard, so the fuel tank and its manholes stop there and the sleeve outboard carries the stages' roller inspection
-# panels; the
+# The panel lines, rivet rows, hatches and shades are panel_lines.py's. Here: the markings, fittings and seals. The
 # strut meets the lower skin at x 19.4, 62% chord, where the struts group's foot blends into that skin, so it carries
 # no paint of its own.
-# Panel lines follow the structure: spanwise lap joints on the spar and stringer lines (chord fraction, side +1 upper /
-# -1 lower / 0 both, fastener rows: rows only on the spars and the leading-edge skin joint), full-chord splices (x,
-# from the leading edge to the trailing edge) every three or four ribs with fastener rows, the trailing-edge panels
-# aft of the rear spar split on every other rib, access panels (x, chord fraction, size along x and chord in metres,
-# corner radius, side).
-ROOT_LINES = ((0.055, 0, 1), (0.12, 0, 2), (0.27, 1, 0), (0.25, -1, 0), (0.40, 1, 0), (0.43, -1, 0), (0.53, 1, 0),
-              (0.56, -1, 0), (0.65, 0, 2), (0.84, 0, 0))
-ROOT_SPLICES = (3.5, 6.0, 8.5, 11.3, 13.0, 15.4, 17.7)  # flap 1's inner end, either side of the pylon, the stage
-# box's closing rib, the 13 m kink, then even bays to the end collar
-TE_JOINT = 1.2  # trailing-edge panel joints aft of the rear spar (every other 0.6 m rib)
-# Inner tank manholes on the lower skin, one in each rib bay between the splices, off the pylon's fillets
-FUEL_PANELS = tuple((x, 0.36, 0.5, 0.3, 0.11, -1) for x in (3.95, 4.75, 5.55, 6.35, 8.15, 9.45, 10.45))
-SLEEVE_PANELS = tuple((x, 0.3, 0.36, 0.22, 0.04, -1) for x in (14.2, 16.5, 18.5))
-# Upper skin: few, square-cornered access panels in rib bays by the spars and actuators (rule 1; a staggered grid of
-# small rounded ones read as wallpaper from above): the flap drives over tracks 1 and 2 by the rear spar, the
-# aileron actuator, a fuel probe and a stage-rail panel by the front spar.
-UPPER_PANELS = ((4.3, 0.67, 0.4, 0.2, 0.015, 1), (9.8, 0.67, 0.4, 0.2, 0.015, 1), (14.2, 0.47, 0.42, 0.18, 0.015, 1),
-                (7.25, 0.2, 0.4, 0.2, 0.015, 1), (16.5, 0.2, 0.4, 0.2, 0.015, 1))
-# The pylon's wing fillets land on the lower skin over x 6.67 to 7.83 from the leading edge to station 21.3 (the
-# engines group's); that skin carries no paint of the wing's.
-PYLON_FILLET = (6.67, 7.83, 21.3)
-LAP_CONTRAST = 0.5  # stringer laps (lines without fastener rows) at this share of a primary joint's groove
-# Lower skin behind the rear spar: flap and aileron actuator and hydraulic access, clear of the fairings and the pylon
-LOWER_PANELS = tuple((x, u, 0.3, 0.2, 0.04, -1) for x, u in ((5.15, 0.6), (8.35, 0.6), (12.1, 0.6), (13.9, 0.5),
-                                                            (15.0, 0.6), (16.6, 0.5)))
 WALKWAY = (3.6, 6.3, 0.18, 0.58)  # x from, to; chord fractions: outboard of the fairing, bordered by dashed lines
 # x of the NO STEP stencils on flap 1, behind the walkway (TEXT_PARTS); the inboard one clear of the body fairing's edge
 # with the flap down 30 (at 3.95 its first letter went under it)
 NO_STEP = (4.2, 5.2, 6.25)
 NO_STEP_H = 0.14  # their raster's height in metres: 6 cm letters were 4 texels at 61 px/m, a blur
-FUEL_FILLER = (10.0, 0.33)  # gravity filler on the upper skin, at the inner tank's outer end
-FUEL_VENT = (10.9, 0.28)  # NACA vent on the lower skin
-JACK_POINT = (8.9, 0.3)  # outboard of the pylon, lower skin
+# between the front spar's line and the next one back, clear of both and of the ribs
+FUEL_VENT = (10.9, 0.2)  # NACA vent on the lower skin
+JACK_POINT = (8.9, 0.18)  # outboard of the pylon, lower skin
 # Placards (x, chord fraction, size along x and chord in metres, side): servicing notes as plain ruled plates, which
 # read either way round on the mirrored islands.
-PLACARDS = ((10.15, 0.4, 0.34, 0.1, 1), (10.9, 0.36, 0.3, 0.08, -1), (8.75, 0.36, 0.3, 0.08, -1),
-            (12.6, 0.9, 0.26, 0.08, 1), (17.9, 0.3, 0.3, 0.08, -1), (5.0, 0.62, 0.3, 0.08, -1))
+PLACARDS = ((10.15, 0.4, 0.34, 0.1, 1), (11.08, 0.36, 0.3, 0.08, -1), (8.6, 0.36, 0.3, 0.08, -1),
+            (12.6, 0.9, 0.26, 0.08, 1), (17.9, 0.38, 0.3, 0.08, -1), (5.0, 0.62, 0.3, 0.08, -1))
 END_COLLAR = 0.16  # the satin metal band each end a stage slides through
 SEAL_BAND = 0.03  # the black rubber seal band at the outer edge of a parent's end collar
 SEAL = 0.012  # the cap's rubber band covers the wiper's 5 to 10 mm clearance round the child
-# Stages: the root's spar and stringer lines and a splice at each quarter of the run that shows at full extension, a red
-# witness line just outboard of the seal
-STAGE_LINES = ((0.055, 0, 1), (0.15, 0, 2), (0.27, 1, 0), (0.25, -1, 0), (0.40, 1, 0), (0.53, 1, 0), (0.56, -1, 0),
-               (0.65, 0, 2))
-# Access panels on a stage's exposed run: (metres outboard of the parent's end at full extension, chord fraction, size
-# along x and chord, corner radius, side), between the splices at its quarters
-STAGE_PANELS = (
-    ((2.0, 0.4, 0.46, 0.28, 0.08, -1), (4.7, 0.42, 0.58, 0.3, 0.09, -1),
-     (7.0, 0.38, 0.4, 0.26, 0.07, -1), (9.7, 0.4, 0.52, 0.32, 0.10, -1),
-     (6.4, 0.2, 0.4, 0.2, 0.015, 1), (3.3, 0.47, 0.34, 0.18, 0.015, 1), (9.0, 0.47, 0.46, 0.22, 0.015, 1)),
-    ((1.7, 0.38, 0.40, 0.24, 0.07, -1), (4.5, 0.43, 0.48, 0.28, 0.08, -1),
-     (7.9, 0.36, 0.54, 0.30, 0.09, -1), (10.2, 0.41, 0.38, 0.22, 0.06, -1),
-     (2.1, 0.2, 0.32, 0.16, 0.015, 1), (4.8, 0.46, 0.42, 0.20, 0.015, 1), (7.6, 0.22, 0.36, 0.18, 0.015, 1)),
-)
 
 PAINT_RGB = (0.38, 0.39, 0.405)  # paint.PAINT[HULL]
 COVE_RGB = (0.32, 0.33, 0.345)  # cove structure: the skin's grey a shade down
 DARK = (0.10, 0.105, 0.11)
 RUBBER = (0.05, 0.05, 0.055)
-# One satin metal for every bare-metal surface (leading-edge strips, collars, end caps): smoothness 0.12 over the
-# skin's 0.42, low metal, so it never reads as chrome.
-SATIN = {"rgb": (0.46, 0.47, 0.48), "smooth": 0.54, "metal": 0.2}
+# One satin metal for the wing's bare-metal surfaces (collars, end caps): a little smoother
+# than the skin's 0.42, low metal, so it never reads as chrome.
+SATIN = panel_lines.SATIN
 STENCIL = (0.80, 0.80, 0.78)
 PLACARD = ((0.50, 0.51, 0.52), (0.30, 0.305, 0.31))  # plate, rules
 RED = (0.55, 0.10, 0.08)
@@ -1141,81 +1099,20 @@ def paint(cv, text_mask):
         cv.smooth[m] = 0.42
     on = lambda *cs: np.isin(cls, cs).astype(float)
     W, T1, T2, TP = on(WING), on(STAGE1), on(STAGE2), on(TIP)
-    WS = W + T1 + T2 + TP
     cv.paint(on(REFLECTOR), **SATIN)
 
     def side_mask(s):
         return up if s > 0 else lo if s < 0 else 1.0
 
-    def chord_line(mask, u0, s, rows, x0=-1.0, x1=99.0):
-        d = np.abs(U - u0) * C
-        m = mask * side_mask(s) * (X >= x0) * (X <= x1)
-        cv.groove(d, mask=m * (1.0 if rows else LAP_CONTRAST))  # a groove's darkening and depth scale with its mask
-        if rows == 2:
-            cv.fasteners(d, X, 0.03, mask=m * (d < 0.08))
-        elif rows == 1:  # one row, on the aft side of the joint
-            cv.fasteners(np.abs((U - u0) * C - 0.025), X, 0.0, mask=m * (d < 0.08))
-
-    def rib(mask, x0, u0=0.055, u1=1.01, rows=True):
-        d = np.abs(X - x0)
-        m = mask * (U >= u0) * (U <= u1)
-        cv.groove(d, mask=m)
-        if rows:
-            cv.fasteners(d, S, 0.025, mask=m * (d < 0.06))
-
-    def te_joints(mask, x_from, x_to):  # secondary joints: no fastener rows
-        for x in np.arange(x_from, x_to, TE_JOINT):
-            rib(mask, x, 0.65, 1.01, rows=False)
-
-    def panel(mask, x, u, wx, ws_, r, s, fasten=True):
-        sdf = rrect_sdf(X, (U - u) * C, x - wx / 2, x + wx / 2, -ws_ / 2, ws_ / 2, r)
-        m = mask * side_mask(s)
-        cv.groove(np.abs(sdf), mask=m)
-        if fasten:
-            cv.fasteners(np.abs(sdf), X + S, 0.028, mask=m * (np.abs(sdf) < 0.06))
-        return sdf
-
     x_root = bl.X_ROOT_TIP
-    # panel tones, Darkreach-like: each skin panel between joints differs a little
-    breaks = np.array(sorted(set(ROOT_SPLICES) | {0.0, x_root}))
-    cell = (np.searchsorted(breaks, X) * 8 + np.searchsorted(np.array([0.055, 0.15, 0.4, 0.65, 0.84]), U)) * 2 + UP
-    cell = cell * 16 + np.clip(cls - 10, 0, 15)
-    tone = ((cell * 2654435761) % 1000) / 1000.0 - 0.5
-    cv.albedo *= (1 + 0.045 * tone * on(*SKIN_CLASSES))[:, None]
-
-    # leading-edge erosion strips on the wing, stages and tip
-    cv.paint(WS * smoothstep(0.06, 0.045, U), **SATIN)
+    skin = panel_lines.Skin(cv)
+    fixed, movers = cls == WING, np.isin(cls, (FLAP, AILERON, SPOILER))
+    panel_lines.wing(skin, fixed, movers, fixed | movers | (cls == FAIRING))
+    panel_lines.body(skin, wing=fixed)
+    panel_lines.stage(skin, 0, cls == STAGE1)
+    panel_lines.stage(skin, 1, cls == STAGE2, cls == TIP)
 
     # ---- inner wing ----
-    x_in = x_root - END_COLLAR
-    fx0, fx1, f_station = PYLON_FILLET
-    WP = W * (1 - lo * (X > fx0) * (X < fx1) * (pos[:, 1] + bl.Y0 < f_station))  # the inner wing off the fillets
-    for i, (u0, s, rows) in enumerate(ROOT_LINES):
-        if rows:  # from flap 1's inner splice: inboard of it they stopped in plain skin beside the fairing
-            chord_line(WP, u0, s, rows, ROOT_SPLICES[0], x_in)
-        else:
-            for j, (a, b) in enumerate(zip(ROOT_SPLICES, ROOT_SPLICES[1:] + (x_in,))):
-                if (i + j) % 3 != 0:
-                    chord_line(WP, u0, s, rows, a + 0.035, b - 0.035)
-    for x in ROOT_SPLICES:
-        rib(WP, x, 0.0)
-    te_joints(WP, ROOT_SPLICES[0] + TE_JOINT, x_in - 0.2)
-    for x, u, wx, ws_, r, s in FUEL_PANELS + SLEEVE_PANELS + UPPER_PANELS + LOWER_PANELS:
-        panel(WP, x, u, wx, ws_, r, s)
-    for i, x in enumerate(np.arange(3.8, x_in - 0.3, 0.6)):
-        if (min(abs(x - splice) for splice in ROOT_SPLICES) < 0.24
-                or any(abs(x - px) < 0.45 for px, pu, *_ in UPPER_PANELS if pu == 0.67)):
-            continue
-        wx, ws_ = ((0.22, 0.13), (0.32, 0.18), (0.25, 0.15))[i % 3]
-        panel(WP, x, 0.67, wx, ws_, 0.015, 1)
-    for x, u, wx, ws_, r, s in FUEL_PANELS:
-        panel(WP, x, u, wx + 0.13, ws_ + 0.13, r + 0.04, s)
-    for x in np.arange(3.6, x_in - 0.3, 1.2):
-        if min(abs(x - splice) for splice in ROOT_SPLICES) >= 0.24:  # one beside a splice read as a doubled seam
-            rib(WP, x, 0.0, 0.12)
-    for x in (3.8, 4.7, 5.6, 6.4):
-        panel(WP, x, 0.075, 0.7 if x < 6 else 0.35, 0.34, 0.025, -1)
-        panel(WP, x, 0.10, 0.18, 0.10, 0.015, -1)
     # walkway: dashed light border lines ahead, behind and outboard (the fairing closes it inboard); NO STEP outside it,
     # on flap 1 below
     x0, x1, u0, u1 = WALKWAY
@@ -1246,11 +1143,10 @@ def paint(cv, text_mask):
         x1 = sp_in + RED_LINE / 2 if xb == flap_out else xb
         cv.paint(cv.colour_line(np.abs(S - (cove - 0.07)), RED_LINE) * W * up * (X > xa) * (X < x1), rgb=RED)
     # fuel filler with its marker, fuel vent, jacking point: shapes in (x, metres aft of a chord fraction)
-    fx, fu = FUEL_FILLER
+    fx, fu = panel_lines.FILLER
     V = S - fu * C
     r = np.hypot(X - fx, V)
     cv.paint(cv.fill_coverage(r - 0.06) * W * up, rgb=DARK, height=-0.002)
-    cv.groove(np.abs(r - 0.075), 0.012, mask=W * up)
     cv.paint(cv.fill_coverage(poly_sdf(X, V, [(fx + 0.16, 0.0), (fx + 0.26, -0.06), (fx + 0.26, 0.06)])) * W * up,
              rgb=RED)
     vx, vu = FUEL_VENT
@@ -1268,15 +1164,13 @@ def paint(cv, text_mask):
         placard(cv, W * side_mask(s), X, S - u * C, x, wx, ws_)
     for x, u in ((9.7, 0.33), (10.4, 0.33)):  # clear of the filler's red marker, which ends at x 10.26
         placard(cv, W * up, X, S - u * C, x, 0.22, 0.10)
-    # the end collar the first stage slides through, and its seal band
-    collar(cv, W, X, S, x_in, x_root, seal=True)
+    seal_band(cv, W, X, x_root)
     # cove: the walls and the lip's underside in the skin's grey a shade down, and the aileron's lower seal strip
     cv.paint(on(COVE), rgb=COVE_RGB, smooth=0.36)
     xa, xb = next((a, b) for _, a, b, kind in bl.SURFACES if kind == "aileron")
     seal_edge = paint_lip_edge(X, upper=False) * C
     run = W * lo * (X > xa - bl.SURF_GAP) * (X < xb + bl.SURF_GAP)
     cv.paint(run * (S > seal_edge - SEAL_STRIP), rgb=COVE_RGB, smooth=0.36)
-    cv.groove(np.abs(S - (seal_edge - SEAL_STRIP)), mask=run)
     cv.paint(on(WIPER), rgb=RUBBER, smooth=0.3, metal=0.0)
 
     # ---- stages ----
@@ -1284,47 +1178,24 @@ def paint(cv, text_mask):
         _, chord, length, inset = bl.TELE[k]
         x_end = (bl.XI_ROOT_TIP - inset) / bl.XI_PER_X
         x_seal = x_end - bl.TRAVEL / bl.XI_PER_X  # the parent's end, at full extension, in the stage's rest frame
-        splices = (0.22, 0.53, 0.79) if k == 0 else (0.28, 0.57, 0.82)
-        for i, (u0, s, rows) in enumerate(STAGE_LINES):
-            if rows:
-                chord_line(mask, u0, s, rows, x_seal, x_end - END_COLLAR)
-            else:
-                ends = (x_seal,) + tuple(x_seal + (x_end - x_seal) * f for f in splices) + (x_end - END_COLLAR,)
-                for j, (a, b) in enumerate(zip(ends, ends[1:])):
-                    if (i + j + k) % 3 != 0:
-                        chord_line(mask, u0, s, rows, a + 0.035, b - 0.035)
-        for f in splices:
-            rib(mask, x_seal + (x_end - x_seal) * f)
-        for dx in ((1.1, 2.7, 4.0, 6.2, 7.6, 9.5) if k == 0 else (1.5, 3.3, 4.6, 6.6, 8.4, 10.0)):
-            rib(mask, x_seal + dx, 0.65, 1.01, rows=False)
         # the witness line, low-vis
         cv.paint(cv.colour_line(np.abs(X - (x_seal + 0.1)), RED_LINE) * mask * WITNESS_TINT, rgb=RED)
         for uu in (0.3, 0.5):  # index arrows pointing outboard, read against the seal when fully extended
             arrow = [(x_seal + 0.2, uu * chord - 0.07), (x_seal + 0.2, uu * chord + 0.07), (x_seal + 0.34, uu * chord)]
             cv.paint(cv.fill_coverage(poly_sdf(X, S, arrow)) * mask * up, rgb=STENCIL)
-        for dx, u, wx, ws_, r, s in STAGE_PANELS[k]:
-            panel(mask, x_seal + dx, u, wx, ws_, r, s)
-        for dx, u in ((0.55, 0.16), (1.15, 0.16), (0.7, 0.65), (1.4, 0.65)):
-            panel(mask, x_seal + dx + 0.12 * k, u, 0.28 if u < 0.3 else 0.34, 0.14, 0.015, 1)
         placard(cv, mask * up, X, S - 0.62 * chord, x_seal + 0.7, 0.3, 0.08)
-        placard(cv, mask * up, X, S - 0.40 * chord, x_seal + 0.55, 0.25, 0.10)
-        # stage 2's outer end is the tip's neck, under the cuff: only stage 1's end shows a seal band, extended
-        collar(cv, mask, X, S, x_end - END_COLLAR, x_end, seal=k == 0)
+        placard(cv, mask * up, X, S - 0.50 * chord, x_seal + 0.55, 0.25, 0.10)
+        if k == 0:  # stage 2's outer end is the tip's neck, under the cuff
+            seal_band(cv, mask, X, x_end)
 
-    # ---- tip: two skin bays, then the dielectric cap carrying the lights ----
+    # ---- tip: the dielectric cap carrying the lights ----
     x_cuff, x_far = fam["tip"].xs[0], fam["tip"].xs[-1]
     x_cap = x_cuff + TIP_CAP_F * (x_far - x_cuff)
-    chord_line(TP, 0.15, 0, 1, x_cuff + END_COLLAR, x_cap)
-    chord_line(TP, 0.65, 0, 1, x_cuff + END_COLLAR, x_cap)
-    rib(TP, (x_cuff + END_COLLAR + x_cap) / 2, rows=True)
-    cv.groove(np.abs(X - x_cap), 0.02, mask=TP)
-    cv.fasteners(np.abs(X - x_cap), S, 0.03, mask=TP * (np.abs(X - x_cap) < 0.06))
     cv.paint(TP * smoothstep(x_cap, x_cap + 0.01, X), rgb=(0.33, 0.335, 0.34), smooth=0.5)
     xa, xb = formation_span(fam["tip"].xs)  # a thin dark mounting rim round the formation strip
     _, u0, _, width = FORMATION
     sdf = rrect_sdf(X, S, xa - 0.025, xb + 0.025, u0 * C - 0.025, u0 * C + width + 0.025, 0.015)
     cv.paint(cv.fill_coverage(sdf) * TP * up, rgb=DARK, smooth=0.3)
-    collar(cv, TP, X, S, x_cuff, x_cuff + END_COLLAR - 0.04)
 
     # ---- end caps: a rubber seal round the stage passing through, satin metal outside it ----
     for cap, child in ((CAP_ROOT, 0), (CAP_STAGE1, 1), (CAP_STAGE2, 1), (CAP_CUFF, 1)):
@@ -1347,85 +1218,19 @@ def paint(cv, text_mask):
         cv.paint(cv.fill_coverage(drain - 0.012) * m, rgb=DARK, height=-0.003)
         placard(cv, m, aa, bb - 0.04, chord + 0.16, 0.12, 0.065)
 
-    # ---- control surfaces ----
-    F, A, SP, FR = on(FLAP), on(AILERON), on(SPOILER), on(FAIRING)
-    for pattern, xa, xb, kind in bl.SURFACES:
-        mask = (F if kind == "flap" else A if kind == "aileron" else SP) * (X > xa - 0.05) * (X < xb + 0.05)
-        pitch = {"flap": 0.55, "aileron": 0.5, "spoiler": 0.6}[kind]
-        # a skin splice with its fastener rows on every third rib (a joint on every rib read as a barcode from above)
-        for i, x in enumerate(np.arange(xa + pitch, xb - 0.2, pitch)):
-            if i % 3 == 2:
-                rib(mask, x, 0.0, 1.01, rows=True)
-            else:  # an intermediate rib shows as its rivet row, not a joint: joints both ways read as a square grid
-                cv.fasteners(np.abs(X - x), S, 0.025, mask=mask * (np.abs(X - x) < 0.06))
-        if kind == "spoiler":
-            t0, t1 = bl.SPOILER_CHORD[0], paint_spoiler_te(X, C)
-            sdf = rrect_sdf(X, S, xa + 0.03, xb - 0.03, t0 * C + 0.03, t1 * C - 0.03, 0.03)
-            cv.groove(np.abs(sdf), mask=mask)
-            cv.groove(np.abs(X - (xa + xb) / 2), 0.02, mask=mask)
-            for x in (xa + 0.55, (xa + xb) / 2, xb - 0.55):
-                panel(mask, x, t0 + 0.1 / C, 0.14, 0.14, 0.015, 1)
-        else:
-            hinge = bl.FLAP_HINGE if kind == "flap" else None
-            u_nose = (hinge + 0.06) if hinge else (0.25 * C + bl.AILERON_HINGE_BEHIND_QC + 0.05) / np.maximum(C, 1e-3)
-            chord_line(mask, u_nose, 0, 1)
-            chord_line(mask, u_nose + 0.4 * (1 - u_nose), 0, 0)  # a light lap, no rivets, so ribs cross no joint
-            chord_line(mask, 0.955, 0, 1)
-            rub = mask * up * ((X < xa + 0.055) | (X > xb - 0.055))
-            cv.paint(rub, **SATIN)
-            cv.paint(mask * smoothstep(0.965, 0.975, U), rgb=(0.30, 0.305, 0.31))
-    for x, flap in CANOES:  # actuator access panels on the flaps' undersides, by each fairing
-        panel(F * lo, x + 0.4, 0.88, 0.35, 0.25, 0.05, -1)
-        panel(F, x, 0.82, 0.26, 0.16, 0.015, 1)
-    xa, xb = next((a, b) for _, a, b, kind in bl.SURFACES if kind == "aileron")
-    for x in np.linspace(xa + 0.6, xb - 0.6, 4):
-        u = float(paint_lip_edge(x, upper=False)) + 0.06
-        panel(A, x, u, 0.22, 0.13, 0.015, -1)
-    # fairings: a joint ring round each with its fasteners, the attach flange along the wing skin, the drain hole at
-    # the bottom
-    coords = fam["root"]
-    th = np.interp(np.abs(pos[:, 0]), coords.xs, [root_section(bl, 1)(float(x))[2] for x in coords.xs])
-    t = np.clip(U, 0.0, 1.0)
-    yt = 5 * th * (0.2969 * np.sqrt(t) - 0.1260 * t - 0.3516 * t ** 2 + 0.2843 * t ** 3 - 0.1036 * t ** 4)
-    yt = yt + 0.006 * C * t
-    yc = bl.WING_CAMBER * C * 4 * t * (1 - t)
-    rise = section_plane(coords, pos)[1] - (yc - yt)
-    for x, flap in CANOES:
-        near = FR * (np.abs(X - x) < 0.3)
-        for off in (-1.8, -1.35):  # the nose cap's joint and a frame ahead of the split
-            le_u = bl.FLAP_HINGE + off / np.maximum(C, 1e-3)
-            cv.groove(np.abs(S - le_u * C), mask=near)
-            cv.fasteners(np.abs(S - le_u * C), X + pos[:, 2], 0.025, mask=near * (np.abs(S - le_u * C) < 0.06))
-        flange = near * (U < 0.99)
-        cv.groove(np.abs(rise + 0.03), mask=flange)
-        cv.fasteners(np.abs(rise + 0.015), S, 0.0, mask=flange * (np.abs(rise + 0.015) < 0.02))
-        cv.groove(np.abs(X - x), 0.012, mask=near * lo * (np.abs(X - x) < 0.03))
-
     # NO STEP on flap 1 behind the walkway, reading from the walkway on either wing (flap_R1 keeps its own islands)
     img = text_mask("NO STEP")
     flap1 = next((a, b) for pattern, a, b, kind in bl.SURFACES if pattern.endswith("1"))
     across = np.where(neg, -1.0, 1.0)
     for x in NO_STEP:
-        stamp(cv, img, across * (X - x), S - 0.79 * C, 48 / NO_STEP_H, F * up * (X > flap1[0]) * (X < flap1[1]), STENCIL)
+        stamp(cv, img, across * (X - x), S - 0.79 * C, 48 / NO_STEP_H, on(FLAP) * up * (X > flap1[0]) * (X < flap1[1]), STENCIL)
 
 
-def collar(cv, mask, X, S, x0, x1, seal=False):
-    """A satin metal band round a stage end, bordered by joints with fastener rows; seal: a parent's end, whose outer
-    edge carries the black rubber band the stage slides through (detail_telescope_joint.png), which reads beside the
-    tip's cuff when retracted. Edges anti-aliased: a hard step stair-stepped across the texels on the swept end."""
-    np = cv.xp
-    edge = lambda a, b: np.clip(0.5 + (X - a) / cv.px, 0, 1) * np.clip(0.5 + (b - X) / cv.px, 0, 1)
-    band = mask * edge(x0, x1)
-    cv.paint(band, **SATIN)
-    for x in (x0, x1 - 0.03):
-        cv.groove(np.abs(X - x), mask=mask)
-    if seal:
-        x1 -= SEAL_BAND
-        # no outer edge: the band ends with the part, and anti-aliasing there half-covered the last texels of the swept
-        # end, a row of satin flecks in the seal
-        cv.paint(mask * np.clip(0.5 + (X - x1) / cv.px, 0, 1), rgb=RUBBER, smooth=0.3, metal=0.0)
-        cv.groove(np.abs(X - x1), mask=mask)
-    cv.fasteners(np.abs(X - (x0 + x1) / 2), S, 0.035, mask=band)
+def seal_band(cv, mask, X, x1):
+    """The black rubber band at the outer edge of a parent's end, which the stage slides through (detail_telescope_joint.png)."""
+    # no outer edge: the band ends with the part, and anti-aliasing there half-covered the last texels of the swept
+    # end, a row of satin flecks in the seal
+    cv.paint(mask * cv.xp.clip(0.5 + (X - x1 + SEAL_BAND) / cv.px, 0, 1), rgb=RUBBER, smooth=0.3, metal=0.0)
 
 
 def placard(cv, mask, X, V, x, wx, wv):

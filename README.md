@@ -4,13 +4,11 @@
 
 A 2080s heavy bomber and AWACS for Nuclear Option, built as a successor to the B-52. Its truss-braced wing doubles in span once clear of the hangar, two internal bays carry up to 50 tonnes of ordnance, and a tail laser defends the rear arc while nose, tail and dorsal radars run together. Both factions can spawn it from any base with a medium hangar.
 
-Every player in a multiplayer lobby needs the mod installed, as new aircraft are never client-side.
-
 [Pilot's guide](docs/player/FLYING.md) | [Known issues](docs/player/KNOWN-ISSUES.md) | [Changelog](CHANGELOG.md)
 
 ## Install
 
-Requires BepInEx 5 and [Blueprinter 2.2.1 or later](https://github.com/nikkorap/NOBlueprinter-Releases/releases). Version 0.5.0 is built for Nuclear Option 0.35.4. Its [release notes](https://github.com/baanish/MRB-100-Centurion/releases) list what was tested. On game 0.34.6, stay on version 0.2.1. Keep Blueprinter enabled.
+Requires BepInEx 5 and [Blueprinter 2.2.1 or later](https://github.com/nikkorap/NOBlueprinter-Releases/releases). Version 0.5.1 is built for Nuclear Option 0.35.4. Its [release notes](https://github.com/baanish/MRB-100-Centurion/releases) list what was tested. On game 0.34.6, stay on version 0.2.1. Keep Blueprinter enabled.
 
 ### With NOMM
 
@@ -32,7 +30,7 @@ To update manually, close the game and replace `BepInEx/plugins/baanish.centurio
 | | |
 |---|---|
 | Role | Heavy bomber, or AWACS with the dorsal radar beam fitted |
-| Cost and rank | $400M, rank 6 |
+| Cost and rank | $450M, rank 6 |
 | Length | 147 ft (44.95 m) |
 | Wingspan | 143 ft (43.56 m) retracted, 286 ft (87.14 m) extended |
 | Height | 24.6 ft (7.51 m), clearing the medium hangar's 8 m door |
@@ -105,7 +103,7 @@ Standard totals across both bays (see the [pilot's guide](docs/player/FLYING.md)
 
 In missions that allow event content, the older 0.1.3 rack sizes are still available under `LEGACY` labels. The 412-round LEGACY PAB-80LR pair weighs 51.5 t and reaches 200.5 t with full fuel and the laser fitted, so drop fuel to 93% or less to stay under 199 t.
 
-If you also have the Aryx Weaponry Pack, Meridian Works or the Baanish Armory installed, the bays offer Centurion-sized racks for their weapons automatically. The Armory adds its Eyeball-XL (4, 8 or 16 in the forward bay only) and its three LRMC carriers (4 a bay). Nothing from any pack ships with this mod, and everyone in a multiplayer lobby needs the same packs.
+If you also have the Aryx Weaponry Pack, Meridian Works or the Baanish Armory installed, the bays offer Centurion-sized racks for their weapons automatically. The Armory adds its Eyeball-XL (4, 8 or 16 in the forward bay only) and its three LRMC carriers (4 a bay). Nothing from any pack ships with this mod.
 
 The Centurion carries no air-to-air missiles. Fit the AWACS beam to carry a pair of Wing Jamming Pods. Each pod can jam two radars within 70 km, including ground radar stations. Each distinct target draws 70 kW. Built-in ECM is strictly defensive.
 
@@ -147,7 +145,7 @@ The mod uses Nuclear Option's existing bindings and adds no new hotkeys.
 | Flares and ECM | Stock countermeasure controls |
 | Airbrakes | Throttle at idle (split ailerons and spoilers) |
 
-In the cockpit and on the HUD, you get a dedicated span gauge (`SPAN 0%` to `SPAN 100%`) with a commanded-span marker, a matching live wing display left of the flight display, a 100% throttle gauge with no afterburner range, a tactical screen covering both engines and all four hardpoint sets, and a top-down Centurion damage diagram.
+In the cockpit and on the HUD, you get a dedicated span gauge (`SPAN 0%` to `SPAN 100%`) with a commanded-span marker, a matching live wing display left of the flight display, a weapon display above it with the selected weapon, rounds, flares and jammer charge, a 100% throttle gauge with no afterburner range, a tactical screen covering both engines and all four hardpoint sets, and a top-down Centurion damage diagram.
 
 ## AI
 
@@ -178,7 +176,6 @@ Download `centurion_livery_kit_<version>.zip` from the [Releases page](https://g
 Pre-release builds on the [Releases page](https://github.com/baanish/MRB-100-Centurion/releases) are work in progress.
 
 - **Battle damage art is not final.** Damage openings, internal structure and broken-up sections are still being finished.
-- **Multiplayer requirements.** Every player in a lobby needs the same Centurion version, Blueprinter enabled, and the same weapon packs if any are installed.
 - **Dedicated server manual laser aim.** Select a target before firing the laser manually on a dedicated server. Free aim with no target selected may not match where the server applies damage.
 - **Avoid 4x time acceleration while manoeuvring.** High time compression can cause load spikes that tear off the outer wing stages.
 - **Game version.** Built for Nuclear Option 0.35.4. AI attack and AWACS sorties, mission resupply and bay cook-off are not yet tested on this game version.

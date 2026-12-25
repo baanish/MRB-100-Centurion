@@ -170,8 +170,9 @@ def main(out):
         return 0.5 if not any(it[0] in ("text", "dial", "screwseat") for it in c["items"]) else 1.0
 
     def pack(entries, rects, pad):
-        """Skyline bottom-left packing over `rects`, tallest first: [(entry, x, y)] or None."""
-        entries = sorted(entries, key=lambda e: (-e[2], -e[1]))
+        """Skyline bottom-left packing over `rects`, tallest first and the late cards last: [(entry, x, y)] or None."""
+        late = set(spec.get("late_cards", ()))
+        entries = sorted(entries, key=lambda e: (e[0].split(":")[1] in late, -e[2], -e[1]))
         skylines = [[[r[0], r[1], r[2] - r[0]]] for r in rects]
         placed = []
         for e in entries:

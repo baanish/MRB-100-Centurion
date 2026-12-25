@@ -15,6 +15,10 @@ namespace Centurion.Editor
     {
         private const string DonorTacScreen = Stock + "GameObject/tacScreen_fastBomber1_PLACEHOLDER.prefab";
         private const string TacScreenPath = ModFolder + "/Centurion_TacScreen.prefab";
+        // The Darkreach's tac screen, whose weapon readout the Centurion's is laid out as.
+        private const string WeaponLayoutTacScreen = Stock + "GameObject/tacScreen_SFB_PLACEHOLDER.prefab";
+        // The middle of the weapon display's page on the canvas (flightdeck_build.py PAGE_RECTS), clear of the other pages.
+        private static readonly Vector2 WeaponPageCentre = new Vector2(910f, 97f);
         // The generator's sprites and the JSON that places them, in metres (x outboard along the right wing, s the station).
         private const string CockpitArtFolder = ModFolder + "/Cockpit";
         private const string StatusSilhouettePath = CockpitArtFolder + "/centurion_status_top.png";
@@ -44,6 +48,7 @@ namespace Centurion.Editor
                 BuildBoot(b, screen);
                 ShowEngines(b, edit);
                 ShowHardpoints(b, edit);
+                ShowWeaponStatus(edit);
                 b.Report.AddRange(edit.Report);
                 Set(cockpit, "tacScreenUIPrefab", SavePrefab(screen, TacScreenPath));
             }
@@ -79,6 +84,41 @@ namespace Centurion.Editor
                 so.ApplyModifiedPropertiesWithoutUndo();
             }
             b.Report.Add($"tac screen: engine gauges [{string.Join(", ", shown.Select(EngineOf))}], {empty.Length} empty panel(s) removed, thrust dials to {Prop(new SerializedObject(shown[0]), "thrustGauge.maxValue").floatValue:F0} N");
+        }
+
+        // The weapon display: the game's own WeaponCMStatus readout (the selected weapon, its rounds and drawing, the flares
+        // and the jammer), which the Alkyon's screen carries as a tall column, on the Darkreach's layout.
+        private static void ShowWeaponStatus(Build edit)
+        {
+            var readout = GameType("WeaponCMStatus");
+            var status = (RectTransform)edit.Root.GetComponentsInChildren(readout, true).Single().transform;
+            var layout = Load<GameObject>(WeaponLayoutTacScreen).GetComponentsInChildren(readout, true).Single().transform;
+            foreach (var to in status.GetComponentsInChildren<RectTransform>(true))
+            {
+                var from = (RectTransform)(to == status ? layout : layout.Find(PathOf(to, status)));
+                if (from == null)
+                    throw new InvalidDataException("The Darkreach's weapon readout has no " + PathOf(to, status));
+                to.anchorMin = from.anchorMin;
+                to.anchorMax = from.anchorMax;
+                to.pivot = from.pivot;
+                to.sizeDelta = from.sizeDelta;
+                to.anchoredPosition = from.anchoredPosition;
+                to.localRotation = from.localRotation;
+                to.localScale = from.localScale;
+            }
+            status.localRotation = Quaternion.identity; // the Darkreach's canvas draws the page turned
+            status.anchoredPosition = WeaponPageCentre;
+            // the Darkreach centres these two with a layout group, which the Alkyon's container lacks
+            foreach (var name in new[] { "WeaponImage", "Cargo" })
+            {
+                var drawing = (RectTransform)FindDeep(status, name);
+                drawing.anchorMin = drawing.anchorMax = new Vector2(0.5f, 0.5f);
+                drawing.anchoredPosition = Vector2.zero;
+            }
+            var frame = ImageOf(status);
+            frame.enabled = true;
+            Set(frame, "m_PixelsPerUnitMultiplier", Prop(new SerializedObject(ImageOf(layout)), "m_PixelsPerUnitMultiplier").floatValue);
+            edit.Report.Add($"tac screen: weapon readout on the Darkreach's layout, {status.sizeDelta.x:F0} x {status.sizeDelta.y:F0} at {status.anchoredPosition}");
         }
 
         // The weapon panel: the silhouette, one numbered marker per hardpoint set on its hardpoint, and each station

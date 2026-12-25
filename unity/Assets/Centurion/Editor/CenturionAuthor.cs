@@ -2305,9 +2305,9 @@ namespace Centurion.Editor
         // ---------- systems: cockpit, radar, cameras, engines, gear, bays ----------
 
         // The flare dispensers are cartridge plates a side in two places (owner: "not side by side, in different
-        // locations"): art/blender/m4/nose.py FLARES on the forward body's lower sides below the cheeks (stations 9.95 to
-        // 10.85, 121 to 135 deg from the crown), and fuselage_aft.py FLARES on the aft body above the sponsons' tails (32.0
-        // to 32.9, 80 to 94 deg). Each point sits 5 cm off its plate's centre (FlarePlates: blockout station, x out and
+        // locations"): art/blender/m4/panel_lines.py FLARES, on the forward body's lower sides below the cheeks (stations 9.95 to
+        // 10.85, 121 to 135 deg from the crown), and on the aft body above the sponsons' tails (31.55
+        // to 32.45, 80 to 94 deg). Each point sits 5 cm off its plate's centre (FlarePlates: blockout station, x out and
         // height) on the part whose skin carries the plate: both plates are below the bay roof, on the bays. Owner,
         // 2026-10-19: "up the flares to 400 and add 2 more dispensers so they deploy 4 at a time": a release
         // (FlareEjector.Fire) ejects ejectionGrouping flares from successive points, so with four points and a grouping of
@@ -2316,7 +2316,7 @@ namespace Centurion.Editor
         // FlareEjector.EjectFlare spawns each flare at its point and throws it along the point's +Z at 15 to 35 m/s plus
         // its part's velocity; from both plates that line clears every collider at both spans.
         private static readonly (string Part, float Station, float Out, float Height, string Suffix)[] FlarePlates =
-            { ("bay_F", 10.4f, 2.118f, 2.146f, "_fwd"), ("bay_A", 32.45f, 2.80f, 4.233f, "") };
+            { ("bay_F", 10.4f, 2.118f, 2.146f, "_fwd"), ("bay_A", 32.00f, 2.80f, 4.198f, "") };
         private const int FlareRounds = 400;
         private static readonly Vector3 FlareThrow = new Vector3(0.8f, -0.55f, -0.25f); // outboard (+X side), down, aft
 
