@@ -103,7 +103,8 @@ def finish_windscreen():
     along the pilot's sightlines, so the frame keeps its outline at the design eye. Taper the backing
     to the centre stack and meet the screen's foot with the skirt at the pilot's outboard corner.
     Lap the inner skin under the bevel at the foot of the post. Keep its original shading: fitting it
-    to the bezel turns the inner faces towards the sun."""
+    to the bezel turns the inner faces towards the sun. Close the side window's jamb just inside the
+    corner cut, lapping the glass. Bring the backstop over the pilot's displays below the raised view."""
     discard = []
     for f in bm.faces:
         p = mw @ f.calc_center_median()
@@ -116,6 +117,9 @@ def finish_windscreen():
             discard.append(f)
     bmesh.ops.delete(bm, geom=discard, context="FACES")
     inv = mw.inverted()
+    jamb = bm.faces.new([bm.verts.new(inv @ Vector((1.071 + 1.125 * d, -16.646 - d, z)))
+                         for d, z in [(0.045, 4.595), (0.045, 4.94), (0.315, 4.92), (0.315, 4.67), (0.22, 4.595)]])
+    jamb.material_index = deck.material_slots.find("Matte_black")
     bm.faces.index_update()
     post_normals = {}
     for v in bm.verts:
@@ -135,9 +139,27 @@ def finish_windscreen():
             v.co = inv @ Vector((0.175 + 0.275 * p.x, -16.9, 4.74))
         if 0.84 < p.x < 0.94 and 4.797 < p.z < 4.8 and abs((p.xy - Vector((0, -12.275))).length - 4.505) < 0.0001:
             v.co = inv @ Vector((p.x, p.y + 0.0051, 4.8))
+        if 0.40 < p.x < 0.90 and 4.735 < p.z < 4.78 and abs((p.xy - Vector((0, -12.275))).length - 4.58) < 0.0001:
+            v.co = inv @ Vector((p.x, p.y + 0.045, p.z))
     return post_normals
 
 
+def join_panes():
+    """Continue the inner glass across the slot vacated by the foot of the centre post."""
+    glass = bpy.data.objects["glass_int"]
+    panes = bmesh.new()
+    panes.from_mesh(glass.data)
+    seam = {v for v in panes.verts if abs((glass.matrix_world @ v.co).x) < 0.06 and (glass.matrix_world @ v.co).y < -17.66}
+    lips = [f for f in panes.faces if all(v in seam for v in f.verts)]
+    bmesh.ops.delete(panes, geom=lips, context="FACES")
+    edges = [e for e in panes.edges if e.is_boundary and e.calc_length() > 0.1 and all(v in seam for v in e.verts)]
+    for f in bmesh.ops.bridge_loops(panes, edges=edges)["faces"]:
+        f.smooth = True
+    panes.to_mesh(glass.data)
+    panes.free()
+
+
+join_panes()
 post_normals = finish_windscreen()
 bm.to_mesh(deck.data)
 bm.free()

@@ -260,7 +260,7 @@ static class PackBayMounts
         return holder.transform;
     }
 
-    /// <summary>The rack, or null (with a warning) when the pack's mount is not the one the recipe was measured from.</summary>
+    /// <summary>The rack, or null (with a warning) when the pack's mount no longer carries the recipe's store or the rack does not fit it.</summary>
     static WeaponMount? Build(PackBayRecipe recipe, WeaponMount donor)
     {
         MountedMissile? template = donor.prefab != null ? donor.prefab.GetComponentsInChildren<MountedMissile>(true).FirstOrDefault() : null;
@@ -278,17 +278,12 @@ static class PackBayMounts
             return null;
         }
 
-        // Pack meshes load unreadable, so the runtime box is the corners of each mesh's bounds: it holds the measured vertex
-        // box and exceeds it only where a part is turned (Meridian's fins, the Black Arrow's 0.03 m the most).
-        Quaternion turn = Quaternion.Inverse(donor.prefab!.transform.rotation) * template.transform.rotation;
-        Bounds box = StoreBox(template.transform, donor.prefab.transform);
-        var lo = new Vector3(recipe.StoreBox[0], recipe.StoreBox[1], recipe.StoreBox[2]);
-        var hi = new Vector3(recipe.StoreBox[3], recipe.StoreBox[4], recipe.StoreBox[5]);
-        Vector3 below = lo - box.min, above = box.max - hi;
-        if (Quaternion.Angle(turn, Quaternion.identity) > 0.5f || Mathf.Min(below.x, below.y, below.z, above.x, above.y, above.z) < -0.002f
-            || Mathf.Max(below.x, below.y, below.z, above.x, above.y, above.z) > 0.04f)
+        // Measured upright in the store's own frame, as its clones hang, so how the pack's mount holds it does not matter.
+        Bounds box = StoreBox(template.transform);
+        float[]? middle = PackBayRecipes.StoreCentre(recipe, new[] { box.min.x, box.min.y, box.min.z, box.max.x, box.max.y, box.max.z });
+        if (middle == null)
         {
-            CenturionPlugin.Log.Warning(Invariant($"pack racks: {recipe.Key} not offered, {recipe.DonorKey}'s store spans {box.min} to {box.max} m turned {Quaternion.Angle(turn, Quaternion.identity):0.0} deg, measured {lo} to {hi} m level"));
+            CenturionPlugin.Log.Warning(Invariant($"pack racks: {recipe.Key} not offered, {recipe.DonorKey}'s store spans {box.min} to {box.max} m upright, which the rack does not fit"));
             return null;
         }
 
@@ -302,7 +297,7 @@ static class PackBayMounts
 
         var root = new GameObject(recipe.Key);
         root.transform.SetParent(RackHolder(), false);
-        Vector3 centre = (lo + hi) * 0.5f;
+        var centre = new Vector3(middle[0], middle[1], middle[2]);
         foreach (PackBaySlot slot in PackBayRecipes.Slots(recipe))
         {
             GameObject store = Object.Instantiate(template.gameObject, root.transform, false);
@@ -346,13 +341,12 @@ static class PackBayMounts
     }
 
     /// <summary>
-    /// The box of the store's meshes about its origin, in metres of the mount's frame, from the corners of each mesh's
-    /// bounds. Measured in the mount's frame rather than the store's own, so a store carried at a scale (the PAB-3000LR's
-    /// 0.7) reads at the size it is drawn; its clone keeps that scale under the rack's unscaled root.
+    /// The box of the store's meshes about its origin, in its own upright frame, from the corners of each mesh's bounds (pack
+    /// meshes load unreadable). The store's own scale is kept, since its clones keep it under the rack's unscaled root, so a
+    /// store carried at a scale (the PAB-3000LR's 0.7) reads at the size it is drawn.
     /// </summary>
-    static Bounds StoreBox(Transform store, Transform mount)
+    static Bounds StoreBox(Transform store)
     {
-        Vector3 origin = mount.InverseTransformPoint(store.position);
         Bounds box = default;
         bool first = true;
         foreach (MeshFilter filter in store.GetComponentsInChildren<MeshFilter>())
@@ -362,7 +356,7 @@ static class PackBayMounts
             for (int corner = 0; corner < 8; corner++)
             {
                 Vector3 point = local.center + Vector3.Scale(local.extents, new Vector3((corner & 1) == 0 ? -1 : 1, (corner & 2) == 0 ? -1 : 1, (corner & 4) == 0 ? -1 : 1));
-                point = mount.InverseTransformPoint(filter.transform.TransformPoint(point)) - origin;
+                point = Vector3.Scale(store.localScale, store.InverseTransformPoint(filter.transform.TransformPoint(point)));
                 if (first) box = new Bounds(point, Vector3.zero);
                 else box.Encapsulate(point);
                 first = false;

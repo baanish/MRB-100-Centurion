@@ -214,6 +214,45 @@ def cut_by(ob, solid):
     return len(touch), len(ob.data.polygons)
 
 
+def clear_screen_corner():
+    """Keep the left end of the transparent screen clear as the seat rises 15 cm and advances 7.5 cm.
+    Bring the backing wall in along the design eye's rays so the cut cannot open a gap above the displays.
+    At the end of the band (x 1.071, y -16.646), the raised eye sees down 0.54 m per metre behind the
+    screen and a sideways look reaches 1.12 m outboard. Cut both lining and glass: leaving the glass
+    draws a tinted wedge. Turn the pane's lower edge back under the side jamb in finish_windscreen."""
+    import bmesh
+    import bpy
+    deck = bpy.data.objects["flightdeck_int"]
+    inv = deck.matrix_world.inverted()
+    for v in deck.data.vertices:
+        p = deck.matrix_world @ v.co
+        if abs(p.y + 17.1) < 0.0001 and 4.36 < p.z <= 4.65 and 0.45 < p.x <= 1.221:
+            v.co = inv @ PILOT_EYE.lerp(p, 0.78)
+    bm = bmesh.new()
+    for v in bmesh.ops.create_cube(bm, size=2)["verts"]:
+        x, y, z = v.co
+        depth = 1.8 if y < 0 else 0.04
+        v.co = (1.071 + 1.13 * depth if x > 0 else 1.085, -16.646 - depth,
+                4.95 - 0.06 * depth if z > 0 else 4.80 - 0.545 * depth)
+    me = bpy.data.meshes.new("corner_cut")
+    bm.to_mesh(me)
+    bm.free()
+    solid = bpy.data.objects.new("corner_cut", me)
+    bpy.context.scene.collection.objects.link(solid)
+    cut_by(deck, solid)
+    glass = bpy.data.objects["glass_int"]
+    cut_by(glass, solid)
+    inv = glass.matrix_world.inverted()
+    for v in glass.data.vertices:
+        p = glass.matrix_world @ v.co
+        depth = -16.646 - p.y
+        if abs(p.x - 1.071 - 1.13 * depth) < 0.0001:
+            depth -= max(0.0, 4.65 - p.z) * 2.6
+            v.co = inv @ Vector((1.071 + 1.119 * depth, -16.646 - depth, p.z))
+    bpy.data.objects.remove(solid)
+    bpy.data.meshes.remove(me)
+
+
 def apply_cut():
     import bpy
     solid = cut_solid()
@@ -229,6 +268,7 @@ def apply_cut():
     n, after = cut_by(deck, panes)
     print("CUT panes flightdeck_int", before, "->", after, "faces;", n, "touched the solid,", before - n, "untouched")
     bpy.data.objects.remove(panes)
+    clear_screen_corner()
 
 
 def through_panes(tree, ref, step=1.0):
