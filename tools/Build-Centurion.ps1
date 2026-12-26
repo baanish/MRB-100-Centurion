@@ -22,7 +22,7 @@
 # in this checkout, and a playtest DLL must carry only reviewed, committed code.
 #
 # The default is a release build: no diagnostics, AgenticState(), Debug.* or Capture.* settings. -Dev compiles them in
-# (CENTURION_DEV); every scenario under tests/agentic needs a dev build. The verdict line names which one it built.
+# (CENTURION_DEV) for flight tests. The verdict line names which one it built.
 
 param(
     [string]$ExecuteMethod = 'Centurion.Editor.CenturionBuild.Build',

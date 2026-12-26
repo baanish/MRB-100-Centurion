@@ -8,7 +8,7 @@ A 2080s heavy bomber and AWACS for Nuclear Option, built as a successor to the B
 
 ## Install
 
-Requires BepInEx 5 and [Blueprinter 2.2.1 or later](https://github.com/nikkorap/NOBlueprinter-Releases/releases). Version 0.5.1 is built for Nuclear Option 0.35.4. Its [release notes](https://github.com/baanish/MRB-100-Centurion/releases) list what was tested. On game 0.34.6, stay on version 0.2.1. Keep Blueprinter enabled.
+Requires BepInEx 5 and [Blueprinter 2.2.1 or later](https://github.com/nikkorap/NOBlueprinter-Releases/releases). Version 0.5.3 is built for Nuclear Option 0.35.4. Its [release notes](https://github.com/baanish/MRB-100-Centurion/releases) list what was tested. On game 0.34.6, stay on version 0.2.1. Keep Blueprinter enabled.
 
 ### With NOMM
 

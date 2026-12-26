@@ -67,6 +67,12 @@ internal sealed class PackBayRecipe
     public int Layers => RowLayers[0].Length;
     public int Rounds => RowLayers.Sum(row => row.Sum());
     public float LayerPitch => (Cell[1] + PackBayRecipes.Gap) * (Stagger == null ? 1f : 0.5f);
+
+    /// <summary>
+    /// The largest plain box, metres across, high and long, that every slot holds with the gap to its neighbours: the cell, or
+    /// in a staggered rack one narrow enough to stand beside the layers above and below instead of reaching over them.
+    /// </summary>
+    public float[] SolidCell => Stagger == null ? Cell : new[] { 2f * Stagger[0] - PackBayRecipes.Gap, Cell[1], Cell[2] };
 }
 
 /// <summary>A store's place in a rack: its cell centre in the hardpoint frame, its release priority and rail.</summary>
@@ -308,6 +314,28 @@ internal static class PackBayRecipes
         }
 
         return slots;
+    }
+
+    /// <summary>
+    /// The point of a store, from its own origin, that goes at each slot, or null when the rack does not fit the store.
+    /// <paramref name="box"/> is its mesh box upright in its own frame, laid out as <see cref="PackBayRecipe.StoreBox"/>. The
+    /// recorded store keeps its recorded centre: the corners of its meshes' bounds hold the measured box and exceed it only
+    /// where a part is turned (Meridian's fins, the Black Arrow's 0.03 m the most). Any other shape is held by its own centre
+    /// when its box fits <see cref="PackBayRecipe.SolidCell"/>, giving up at most half the gap. So one staircase carries
+    /// both the Armory's wide-finned LRMC carrier, which fits only as recorded, and a narrower airframe.
+    /// </summary>
+    public static float[]? StoreCentre(PackBayRecipe recipe, float[] box)
+    {
+        bool recorded = true, solid = true;
+        for (int i = 0; i < 3; i++)
+        {
+            float below = recipe.StoreBox[i] - box[i], above = box[i + 3] - recipe.StoreBox[i + 3], size = box[i + 3] - box[i];
+            recorded &= below >= -0.002f && below <= 0.04f && above >= -0.002f && above <= 0.04f;
+            solid &= size > 0f && size <= recipe.SolidCell[i] + Gap * 0.5f;
+        }
+
+        float[] held = recorded ? recipe.StoreBox : box;
+        return recorded || solid ? new[] { (held[0] + held[3]) * 0.5f, (held[1] + held[4]) * 0.5f, (held[2] + held[5]) * 0.5f } : null;
     }
 
     /// <summary>The top of a layer's cells in the hardpoint frame, layer 0 the bottom.</summary>

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.3 (pre-release), 2026-12-25
+
+Built for Nuclear Option 0.35.4.
+
+- The Centurion's skin has much more detail in all four liveries. Neighbouring panels differ in tone and shine, their joints and fasteners have depth, and the service panels and their markings stand out. Dark streaks trail behind the flaps, and heat has stained the skin at the engines.
+- The LRMC racks also fit the slimmer LRMCs of Baanish Armory 0.8.0. The earlier ones still fit.
+- The cockpit no longer shows cut edges and a gap beside the forward display with your seat raised, or a pale strip under the windscreen's centre post with your head lowered.
+
 ## 0.5.1 (pre-release), 2026-12-24
 
 Built for Nuclear Option 0.35.4.
