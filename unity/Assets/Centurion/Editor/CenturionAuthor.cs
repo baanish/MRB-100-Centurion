@@ -338,7 +338,10 @@ namespace Centurion.Editor
             AssetDatabase.DeleteAsset(ModFolder + "/centurion_placeholder_loading_screen.png");
             var skin = AuthorSkin(blockout);
             SavedMeshes.Clear();
-            var meshes = ImportBlockout(blockout, SlotMaterialMap(skin, AuthorGear(blockout), AuthorMech(blockout), AuthorGlass(), AuthorAirframe(blockout)));
+            var materials = SlotMaterialMap(skin, AuthorGear(blockout), AuthorMech(blockout), AuthorGlass(), AuthorAirframe(blockout));
+            if (blockout.Textures.ContainsKey("liner_b.png"))
+                materials["Centurion_liner"] = AuthorLiner(blockout);
+            var meshes = ImportBlockout(blockout, materials);
 
             var weapons = FindWeaponMounts(BayWeapons);
             // The mod's own mounts: null while a system's authoring is a stub, which leaves its loadout slot and op out.
@@ -533,12 +536,12 @@ namespace Centurion.Editor
                     File.WriteAllBytes(target, bytes);
                     AssetDatabase.ImportAsset(target, ImportAssetOptions.ForceSynchronousImport);
                 }
-                ConfigureModelImporter(target, slots);
+                ConfigureModelImporter(target, slots, part.Materials.Contains("Centurion_liner"));
 
                 var assets = AssetDatabase.LoadAllAssetsAtPath(target).OfType<Mesh>().ToArray();
                 var meshes = new PartMeshes
                 {
-                    Render = assets.SingleOrDefault(m => m.name == part.Name),
+                    Render = assets.SingleOrDefault(m => m.name == part.Name + "_lined") ?? assets.SingleOrDefault(m => m.name == part.Name),
                     Colliders = Enumerable.Range(0, part.ColliderCount).Select(i => assets.SingleOrDefault(m => m.name == part.Name + "_colmesh" + i)).ToArray(),
                     Lod1 = part.HasLod1 ? assets.SingleOrDefault(m => m.name == part.Name + "_lod1") : null,
                 };
@@ -590,7 +593,7 @@ namespace Centurion.Editor
             return (SaveMesh(copy), order.Select(i => materials[i]).ToArray());
         }
 
-        private static void ConfigureModelImporter(string path, Dictionary<string, Material> slots)
+        private static void ConfigureModelImporter(string path, Dictionary<string, Material> slots, bool lined = false)
         {
             var importer = (ModelImporter)AssetImporter.GetAtPath(path);
             var changed = false;
@@ -611,6 +614,8 @@ namespace Centurion.Editor
             var remaps = importer.GetExternalObjectMap();
             foreach (var slot in slots)
             {
+                if (slot.Key == "Centurion_liner" && !lined)
+                    continue;
                 var id = new AssetImporter.SourceAssetIdentifier(typeof(Material), slot.Key);
                 if (!remaps.TryGetValue(id, out var current) || current != slot.Value)
                 {
@@ -724,6 +729,19 @@ namespace Centurion.Editor
             airframe.EnableKeyword("_NORMALMAP");
             airframe.SetFloat("_Smoothness", 1f); // the trim carries smoothness in the metal map's alpha
             return SaveAsset(airframe, SkinFolder + "/Centurion_airframe.mat");
+        }
+
+        private static Material AuthorLiner(Blockout blockout)
+        {
+            var liner = OpaqueLit(SlotMaterials["jet_mechanical"], "Centurion_liner");
+            var color = ImportExportTexture(blockout, "liner_b.png", true, false);
+            liner.SetTexture("_BaseMap", color);
+            liner.SetTexture("_MainTex", color);
+            liner.SetTexture("_MetallicGlossMap", ImportExportTexture(blockout, "liner_m.png", false, false));
+            liner.SetTexture("_BumpMap", ImportExportTexture(blockout, "liner_n.png", false, true));
+            liner.EnableKeyword("_NORMALMAP");
+            liner.SetFloat("_Smoothness", 1f);
+            return SaveAsset(liner, SkinFolder + "/Centurion_liner.mat");
         }
 
         private static Material AuthorGlass()
@@ -3126,6 +3144,7 @@ namespace Centurion.Editor
                 { SkinFolder + "/Centurion_lens.mat", "the laser turret's lens" },
                 { SkinFolder + "/Centurion_mech.mat", "fan blades, spinners, nozzles, probes and actuators" },
                 { SkinFolder + "/Centurion_gear.mat", "the gear legs and wheels" },
+                { SkinFolder + "/Centurion_liner.mat", "weapon bays, wheel wells and door insides" },
                 { SkinFolder + "/Centurion_structure.mat", "joint faces, cut-out walls, door inner faces and skin a neighbour hides" },
                 { SkinFolder + "/Centurion_airframe.mat", "the damage structure under the skin: frames, lining, members, break faces" },
                 { SlotMaterials["jet_mechanical"], "the structure under the skin: stations, lattice, trusses, dark bay backdrops, linings, spoiler actuators" },

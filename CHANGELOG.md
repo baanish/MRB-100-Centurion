@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.4 (pre-release), 2026-12-27
+
+Built for Nuclear Option 0.35.4.
+
+- The bomb bays and wheel wells are lined in blue-grey, with frames, panels and rack fittings where there were plain dark walls. The screws on the wheel well doors are about half their old size.
+- The forward bay's roof no longer has an opening in it, and the beam beside it shows its catches and plug.
+- Centurions in missions saved before 0.4.0 keep their weapons.
+- A bomb salvo stops when the pilot ejects or the aircraft is destroyed. A bomb already leaving its rack still falls.
+- For a player who joined a game, a bay's weapon marker turns red when the bay is empty. It stayed green.
+- When the large radar is shot off a Centurion, it now comes off for players who joined too.
+- AI Centurions no longer fly into the ridge when they turn onto final at North Boscali Airbase.
+
 ## 0.5.3 (pre-release), 2026-12-25
 
 Built for Nuclear Option 0.35.4.

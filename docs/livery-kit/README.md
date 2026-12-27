@@ -100,12 +100,12 @@ The game loads a player livery from a folder built by the game developer's liver
 
 You need:
 
-- Unity Hub, and Unity 2022.3.62f2. Unity Hub offers the right editor version when you open the project.
+- Unity Hub and Unity 6000.3.28f1 (Unity 6.3 LTS). If Hub does not list that version, get it from the [Unity download archive](https://unity.com/releases/editor/archive).
 - The livery project. Download it from https://github.com/Shockfront-Studios/Nuclear-Option-Mods with **Code > Download ZIP**, and unzip it.
 
 Then:
 
-1. In Unity Hub, choose **Add > Add project from disk** and pick the folder that holds the `Assets` and `ProjectSettings` folders. Windows may unzip it as a folder inside a folder of the same name, so pick the inner one. Then click the project to open it. The first import and build took about 2 minutes in testing. Later builds took about 15 seconds.
+1. In Unity Hub, choose **Add > Add project from disk** and pick the folder that holds the `Assets` and `ProjectSettings` folders. Windows may unzip it as a folder inside a folder of the same name, so pick the inner one. Click the project to open it and wait for Unity to finish importing it.
 2. Copy `install/CenturionLiveryBuilder.cs` from the kit into the project's `Assets/Scripts/Editor/` folder. Unity compiles it and adds a menu item.
 3. Drag your `my_livery.png` into the `Assets` folder in Unity's Project window. Leave its import settings alone. The builder sets them when it builds.
 4. Choose **Nuclear Option > Create Centurion Livery Builder** and save the builder in `Assets`.
@@ -120,13 +120,17 @@ Then:
    - **Use Custom Colors** and **Colors**: leave them to let the builder pick the main colours from your picture. **Get Colors from Texture** fills them in to start from.
 6. Press **Build**. The livery is written to the project's `Bundles/my_centurion_livery/` folder. It holds four files: `catalog_1.json`, `catalog_1.hash`, `meta.json` and `my_centurion_livery_assets_all.bundle`.
 
-To build without opening the editor, close the project in Unity first. Then run this from a command prompt as one line. `<Unity editor folder>` is the folder that holds `Unity.exe` for Unity 2022.3.62f2. Give the full path of your PNG, because a relative path is read from the project folder.
+### Build from the command line instead
+
+Copy `install/CenturionLiveryBuilder.cs` into the project's `Assets/Scripts/Editor/` folder. Close the project if it is open in Unity. You do not need to create a builder asset or import your picture first.
+
+Run this from a Windows command prompt as one line. `<Unity editor folder>` is the folder that holds `Unity.exe` for Unity 6000.3.28f1. Give the full path of your PNG, because a relative path is read from the project folder.
 
 ```text
 start "" /wait "<Unity editor folder>\Unity.exe" -batchmode -quit -buildTarget Win64 -projectPath "<livery project folder>" -logFile "<livery project folder>\centurion_build.log" -executeMethod CenturionLiveryBuilder.BuildFromCommandLine -centurionTexture "<full path of your png>" -centurionBundle my_centurion_livery -centurionName "My Centurion livery"
 ```
 
-Unity prints nothing in the prompt. When the prompt returns, open `centurion_build.log`. The line `Bundle was built to` means the build worked. A message from the table below is in that file.
+When the prompt returns, open `centurion_build.log`. Look for `Bundle was built to` and check that the folder contains all four files listed in step 6. If any are missing, check the log for errors.
 
 Optional additions:
 
@@ -136,7 +140,7 @@ Optional additions:
 
 The command copies your picture into the project's `Assets/CenturionLivery/` folder and builds from there.
 
-Use the Centurion builder, not the project's own **Create Livery Builder**. That one lists only the game's own aircraft, so its `meta.json` does not name the Centurion.
+Use **Nuclear Option > Create Centurion Livery Builder**, not **Create Livery Builder** in the project's **Create Mod Window**. The latter lists only the game's own aircraft, so its `meta.json` does not name the Centurion.
 
 ## Install and select it
 
@@ -187,7 +191,7 @@ The builder stops with a message when an input is wrong. In the editor it is in 
 | `Bundle Name must contain only lowercase letters, digits, and underscores.` | Rename it, for example `my_centurion_livery`. |
 | `Enter the name to show in the game's livery list.` | Fill in **Display Name**. |
 | `Choose Boscali or Primeva, or leave Faction empty for both sides.` | Pick one of the three. |
-| `Switch the Unity build target to Windows before building a livery.` | Choose **File > Build Settings**, select Windows and press **Switch Platform**. |
+| `Switch the Unity build target to Windows before building a livery.` | Open **File > Build Profiles**. Under **Platforms**, select **Windows** and click **Switch Platform**. |
 | `Pass -centurionTexture <png> -centurionBundle <folder name> -centurionName <display name>.` | The command line is missing one of the three. |
 | `-centurionTexture must name a PNG file.` | Give the path of a .png file. |
 | `-centurionGloss must be between 0 and 1.` | Give a number from 0 to 1, with a full stop for the decimal point. |
@@ -211,10 +215,9 @@ The builder stops with a message when an input is wrong. In the editor it is in 
 
 Each kit fits one layout of the paint picture. `atlas.json` records the kit's `version` and the layout's fingerprint, `skin_uv_sha256`.
 
-- Use the kit whose version matches your Centurion mod. This kit is for the version in its file name.
-- A later mod version can move parts around in the paint picture. It then ships a new kit with a new fingerprint.
-- A livery built from an older layout still loads, because the game matches a livery by aircraft and not by layout. Its paint then lands on the wrong parts.
-- When a new kit comes out, compare its `skin_uv_sha256` with your old kit's. The same fingerprint means your livery still fits. A different one means repaint from the new templates.
+Liveries made with earlier kits still fit 0.5.4. The fingerprint changed because the insides of the bomb bays and wheel wells now have their own lining. They no longer take your livery's paint. Nothing moved on the outside.
+
+For new paint, use the kit that matches your Centurion version. When a new kit comes out, compare its `skin_uv_sha256` with your old kit's. If they match, your livery still fits. If they differ, check the release notes before repainting. The game can still load a livery even if its paint lands on the wrong parts.
 
 ## Licence
 
