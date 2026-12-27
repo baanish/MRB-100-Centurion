@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using HarmonyLib;
 using NuclearOption.SavedMission;
+using UnityEngine;
 
 namespace Centurion;
 
@@ -10,10 +11,14 @@ static class BayLoadoutRule
     {
         new("bay-loadout", typeof(WeaponManager), nameof(WeaponManager.SpawnWeapons),
             prefix: AccessTools.Method(typeof(BayLoadoutRule), nameof(BeforeSpawnWeapons))),
+        new("awacs-loadout", typeof(WeaponManager), nameof(WeaponManager.WeaponManager_OnLoadoutChanged),
+            prefix: AccessTools.Method(typeof(BayLoadoutRule), nameof(SkipDuplicateRadomeLoadout))),
         new("bay-loadout", typeof(WeaponManager), nameof(WeaponManager.SelectAIAircraftWeapons),
             postfix: AccessTools.Method(typeof(BayLoadoutRule), nameof(AfterSelectAIAircraftWeapons))),
         new("wing-pod-loadout", typeof(HardpointSet), nameof(HardpointSet.BlockedByOtherHardpoint),
             postfix: AccessTools.Method(typeof(BayLoadoutRule), nameof(AfterBlockedByOtherHardpoint))),
+        new("saved-loadout", typeof(SavedLoadout), nameof(SavedLoadout.CreateLoadout), new[] { typeof(GameObject) },
+            postfix: AccessTools.Method(typeof(BayLoadoutRule), nameof(AfterCreateLoadout))),
     };
 
     /// <summary>The wing jamming pods' WeaponMount.jsonKey (CenturionAuthor.WingPodKey); never changes after release.</summary>
@@ -32,6 +37,14 @@ static class BayLoadoutRule
         if (!__result && OffersWingPods(__instance)) __result = !HasRadome(loadout.mounts);
     }
 
+    // The wing pods added a fifth set in 0.4.0. A mission saved before that names four mounts, and the game replaces a
+    // loadout whose count differs from the aircraft's with the default one (WeaponManager.InitializeWeaponManager).
+    static void AfterCreateLoadout(GameObject prefab, Loadout __result)
+    {
+        if (__result.mounts.Count == WingPodSet && prefab.GetComponent<Aircraft>().definition.jsonKey == CenturionPlugin.JsonKey)
+            __result.mounts.Add(Loadout.Mount.Empty);
+    }
+
     static bool OffersWingPods(HardpointSet set)
     {
         foreach (WeaponMount mount in set.weaponOptions)
@@ -40,6 +53,17 @@ static class BayLoadoutRule
     }
 
     static bool HasRadome(List<Loadout.Mount> mounts) => mounts.Count > 2 && mounts[2].WeaponMount?.jsonKey == AwacsBeam.AwacsKey;
+
+    static bool SkipDuplicateRadomeLoadout(Aircraft ___aircraft, WeaponManager __instance)
+    {
+        if (!___aircraft.networked || ___aircraft.IsServer || !___aircraft.playerRef.Valid()) return true;
+        var mounts = ___aircraft.loadout?.mounts;
+        var sets = __instance.hardpointSets;
+        if (mounts == null || mounts.Count != sets.Length || !HasRadome(mounts)) return true;
+        for (int i = 0; i < mounts.Count; i++)
+            if (mounts[i].MountType == MountType.Cargo || mounts[i].WeaponMount != sets[i].mount.WeaponMount) return true;
+        return false;
+    }
 
     static void DropPodsWithoutRadome(List<Loadout.Mount> mounts)
     {
@@ -58,6 +82,7 @@ static class BayLoadoutRule
         if (variant.FitLoadout != null) variant.FitLoadout(___aircraft, mounts);
         else
         {
+            ___aircraft.weaponManager.HardpointsIndexes.Clear();
             if (HasRadome(mounts)) mounts[1] = Loadout.Mount.Empty;
             DropPodsWithoutRadome(mounts);
         }

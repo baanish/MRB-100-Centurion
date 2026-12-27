@@ -197,7 +197,7 @@ static class BombRelease
         Aircraft aircraft = systems.Aircraft;
         var interval = new WaitForSeconds(station.WeaponInfo.fireInterval * SalvoSpacing);
         int i = 0;
-        while (i < targets.Count)
+        while (i < targets.Count && !aircraft.HasEjected() && !aircraft.disabled && aircraft.LocalSim)
         {
             int count = StepSize(systems.Variant, station);
             int released = 0;

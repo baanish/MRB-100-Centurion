@@ -402,15 +402,20 @@ static class AiHighStrike
     ///   combat AI sets it only in break-off, retreat and radar evasion (AIPilotCombatModes.cs:447, 487, 1177). The waypoint
     ///   sits about 2 km ahead (TerrainWarningSystem.cs:49), so a 100 m rise is 2.5 degrees; the Centurion flies 5 degrees of
     ///   alpha at those speeds, so with its nose on the waypoint it sank at 2 degrees. The prefix aims the flight path.
-    /// The landing states keep the stock rule, so the approach, which landingSpeed also sets, is untouched; the takeoff and
-    /// AWACS states do not follow terrain.
+    /// FinalTurn alone requests a positive floor without terrain following (AIPilotLandingState.cs:186). At 78 degrees
+    /// of bank the extended wing's 3 g AI limit cannot hold altitude. At 60 degrees level flight takes 2 g.
     /// </summary>
     static void BeforeAutoAim(AutopilotPlane __instance, ref GlobalPosition toDestination, ref bool aimVelocity, ref float bankAllowed,
         ref bool followTerrain, ref float altitudeHold)
     {
         if (CenturionSystems.Of(__instance.aircraft) is not { } systems) return;
         Aircraft aircraft = systems.Aircraft;
-        if (aircraft.pilots.Length == 0 || aircraft.pilots[0].currentState is not AIPilotCombatModes combat) return;
+        if (aircraft.pilots.Length == 0) return;
+        var state = aircraft.pilots[0].currentState;
+        if (state is AIPilotLandingState && !followTerrain && altitudeHold > 0f && systems.Variant == CenturionVariant.Centurion
+            && systems.Telescope is { Extension: > WingTearRule.MinExtension })
+            bankAllowed = Mathf.Min(bankAllowed, 60f);
+        if (state is not AIPilotCombatModes combat) return;
         if (Steer(systems, combat, ref toDestination, ref aimVelocity, ref followTerrain, ref bankAllowed, ref altitudeHold)) return;
         if (!followTerrain) return;
 
