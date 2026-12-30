@@ -32,7 +32,7 @@ sealed class CenturionAwacsState : PilotBaseState
     const float StealthRcs = 0.001f, StealthAglM = 1000f, StandoffFloorM = 20000f, StandoffCapM = 75000f;
     Airbase? home, anchor;
     GlobalPosition homePoint;
-    bool planned;
+    bool planned, hadFront;
     int trackDirection;
 
     public string Phase { get; private set; } = AircraftReadout.NoText;
@@ -46,6 +46,7 @@ sealed class CenturionAwacsState : PilotBaseState
     public float RecoveryFuelFrac { get; private set; } = (float)AircraftReadout.NotRead;
 #endif
     internal AwacsArad Arad { get; } = new();
+    readonly AwacsJamming jamming = new();
 
     static readonly System.Reflection.MethodInfo? CombatMissileAlert = AccessTools.Method(typeof(AIPilotCombatModes), "AICombat_OnMissileAlert");
 
@@ -121,6 +122,7 @@ sealed class CenturionAwacsState : PilotBaseState
         {
             string previousName = AnchorName;
             anchor = front;
+            if (anchor != null) hadFront = true;
             AnchorName = anchor != null ? MissionGeometryLog.AirbaseName(anchor) : AircraftReadout.NoText;
             if (planned)
             {
@@ -174,7 +176,7 @@ sealed class CenturionAwacsState : PilotBaseState
     void Tick()
     {
         PlanBases();
-        if (!fuelChecker.HasEnoughFuel()) SetPhase("recovery");
+        if (!fuelChecker.HasEnoughFuel() || (hadFront && anchor == null)) SetPhase("recovery");
         GlobalPosition position = aircraft.GlobalPosition();
         if (Phase == "climb" && position.y >= OrbitEntryHeight) SetPhase("orbit");
         if (Phase == "recovery" && (home == null
@@ -185,6 +187,7 @@ sealed class CenturionAwacsState : PilotBaseState
         }
         Countermeasures();
         Arad.Tick(aircraft, pilot, Phase == "orbit");
+        jamming.Tick(aircraft, Phase == "orbit");
     }
 
     void Countermeasures()
@@ -234,6 +237,7 @@ sealed class CenturionAwacsState : PilotBaseState
             : AwacsOrbit.Racetrack(position, aircraft.transform.forward, anchor.center.GlobalPosition(), homePoint, StandoffM, height,
                 mapSize, ref trackDirection);
         if (Phase == "orbit") Arad.TurnAim(aircraft, position, height, ref destination);
+        jamming.Fire(aircraft);
         aircraft.autopilot.AutoAim(destination, aimVelocity: true, ignoreCollisions: false, runwayAlign: false,
             0.5f, 40f, followTerrain: false, 0f, Vector3.zero);
 #if CENTURION_DEV

@@ -37,8 +37,8 @@ def assign(name, points, materials):
         put(wall, "wall", u, (4.4-z)/2.72)
         put(ends, "end", .5+x/3.48, (4.4-z)/3.24)
         closure = trim & inside & (abs(abs(s-hp)-half) < .013) & (dy < .001)
-        if name == "bay_F":
-            closure |= trim & (abs(y-16.59) < .001).all(1) & (a.min(1) < 1.731) & (z.min(1) < 2.44)
+        if name in ("bay_F", "bay_A"):
+            closure |= trim & (abs(y-(hp+half-.01)) < .001).all(1) & (a.min(1) < 1.731) & (z.min(1) < 4.4)
         put(closure, "end", .5+x/3.48, (4.4-z)/3.24)
         put(trim & (abs(s-32.47) < .001) & (ax < 1.73) & (h > 4.2) & (z.min(1) < 4.4), "rib")
         ribs = inside & skin & ~roof & ~ends & ~wall & name.startswith("bay_")

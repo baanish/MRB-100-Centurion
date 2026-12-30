@@ -354,6 +354,14 @@ sealed class AwacsBeam : MonoBehaviour
     }
 #endif
 
+    internal static void UpdatePreviewCover(Aircraft ___aircraft)
+    {
+        if (___aircraft.networked || ___aircraft.definition?.jsonKey != CenturionPlugin.JsonKey) return;
+        HardpointSet dorsal = ___aircraft.weaponManager.hardpointSets[AwacsSet];
+        bool show = dorsal.mount.WeaponMount?.jsonKey != AwacsKey;
+        foreach (Renderer lid in FindCover(dorsal.hardpoints[0].part)) lid.enabled = show;
+    }
+
     static Renderer[] FindCover(UnitPart? carrierPart) =>
         carrierPart == null ? System.Array.Empty<Renderer>()
             : CoverNames.Select(n => carrierPart.transform.Find(n)).Where(t => t != null).Select(t => t!.GetComponent<Renderer>()).Where(r => r != null).ToArray();

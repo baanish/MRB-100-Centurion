@@ -216,6 +216,13 @@ static class AiHighStrike
         if (!WingFlies(systems))
         {
             if (systems.Strike is { } stock) ReportLock(___aircraft, stock, null, "wing stage lost");
+            if (systems.Telescope is { Locked: true } && ___currentTarget != null && !___currentTarget.disabled
+                && HasBombSelected(___aircraft) && BelowIngress(systems, ___currentTarget, bombs: true))
+            {
+                Pilot pilot = ___aircraft.pilots[0];
+                pilot.SwitchState(pilot.AILandingState ?? new AIPilotLandingState());
+                return false;
+            }
             return true;
         }
         if (ReferenceEquals(___currentTarget, null)) return true;

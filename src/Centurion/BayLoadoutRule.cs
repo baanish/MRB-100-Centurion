@@ -10,7 +10,8 @@ static class BayLoadoutRule
     internal static readonly PatchTarget[] PatchTargets =
     {
         new("bay-loadout", typeof(WeaponManager), nameof(WeaponManager.SpawnWeapons),
-            prefix: AccessTools.Method(typeof(BayLoadoutRule), nameof(BeforeSpawnWeapons))),
+            prefix: AccessTools.Method(typeof(BayLoadoutRule), nameof(BeforeSpawnWeapons)),
+            postfix: AccessTools.Method(typeof(AwacsBeam), nameof(AwacsBeam.UpdatePreviewCover))),
         new("awacs-loadout", typeof(WeaponManager), nameof(WeaponManager.WeaponManager_OnLoadoutChanged),
             prefix: AccessTools.Method(typeof(BayLoadoutRule), nameof(SkipDuplicateRadomeLoadout))),
         new("bay-loadout", typeof(WeaponManager), nameof(WeaponManager.SelectAIAircraftWeapons),

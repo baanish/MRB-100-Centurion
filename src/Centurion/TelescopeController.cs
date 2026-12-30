@@ -12,7 +12,7 @@ namespace Centurion;
 
 /// <summary>
 /// The telescoping wing (docs/M2-DESIGN.md, "TelescopeController contract"). Every physics step, on every peer, it rate-limits
-/// the Custom Axis 1 command to the extension, schedules stage 1's wing area and Mach drag rise, the body's drag rise, the roll surfaces' area and the drag rudders,
+/// the Custom Axis 1 command to the extension, schedules stage 1's wing area and Mach drag rise, the body's drag rise, the roll surfaces' area, the wing's lift angle and the drag rudders,
 /// and slides both stages, writing each stage's UnitPart.attachInfo.LocalPosition to where the stage should be: the stock
 /// detach rule measures against it (AeroPart.CheckAttachment, AeroPart.cs:265-281) and MergeWithParent restores it
 /// (AeroPart.cs:514-522). Where the aircraft is simulated it also owns the command (the hangar guard, Debug.SpanCommand and
@@ -60,6 +60,10 @@ sealed class TelescopeController : MonoBehaviour, IWingAngleGauge
     // Added to the authored 12 and 4 m2 at full extension, 5.5 times them: stage 1's area 25 m out multiplies the roll
     // damping, and with these the extended roll rate is 9.7 deg/s at 6 km and 150 m/s, as on step 6.
     const float AileronAreaM2 = 54f, SpoilerAreaM2 = 18f;
+    // The parts whose lift turns by the variant's ExtendedWingRaiseDeg, and the tail's share of that turn: at 0.75 the trimmed
+    // ruddervator input moves by at most 0.03, at any load. Only the lift turns, not the drawn wing.
+    static readonly string[] RaisedWingParts = { "wing_", "flap_", "aileron_", "spoiler_", "strut_" }, RaisedTailParts = { "vtail_", "ruddervator_" };
+    const float TailRaiseShare = 0.75f;
     // The full span adds this to the authored radarSize (CenturionAuthor, 13 retracted), so 26 extended: the span doubles the
     // footprint the Chimera-scaled value rests on (owner, 2026-10-19).
     // Above 1.0 every stock radar already sees it at twice its maxRange (Radar.cs:174-204, RadarParams.cs:26-43), so the
@@ -106,6 +110,8 @@ sealed class TelescopeController : MonoBehaviour, IWingAngleGauge
     // Deliberately no Mach limit: one retracted the wing at the cruise height, where the retracted aircraft can't hold
     // height (docs/GATES.md G2.12), and drag already stops the extended aircraft near Mach 0.80.
     const float ExtendBelowEas = 190f, RetractAboveEas = 205f;
+    // A Centurion that spawns at least this high, and slower than the schedule's retract speed, starts with its wing out.
+    const float AirStartM = 100f;
     // An observer follows the owner's extension (OwnerState) at twice the travel rate, so a gap a lost snapshot leaves closes
     // in under a second, and jumps a gap wider than this (a late joiner's first word, a long loss) at once.
     const float FollowRate = 2f, FollowJump = 0.25f;
@@ -210,11 +216,12 @@ sealed class TelescopeController : MonoBehaviour, IWingAngleGauge
     readonly List<Stage>[] stages = { new(), new(), new() }; // [0] stage 1 L and R, [1] stage 2 L and R, [2] stage 3 L and R on a variant that has one
     readonly List<Stage> allStages = new();
     readonly List<Scheduled> panels = new(), rollSurfaces = new(), bodyParts = new();
+    readonly List<(Transform lift, Quaternion rest, Vector3 pitchAxis, float raiseDeg)> raisedLifts = new();
     HangarGuard hangarGuard = null!;
     OwnerState? owner;
     SurfaceMotionSound motionSound = null!;
-    bool locked, broken, tearing, snapRetract, ownerStateOff;
-    float aiCommand, stickYaw, dragRudderL, dragRudderR, appliedRcs;
+    bool locked, broken, tearing, snapRetract, ownerStateOff, started;
+    float aiCommand, stickYaw, dragRudderL, dragRudderR, appliedRcs, raisedExtension;
     Vector3 velocityPrev, accelFiltered;
 #if CENTURION_DEV
     readonly List<(UnitPart part, UnitPart parent, Quaternion rest)> flexParts = new();
@@ -489,6 +496,17 @@ sealed class TelescopeController : MonoBehaviour, IWingAngleGauge
             bodyParts.Add(new Scheduled { Part = part, RiseArea = (float)WingAreaField!.GetValue(part), Root = part.name == "wing_root_L" || part.name == "wing_root_R" });
         }
 
+        if (variant.ExtendedWingRaiseDeg != 0f)
+        {
+            foreach (AeroPart part in parts.Values)
+            {
+                float share = RaisedWingParts.Any(part.name.StartsWith) ? 1f : RaisedTailParts.Any(part.name.StartsWith) ? TailRaiseShare : 0f;
+                if (share == 0f) continue;
+                Transform lift = part.LiftNormal;
+                raisedLifts.Add((lift, lift.localRotation, lift.InverseTransformDirection(aircraft.transform.right), share * variant.ExtendedWingRaiseDeg));
+            }
+        }
+
 #if CENTURION_DEV
         if (ParentPartField != null && LocalRotationField != null)
         {
@@ -676,6 +694,17 @@ sealed class TelescopeController : MonoBehaviour, IWingAngleGauge
         float dt = Time.fixedDeltaTime;
         if (!locked) locked = DetachedStages > 0;
 
+        if (!started)
+        {
+            started = true;
+            ReadFlight(dt);
+            if (aircraft.LocalSim && aircraft.radarAlt > AirStartM && EasMps < RetractAboveEas)
+            {
+                aircraft.GetInputs().customAxis1 = aiCommand = 1f;
+                snapRetract = true;
+            }
+        }
+
         float rate = 1f;
         if (aircraft.LocalSim)
         {
@@ -839,6 +868,15 @@ sealed class TelescopeController : MonoBehaviour, IWingAngleGauge
 #if CENTURION_DEV
             TornRootDragArea += tornDrag;
 #endif
+        }
+
+        if (raisedExtension != Extension)
+        {
+            raisedExtension = Extension;
+            foreach ((Transform lift, Quaternion rest, Vector3 pitchAxis, float raiseDeg) in raisedLifts)
+            {
+                if (lift != null) lift.localRotation = rest * Quaternion.AngleAxis(-raiseDeg * Extension, pitchAxis);
+            }
         }
 
         // The airbrakes are the surfaces' stock splits (CenturionAuthor's Surfaces); the drag rudders are here.
@@ -1196,7 +1234,7 @@ sealed class TelescopeController : MonoBehaviour, IWingAngleGauge
 
         // GameMessage is the stock local notification path (GameplayUI.cs:171-173); never broadcast the cue to observers.
         if (IsLocalPlayer && SceneSingleton<GameplayUI>.i != null)
-            SceneSingleton<GameplayUI>.i.GameMessage("Outer wing lost. Symmetric emergency jettison.");
+            SceneSingleton<GameplayUI>.i.GameMessage("Outer wing lost. Jettisoning the opposite wing.");
         return true;
     }
 

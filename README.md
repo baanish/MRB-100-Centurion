@@ -8,7 +8,7 @@ A 2080s heavy bomber and AWACS for Nuclear Option, built as a successor to the B
 
 ## Install
 
-Requires BepInEx 5 and [Blueprinter 2.2.1 or later](https://github.com/nikkorap/NOBlueprinter-Releases/releases). Version 0.5.4 is built for Nuclear Option 0.35.4. Its [release notes](https://github.com/baanish/MRB-100-Centurion/releases) list what was tested. On game 0.34.6, stay on version 0.2.1. Keep Blueprinter enabled.
+Requires BepInEx 5 and [Blueprinter 2.2.1 or later](https://github.com/nikkorap/NOBlueprinter-Releases/releases). Version 0.5.5 is built for Nuclear Option 0.35.4 and was tested there in single player with Blueprinter 2.2.2. On game 0.34.6, stay on version 0.2.1. Keep Blueprinter enabled.
 
 ### With NOMM
 
@@ -54,6 +54,7 @@ Bind wing span to **Custom Axis 1**, the same axis the Alkyon uses for wing swee
 - **Retract to go fast.** With the wing in, you can cruise and dash near Mach 0.85. Extended drag climbs hard past Mach 0.76, so pull the wing in above Mach 0.75.
 - **Extend to climb and loiter.** Full span buys you lower fuel burn, a higher ceiling and slower, gentler turns.
 - **Taxi with the wing in.** On the ground within about 100 m of a medium hangar, the span locks retracted so it cannot clip the building. Wait for the hangar doors to open completely before rolling, because the retracted tips clear the doorway by only 3.6 ft a side.
+- **Air starts begin with the wing out.** A mission that starts you in flight, more than 330 ft (100 m) up and below about 400 kt indicated, gives you the wing already extended.
 - **Heavy takeoffs work at either span.** Flaps set themselves to 30 degrees for takeoff and 15 degrees for landing, stowing slowly over 20 seconds after gear up so you do not sink during the climb. Rotate to 8 or 9 degrees. The tail strikes at 10.5.
 - **Mind the g-limit.** Past 25% extension, holding more than +4 g or less than -1 g for half a second tears both outer stages off and locks the mechanism for the rest of the sortie. Losing one outer panel to enemy fire automatically jettisons the healthy opposite outer panel to keep lift balanced. Losing a whole wing at its root does not. A torn wing adds permanent drag, so throttle back and head home.
 
@@ -121,7 +122,7 @@ Fit the 6 t dorsal radar beam to turn the Centurion into an airborne radar platf
 
 - Clear of the hangar with radar master on, the beam rises and extends its ends over 12 seconds. It does not detect targets until fully up.
 - Nominal range is 125 km in every direction, running alongside the 60 km nose radar and 40 km tail radar (both 60-degree half-cones). All three radars share the stock radar toggle, and switching radars off stows the beam to shed its drag.
-- The beam takes the aft bay's volume, so the aft bay stays empty. The forward bay keeps its options, including the 16-round ARAD-116 rack the AWACS preset carries.
+- The beam takes the aft bay's volume, so the aft bay stays empty. The forward bay keeps its options. The AWACS preset carries the 16-round ARAD-116 rack there, and the Wing Jamming Pods.
 - Deployed, the beam draws 15 kW from the capacitor, adds real drag and lights you up to enemy RWRs and anti-radiation missiles. Typical AWACS loiter is around 49,000 ft at about 390 kt with the wing extended.
 
 ## Laser C-RAM
@@ -151,10 +152,16 @@ In the cockpit and on the HUD, you get a dedicated span gauge (`SPAN 0%` to `SPA
 
 AI Centurions fly high-altitude bomber and AWACS profiles instead of the stock low-level strike pattern.
 
-- **Bombers** climb out extended near home before cruising at 51,000 to 57,000 ft by weight in gentle 20-degree banks, coming in lower against targets close to their base (from 15,000 ft at 10 nautical miles up to 50,000 ft at 30 nautical miles for bombs, and 20,000 ft within 22 nautical miles for missiles). They pick from eight loadouts, switching bomb loads to Tusko-B or AShM-300 missiles whenever an enemy long-range SAM is alive, and firing early during the climb if a long-range SAM covers their home base. They stay on an assigned target until it is destroyed, hold steady when the laser can intercept an incoming missile, and dodge radar missiles laterally without diving to the deck.
-- **AWACS** climbs to about 49,000 ft and flies a racetrack near the front, standing off roughly 25 km from the nearest enemy base so it can spot stealth fighters, and heads home at 20% fuel. It fires pairs of ARAD-116s at emitting hostile SAM and AA radars from outside their reach plus 10 km, one pair in flight at a time.
+- **Bombers** climb out extended near home before cruising at 51,000 to 57,000 ft by weight in gentle 20-degree banks, coming in lower against targets close to their base (from 15,000 ft at 10 nautical miles up to 50,000 ft at 30 nautical miles for bombs, and 20,000 ft within 22 nautical miles for missiles). They pick from eight loadouts, switching bomb loads to Tusko-B or AShM-300 missiles whenever an enemy long-range SAM is alive, and firing early during the climb if a long-range SAM covers their home base. They stay on an assigned target until it is destroyed, hold steady when the laser can intercept an incoming missile, and dodge radar missiles laterally without diving to the deck. A bomber that loses an outer wing section, and can no longer climb to its drop height, heads home.
+- **AWACS** climbs to about 49,000 ft and flies a racetrack near the front, standing off roughly 25 km from the nearest enemy base so it can spot stealth fighters, and heads home at 20% fuel or once no enemy airbase is left. With the Wing Jamming Pods fitted, it jams the enemy ground and ship radars its side is tracking within 70 km. The AWACS a side buys during a mission carries the pods. It fires pairs of ARAD-116s at emitting hostile SAM and AA radars from outside their reach plus 10 km, one pair in flight at a time.
 
 AI Centurions require a runway of at least 6,257 ft (1,907 m) to take off. Players can spawn at any base with a medium hangar. In stock Domination, Escalation, Terminal Control and their co-op variants, one BDF factory alternates building Centurions and Darkreaches (BDF starts with none). Hosts can turn that off in the config below.
+
+## Mission
+
+**MRB-100 Centurion - Overwhelming Force** comes with the mod. Pick it under **Missions** in the game's mission list. It is a single-player mission: drop 93 GPO-500s on Broken Atoll from 55,000 ft, then get home to Feldspar with interceptors behind you.
+
+You can hide it with its setting below. If you already have a mission of your own with the same name, the game lists yours instead.
 
 ## Settings
 
@@ -164,6 +171,7 @@ Edit `BepInEx/config/baanish.centurion.cfg`, or adjust these in game with Config
 |---|---|---|
 | `Cram.CoverEscorts` | true | Engage missiles aimed at friendlies too; keep this identical across a multiplayer lobby |
 | `Missions.StockMissionSupply` | true | Have one BDF factory alternate Centurions and Darkreaches in stock Domination, Escalation, Terminal Control and co-op variants (host setting, applies on next mission load) |
+| `Missions.MRB-100 Centurion - Overwhelming Force` | true | Show the built-in mission in the mission list (applies the next time the list opens) |
 
 Upgrading to 0.2.0 automatically strips the old 0.1.x `Diagnostics`, `Debug` and `Capture` config sections while keeping your other settings.
 
@@ -178,7 +186,7 @@ Pre-release builds on the [Releases page](https://github.com/baanish/MRB-100-Cen
 - **Battle damage art is not final.** Damage openings, internal structure and broken-up sections are still being finished.
 - **Dedicated server manual laser aim.** Select a target before firing the laser manually on a dedicated server. Free aim with no target selected may not match where the server applies damage.
 - **Avoid 4x time acceleration while manoeuvring.** High time compression can cause load spikes that tear off the outer wing stages.
-- **Game version.** Built for Nuclear Option 0.35.4. AI attack and AWACS sorties, mission resupply and bay cook-off are not yet tested on this game version.
+- **Not tested yet.** The changes in 0.5.5 have not been tested in multiplayer. Mission resupply and bay cook-off are not yet tested on game 0.35.4.
 
 See [known issues](docs/player/KNOWN-ISSUES.md) for the full list and bug-reporting instructions, or open a report on [GitHub issues](https://github.com/baanish/MRB-100-Centurion/issues) with your game version, mod version, other mods, reproduction steps and `BepInEx/LogOutput.log`.
 
@@ -190,6 +198,8 @@ See [known issues](docs/player/KNOWN-ISSUES.md) for the full list and bug-report
 - [BepInEx](https://github.com/BepInEx/BepInEx) and [Harmony](https://github.com/pardeike/Harmony) load and patch the plugin; neither ships with it.
 - Engine recordings and other sound credits are listed in [audio/CREDITS.md](audio/CREDITS.md).
 - Design references: Boeing's transonic truss-braced wing studies (X-66), the E-7 Wedgetail's beam, and Rolls-Royce's UltraFan.
+
+This project is an unofficial community modification and is not affiliated with, sponsored by, or endorsed by Shockfront Studios Pty Ltd. Original Nuclear Option assets, vehicle designs, audio, and code are Copyright Shockfront Studios Pty Ltd 2026. All rights reserved. Nuclear Option, the Nuclear Option logo, Shockfront Studios, the Shockfront Studios logo, and all associated logos, illustrations, images, names, vehicles, aircraft, locations, weapons, characters, and the distinctive likeness thereof, are either ® or ™, and/or © Shockfront Studios Pty Ltd, variably registered around the world. Developed and published by Shockfront Studios Pty Ltd. All other trademarks, logos, and copyrights are property of their respective owners.
 
 ## Licence
 

@@ -73,6 +73,19 @@ def close_roof(mesh, points):
     return fill
 
 
+def clear_forward_walls(mesh, points, triangles, slots):
+    """Keep the lattice behind both sidewalls between the last frame and the bulkhead."""
+    x, station, height = points[triangles].transpose(2, 0, 1)
+    wall = liner_uv.width(16.6)
+    lattice = (slots == "Centurion_trim_cut") & (np.ptp(station, axis=1) > .01) & (abs(x).max(1) > wall+.001)
+    inside = (station > 15.8) & (station < 16.6) & (height < 4.4) & (abs(x) < wall)
+    tips = np.unique(triangles[lattice[:, None] & inside])
+    if len(tips) != 4:
+        raise ValueError("Unexpected forward bay lattice")
+    vertices = np.asarray(node(mesh, b"Vertices").props[0]).reshape(-1, 3)
+    vertices[tips, 0] = np.sign(points[tips, 0]) * (wall + .001)
+
+
 def turn_rack_outward(mesh, triangles, uv, keys):
     """Both halves of the forward beam face inward, exposing their backs against the roof."""
     beam = (keys == "rack") | (keys == "edge")
@@ -108,6 +121,7 @@ def project(source, target, name, part):
     assert len(node(mesh, b"PolygonVertexIndex").props[0]) == 3*len(triangles)
     points = positions(part, verts)
     if name == "bay_F":
+        clear_forward_walls(mesh, points, triangles, slots)
         triangles = np.vstack((triangles, close_roof(mesh, points)))
         slots = np.append(slots, ["Centurion_skin"]*6)
         atlas = np.pad(atlas, ((0, 6), (0, 0), (0, 0)))
