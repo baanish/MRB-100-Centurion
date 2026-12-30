@@ -1144,7 +1144,7 @@ namespace Centurion.Editor
             // The aft bay stays empty under the beam's mast sleeve (BuildBays); without a beam mount there is no AWACS to offer.
             // The forward bay's dense ARAD rack, 16 rounds, which the AI AWACS fires in pairs (AwacsArad; owner, 2026-10-18).
             if (weapons.ContainsKey(AwacsKey))
-                standard.Add(("AWACS", new[] { W("baanish_centurion_arad_16"), null, W(AwacsKey), W(CramKey), null }, 1.0f));
+                standard.Add(("AWACS", new[] { W("baanish_centurion_arad_16"), null, W(AwacsKey), W(CramKey), W(WingPodKey) }, 1.0f));
             var standardProp = Prop(so, "StandardLoadouts");
             standardProp.arraySize = standard.Count;
             for (var i = 0; i < standard.Count; i++)

@@ -101,7 +101,7 @@ if (-not $ReleaseJson) {
         $artifact.hash -cne "sha256:$($sums[$nommName])") {
         throw 'Manifest artifact does not match the release tag, NOMM archive, checksum or packaged meta.json'
     }
-    if ((Get-Content -LiteralPath (Join-Path $Directory 'RELEASE-NOTES.md') -Raw) -cnotmatch "(?m)^For Nuclear Option $([regex]::Escape($artifact.gameVersion))\. ") {
+    if ((Get-Content -LiteralPath (Join-Path $Directory 'RELEASE-NOTES.md') -Raw) -cnotmatch "(?m)^(For|Requires) Nuclear Option $([regex]::Escape($artifact.gameVersion))(\.|,) ") {
         throw 'Release notes must name the manifest game version'
     }
     Assert-BlueprinterDependency $artifact

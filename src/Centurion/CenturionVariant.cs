@@ -11,7 +11,7 @@ namespace Centurion;
 /// </summary>
 public sealed class CenturionVariant
 {
-    internal static readonly CenturionVariant Centurion = new(CenturionPlugin.JsonKey);
+    internal static readonly CenturionVariant Centurion = new(CenturionPlugin.JsonKey) { ExtendedWingRaiseDeg = 2f };
     static readonly Dictionary<string, CenturionVariant> ByKey = new(StringComparer.Ordinal) { [Centurion.JsonKey] = Centurion };
 
     public CenturionVariant(string jsonKey) => JsonKey = jsonKey;
@@ -24,6 +24,12 @@ public sealed class CenturionVariant
 
     /// <summary>The extended wing tips' distance from the aircraft over the Centurion's.</summary>
     public float WingReachScale { get; set; } = 1f;
+
+    /// <summary>
+    /// How far the wing's lift turns nose-up on the body at full extension, in proportion to the extension, so the body flies
+    /// flatter with the wing out. 0 unless an aircraft sets it: its own wing may already sit at the angle it needs.
+    /// </summary>
+    public float ExtendedWingRaiseDeg { get; set; }
 
     /// <summary>The extension an AI pilot lands with.</summary>
     public float LandingExtension { get; set; } = 1f;

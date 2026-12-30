@@ -20,7 +20,7 @@ The mod adds no custom hotkeys. Everything runs on Nuclear Option's own bindings
 | Airbrakes | Throttle fully to idle |
 | Eject or exit aircraft | Ejection or aircraft exit control |
 
-The HUD span gauge and the cockpit wing display both show current extension (143 ft retracted to 286 ft extended) along with your commanded position. Full travel takes 8 seconds. On the ground near a medium hangar, the span stays locked retracted even if you command extension.
+The HUD span gauge and the cockpit wing display both show current extension (143 ft retracted to 286 ft extended) along with your commanded position. Full travel takes 8 seconds. A mission that starts you in flight, more than 330 ft (100 m) up and below about 400 kt indicated, gives you the wing already extended. On the ground near a medium hangar, the span stays locked retracted even if you command extension.
 
 ## Takeoff
 
@@ -36,6 +36,7 @@ Always raise the gear after takeoff. If you leave it down, the flaps stay on the
 
 - **Extended wing** is for climbs, loiter and long-range cruise. It lowers fuel burn, climbs higher and rolls more slowly. Keep turns smooth and watch airspeed as the air thins out.
 - **Retracted wing** is for fast transit near Mach 0.85. Extended drag climbs sharply past Mach 0.76, capping level flight around Mach 0.81, so pull the wing in once you pass Mach 0.75. There is no automatic overspeed tear, though a hard pull at high speed will still over-g the outer stages.
+- **Attitude.** With the wing out, the body sits flatter in cruise: about 3.6 degrees nose-up at 50,000 ft at mid weight.
 - **Ceiling.** Official ceiling is 55,000 ft. At mid weight, the aircraft holds about 57,500 ft extended and about 46,000 ft retracted. Heavy loads and turns eat into that margin, so cruise a little below maximum altitude rather than riding the edge of a stall.
 - **Endurance.** At 49,000 ft and around 390 kt extended, AWACS loiter runs roughly 3.3 hours down to 20% internal fuel, not counting the climb, manoeuvring or recovery. There is no aerial refuelling.
 - **Fly-by-wire.** With the stick centred, stock fly-by-wire holds pitch attitude as on other aircraft. It will not save you from sinking if you let airspeed bleed away.
@@ -62,7 +63,7 @@ Each weapon bay sits under a fuselage fuel tank. If the tank over a loaded bay c
 
 ## AWACS beam and radars
 
-Mounting the 6 t AWACS beam on the dorsal station turns the Centurion into an AWACS. The beam uses the aft bay's space, so the aft bay stays empty regardless of saved loadouts. The forward bay keeps normal bomber stores and the 16-round ARAD-116 rack, which the AWACS preset carries.
+Mounting the 6 t AWACS beam on the dorsal station turns the Centurion into an AWACS. The beam uses the aft bay's space, so the aft bay stays empty regardless of saved loadouts. The forward bay keeps normal bomber stores and the 16-round ARAD-116 rack. The AWACS preset carries that rack and the [Wing Jamming Pods](#wing-jamming-pods).
 
 Once you clear the hangar with radar master on, the beam rises on its mast and extends its end sections over 12 seconds. It produces no detections until fully deployed. Toggling radar master off stows the beam back into the spine and drops its deployed drag.
 
@@ -153,6 +154,10 @@ If you have the Aryx Weaponry Pack, Meridian Works or the Baanish Armory install
 
 The pilot sits on the left and the mission commander on the right. Ejecting in flight blows the overhead escape hatches and launches both seats on parachutes while the cockpit stays with the airframe. On the ground, exiting the aircraft uses the side crew door.
 
+## Built-in mission
+
+**MRB-100 Centurion - Overwhelming Force** is under **Missions** in the game's mission list, for single player. To hide it, turn off `MRB-100 Centurion - Overwhelming Force` under `[Missions]` in `BepInEx/config/baanish.centurion.cfg` or in Configuration Manager. If your own missions include one with the same name, the game lists yours instead.
+
 ## AI and stock missions
 
 In stock Domination, Escalation, Terminal Control and their co-op variants, one BDF factory builds Centurions in turn with Darkreaches (BDF starts with none). Hosts can turn this off from the next mission load by setting `StockMissionSupply = false` under `[Missions]` in `BepInEx/config/baanish.centurion.cfg`.
@@ -160,6 +165,7 @@ In stock Domination, Escalation, Terminal Control and their co-op variants, one 
 AI Centurions only take off from runways at least 6,257 ft (1,907 m) long, while players can spawn at any base with a medium hangar. The AI handles its own wing extension, waiting for hangar doors and taxiing out at 12 kt or less.
 
 - **Loadouts.** AI Centurions draw from eight standard presets: GPO-500 x66, PAB-250 x120, PAB-250LR x120, GBM-500LR x54, Tusko-B x42, AShM-300 x36, GPO-500 x16 and AWACS. Whenever an enemy long-range SAM site is alive anywhere on the map, bomb and glide-bomb draws swap to Tusko-B or AShM-300 missiles until those sites are gone. AWACS draws are unchanged.
-- **Bomber doctrine.** Bombers climb extended on a racetrack before heading in at 51,000 to 57,000 ft by weight, using gentle 20-degree banks. Against nearby targets they ingress lower, from 15,000 ft at 10 nautical miles out up to 50,000 ft at 30 nautical miles for bombs, and 20,000 ft within about 22 nautical miles (40 km) for missiles. If an enemy long-range SAM covers their home base, missile bombers fire during the climb instead of waiting for cruise altitude. They stay on their assigned target until it is destroyed, extend away and turn back if a missile target is too close to align on, and wait for missiles in flight before heading home to rearm.
+- **Bomber doctrine.** Bombers climb extended on a racetrack before heading in at 51,000 to 57,000 ft by weight, using gentle 20-degree banks. Against nearby targets they ingress lower, from 15,000 ft at 10 nautical miles out up to 50,000 ft at 30 nautical miles for bombs, and 20,000 ft within about 22 nautical miles (40 km) for missiles. If an enemy long-range SAM covers their home base, missile bombers fire during the climb instead of waiting for cruise altitude. They stay on their assigned target until it is destroyed, extend away and turn back if a missile target is too close to align on, and wait for missiles in flight before heading home to rearm. A bomber that loses an outer wing section can't climb to its drop height anymore, so below that height it heads home.
 - **Defence.** AI leaves the tail laser on automatic and flies through attacks the laser can intercept. Against an uncovered radar missile, it dodges laterally while holding altitude rather than diving to the deck. Escort friendly bombers against head-on threats.
-- **AWACS doctrine.** AWACS climbs to about 49,000 ft and orbits near 390 kt with radars on, standing off roughly 25 km from the nearest enemy base to detect stealth fighters. That standoff can sit inside long-range SAM reach, so clear threatening sites or cover it. It defends with countermeasures and the automatic laser, returns to base at 20% fuel, and fires pairs of ARAD-116s at emitting SAM and AA radars from outside their weapon reach plus 10 km without closing in (so a StratoLance R9 site stays out of its target list).
+- **AWACS doctrine.** AWACS climbs to about 49,000 ft and orbits near 390 kt with radars on, standing off roughly 25 km from the nearest enemy base to detect stealth fighters. That standoff can sit inside long-range SAM reach, so clear threatening sites or cover it. It defends with countermeasures and the automatic laser, returns to base at 20% fuel or once no enemy airbase is left, and fires pairs of ARAD-116s at emitting SAM and AA radars from outside their weapon reach plus 10 km without closing in (so a StratoLance R9 site stays out of its target list).
+- **AWACS jamming.** From its orbit, an AI AWACS with the Wing Jamming Pods jams ground and ship radars its side is tracking within 70 km and in line of sight, air defence radars first, R9 radar trucks included. It always jams one, and up to four while its capacitor is above 30%. The laser fires from the same capacitor. The AWACS a side buys during a mission carries the pods; one placed in a mission carries what the mission gives it.

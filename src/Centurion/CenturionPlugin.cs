@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using BepInEx;
 using BepInEx.Configuration;
 using HarmonyLib;
@@ -20,7 +21,7 @@ namespace Centurion;
 public sealed class CenturionPlugin : BaseUnityPlugin
 {
     public const string Guid = "baanish.centurion";
-    public const string Version = "0.5.4";
+    public const string Version = "0.5.5";
 
     /// <summary>
     /// Seconds between a mission starting and the geometry log, so airbases a client or a carrier registers after the
@@ -42,7 +43,7 @@ public sealed class CenturionPlugin : BaseUnityPlugin
         .Concat(AiCramHold.PatchTargets).Concat(AiBombExtend.PatchTargets)
         .Concat(AiHighStrike.PatchTargets).Concat(StockMissionSupply.PatchTargets)
         .Concat(AiSamLoadout.PatchTargets).Concat(TensorRelease.PatchTargets).Concat(DroneRelease.PatchTargets)
-        .Concat(LiftDistanceLimit.PatchTargets).Concat(AugerProjectile.PatchTargets)
+        .Concat(LiftDistanceLimit.PatchTargets).Concat(AugerProjectile.PatchTargets).Concat(BuiltInMission.PatchTargets)
 #if CENTURION_DEV
         .Concat(PlayerInputHold.PatchTargets).Concat(PowerReadout.PatchTargets).Concat(WingPodReadout.PatchTargets)
 #endif
@@ -75,7 +76,8 @@ public sealed class CenturionPlugin : BaseUnityPlugin
         TelescopeController.Log = Log;
 #if !CENTURION_DEV
         RemoveDevSettings();
-        Log.Info($"MRB-100 Centurion {Version} ({Guid}); release build; stage logging off");
+        string commit = typeof(CenturionPlugin).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>().InformationalVersion;
+        Log.Info($"MRB-100 Centurion {Version} ({Guid}); release build {commit}; stage logging off");
 #else
         damageLog = new DamageLog(Log);
         diagnostics = Config.Bind("Diagnostics", "Enabled", false,
@@ -191,6 +193,7 @@ public sealed class CenturionPlugin : BaseUnityPlugin
         FeaturesOff = PatchTarget.InstallAll(harmony, PatchTargets, Log, diagnostics: false);
 #endif
         StockMissionSupply.Install(Config);
+        BuiltInMission.Install(Config);
     }
 
 #if CENTURION_DEV

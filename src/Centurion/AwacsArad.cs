@@ -131,7 +131,7 @@ sealed class AwacsArad
         return null;
     }
 
-    static bool IsHostileSurface(Unit unit, FactionHQ hq) => unit != null && !unit.disabled && unit.NetworkHQ != null
+    internal static bool IsHostileSurface(Unit unit, FactionHQ hq) => unit != null && !unit.disabled && unit.NetworkHQ != null
         && unit.NetworkHQ != hq && unit is not Aircraft && unit is not Missile && unit.radarAlt < 10f;
 
     Unit? Choose(Aircraft aircraft, WeaponStation station, out float threatM)

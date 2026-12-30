@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.5.5 (pre-release), 2026-12-30
+
+Built for Nuclear Option 0.35.4.
+
+- Added a built-in mission, MRB-100 Centurion - Overwhelming Force. It appears under Missions in the game's mission list, with nothing to copy. A setting under Missions hides it.
+- With the wing extended, the Centurion cruises flatter: about 3.6 degrees nose-up at 50,000 ft, where it was 5.5.
+- A Centurion that starts a mission in flight, more than 330 ft (100 m) up and below about 400 kt indicated, has its wing already extended.
+- AI AWACS Centurions carrying the Wing Jamming Pods jam enemy ground and ship radars from their orbit, R9 radar trucks included.
+- The AWACS preset now carries the Wing Jamming Pods, so the ones a side buys during a mission have them too.
+- AI AWACS Centurions head home once no enemy airbase is left.
+- An AI bomber that loses an outer wing section below its drop height heads home. Before, it kept starting attacks without releasing its bombs.
+- Removed a stray patch and slivers of metal that showed through the forward bay's walls, and lined the exposed strips in the aft bay's corners.
+- The spine covers no longer show through the AWACS beam in the aircraft selection preview.
+- The message after losing an outer wing panel now says that the opposite wing is being jettisoned.
+
 ## 0.5.4 (pre-release), 2026-12-27
 
 Built for Nuclear Option 0.35.4.
