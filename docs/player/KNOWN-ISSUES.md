@@ -1,6 +1,6 @@
 # Known issues
 
-Version 0.5.5 is an early pre-release for Nuclear Option 0.35.4 (requires BepInEx 5 and Blueprinter 2.2.1 or later). It was tested in single player. Its changes have not been tested in multiplayer, and mission resupply and bay cook-off are not yet tested on this game version. On game 0.34.6, stay on version 0.2.1. For controls and normal flight, see the [pilot's guide](FLYING.md). For recent changes, see the [changelog](../../CHANGELOG.md).
+Version 0.5.6 is an early pre-release for Nuclear Option 0.35.4 (requires BepInEx 5 and Blueprinter 2.2.1 or later). Air and ground starts were tested with two players. The other changes since 0.5.4 were tested in single player only, and mission resupply and bay cook-off are not yet tested on this game version. On game 0.34.6, stay on version 0.2.1. For controls and normal flight, see the [pilot's guide](FLYING.md). For recent changes, see the [changelog](../../CHANGELOG.md).
 
 ## Damage and combat
 
