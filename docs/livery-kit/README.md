@@ -215,7 +215,7 @@ The builder stops with a message when an input is wrong. In the editor it is in 
 
 Each kit fits one layout of the paint picture. `atlas.json` records the kit's `version` and the layout's fingerprint, `skin_uv_sha256`.
 
-Liveries made with earlier kits still fit 0.5.5. The layout and its fingerprint are the same as in 0.5.4. The fingerprint changed in 0.5.4 because the insides of the bomb bays and wheel wells got their own lining and stopped taking your livery's paint. Nothing moved on the outside.
+Liveries made with earlier kits still fit 0.5.6. The layout and its fingerprint are the same as in 0.5.4 and 0.5.5. The fingerprint changed in 0.5.4 because the insides of the bomb bays and wheel wells got their own lining and stopped taking your livery's paint. Nothing moved on the outside.
 
 For new paint, use the kit that matches your Centurion version. When a new kit comes out, compare its `skin_uv_sha256` with your old kit's. If they match, your livery still fits. If they differ, check the release notes before repainting. The game can still load a livery even if its paint lands on the wrong parts.
 

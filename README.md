@@ -8,7 +8,7 @@ A 2080s heavy bomber and AWACS for Nuclear Option, built as a successor to the B
 
 ## Install
 
-Requires BepInEx 5 and [Blueprinter 2.2.1 or later](https://github.com/nikkorap/NOBlueprinter-Releases/releases). Version 0.5.5 is built for Nuclear Option 0.35.4 and was tested there in single player with Blueprinter 2.2.2. On game 0.34.6, stay on version 0.2.1. Keep Blueprinter enabled.
+Requires BepInEx 5 and [Blueprinter 2.2.1 or later](https://github.com/nikkorap/NOBlueprinter-Releases/releases). Version 0.5.6 is built for Nuclear Option 0.35.4 and was tested there with Blueprinter 2.2.2. On game 0.34.6, stay on version 0.2.1. Keep Blueprinter enabled.
 
 ### With NOMM
 
@@ -186,7 +186,7 @@ Pre-release builds on the [Releases page](https://github.com/baanish/MRB-100-Cen
 - **Battle damage art is not final.** Damage openings, internal structure and broken-up sections are still being finished.
 - **Dedicated server manual laser aim.** Select a target before firing the laser manually on a dedicated server. Free aim with no target selected may not match where the server applies damage.
 - **Avoid 4x time acceleration while manoeuvring.** High time compression can cause load spikes that tear off the outer wing stages.
-- **Not tested yet.** The changes in 0.5.5 have not been tested in multiplayer. Mission resupply and bay cook-off are not yet tested on game 0.35.4.
+- **Not tested yet.** Air and ground starts were tested with two players. The other changes since 0.5.4 have not been tested in multiplayer. Mission resupply and bay cook-off are not yet tested on game 0.35.4.
 
 See [known issues](docs/player/KNOWN-ISSUES.md) for the full list and bug-reporting instructions, or open a report on [GitHub issues](https://github.com/baanish/MRB-100-Centurion/issues) with your game version, mod version, other mods, reproduction steps and `BepInEx/LogOutput.log`.
 

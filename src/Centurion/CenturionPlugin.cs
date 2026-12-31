@@ -21,7 +21,7 @@ namespace Centurion;
 public sealed class CenturionPlugin : BaseUnityPlugin
 {
     public const string Guid = "baanish.centurion";
-    public const string Version = "0.5.5";
+    public const string Version = "0.5.6";
 
     /// <summary>
     /// Seconds between a mission starting and the geometry log, so airbases a client or a carrier registers after the

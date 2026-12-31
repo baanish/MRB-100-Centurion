@@ -644,7 +644,9 @@ sealed class TelescopeController : MonoBehaviour, IWingAngleGauge
 
                     if (joints[i].joint != null)
                     {
-                        Destroy(joints[i].joint);
+                        // Destroy leaves it until the frame ends, and a joining player's game steps physics before that:
+                        // the old joint still holds the stage in as an air start puts the wing out, and the wing breaks.
+                        DestroyImmediate(joints[i].joint);
                     }
 
                     var joint = stage.Part.gameObject.AddComponent<ConfigurableJoint>();

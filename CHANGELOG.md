@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.6 (pre-release), 2026-12-30
+
+Built for Nuclear Option 0.35.4. The aircraft files are the same as in 0.5.5.
+
+- Fixed the wing tearing off when a mission started a player who had joined someone else's game in the air, more than 330 ft (100 m) up and below about 400 kt indicated. It also happened to the SB-150 Praetor, which uses the Centurion's wing. The host's aircraft and single player were not affected.
+
 ## 0.5.5 (pre-release), 2026-12-30
 
 Built for Nuclear Option 0.35.4.
